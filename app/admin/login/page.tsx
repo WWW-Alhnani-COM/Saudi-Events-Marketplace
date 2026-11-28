@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
@@ -8,7 +8,13 @@ import { firebaseAuth, firestore, isFirebaseConfigured } from "../../lib/firebas
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [notice, setNotice] = useState("");
+  const [notice] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const reason = new URLSearchParams(window.location.search).get("reason");
+    return reason === "forbidden" ? "الحساب المسجل لا يملك صلاحية المدير."
+      : reason === "configuration" ? "يلزم إكمال إعداد متغيرات Firebase قبل تسجيل الدخول."
+      : reason === "verification" ? "تعذر التحقق من ملف المدير في Firestore." : "";
+  });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -52,17 +58,6 @@ export default function AdminLoginPage() {
       setLoading(false);
     }
   }
-
-  useEffect(() => {
-    const reason = new URLSearchParams(window.location.search).get("reason");
-    setNotice(reason === "forbidden"
-      ? "الحساب المسجل لا يملك صلاحية المدير."
-      : reason === "configuration"
-        ? "يلزم إكمال إعداد متغيرات Firebase قبل تسجيل الدخول."
-        : reason === "verification"
-          ? "تعذر التحقق من ملف المدير في Firestore."
-          : "");
-  }, []);
 
   return (
     <main dir="rtl" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 20, background: "#F8F6F0", color: "#252B29", fontFamily: "Arial, sans-serif" }}>
