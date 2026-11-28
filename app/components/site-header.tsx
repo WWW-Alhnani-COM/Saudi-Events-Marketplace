@@ -17,6 +17,7 @@ export function SiteHeader() {
         </nav>
         <div className="header-actions">
           <ButtonLink href="/provider/register" variant="outline" className="header-provider-link">سجّل كمقدم خدمة</ButtonLink>
+          <ButtonLink href="/account" variant="outline">حساب العميل</ButtonLink>
           <ButtonLink href="/explore">استكشف الخدمات</ButtonLink>
         </div>
       </Container>
