@@ -9,7 +9,6 @@ export const metadata: Metadata = {
   description:
     "منصة تجمع العملاء بمقدمي خدمات الأفراح والمناسبات والمؤتمرات والفعاليات في المملكة العربية السعودية.",
   applicationName: "مناسبات",
-  metadataBase: new URL("https://example.com"),
   openGraph: {
     title: "مناسبات | سوق خدمات الأفراح والفعاليات",
     description:
