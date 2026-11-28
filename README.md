@@ -65,6 +65,9 @@ npm run dev
 
 ثم افتح `http://localhost:3000`.
 
+## التحقق المستمر
+- ملف GitHub Actions في `.github/workflows/ci.yml` يشغّل ESLint وبناء الإنتاج عند الدفع إلى `main` أو فتح Pull Request.
+
 ## أوامر التحقق
 ```bash
 npm run lint
