@@ -70,6 +70,14 @@ This integration does not upload files. Firebase Storage is not initialized. Do 
 
 Add the same `NEXT_PUBLIC_FIREBASE_*` values in Vercel Project → Settings → Environment Variables for the intended environments, then redeploy. Do not commit `.env.local`.
 
+## 9. Administrator login
+
+- Open `/admin/login` to sign in with the administrator's Firebase Authentication email and password.
+- After authentication, the app reads `users/{AUTH_UID}` from Firestore and requires `role: "admin"` and `active: true`.
+- Admin routes redirect unauthenticated or unauthorized users to the login page.
+- The browser route guard is a user-interface gate only. Firestore Security Rules remain mandatory and are the database authorization boundary.
+- Add all required `NEXT_PUBLIC_FIREBASE_*` variables from `.env.example` to the Vercel project environment settings, then redeploy. Never commit `.env.local`.
+
 ## Current implementation boundary
 
-The SDK initialization module is available at `app/lib/firebase/client.ts`. The Firestore rules and index declarations are repository configuration only until they are deployed. Existing marketplace and dashboard screens still contain demo/localStorage behavior and have not been connected to Firestore.
+The SDK initialization module is available at `app/lib/firebase/client.ts`. Administrator sign-in and the admin route guard are implemented in `app/admin/login/page.tsx`, `app/admin/admin-auth-guard.tsx`, and `app/admin/layout.tsx`. The remaining marketplace and dashboard data still use demo/localStorage behavior and have not been migrated to Firestore. The current administrator dashboard is therefore protected by Firebase sign-in but its displayed records and actions are still demonstration data. No lint/build or deployed sign-in test has been performed as part of this change.
