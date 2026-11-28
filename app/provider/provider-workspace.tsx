@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { categories, cities, formatPrice } from "../lib/demo-services";
 
@@ -20,7 +20,7 @@ const nav = [
   ["/provider/dashboard", "الرئيسية", "⌂"], ["/provider/services", "الخدمات والمنتجات", "▦"], ["/provider/services/new", "إضافة خدمة", "+"], ["/provider/requests", "الطلبات والعروض", "▤"], ["/provider/subscription", "الاشتراك", "◇"],
 ];
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="provider-field"><span>{label}</span>{children}</label>;
 }
 function PageTitle({ eyebrow, title, desc, action }: { eyebrow: string; title: string; desc: string; action?: React.ReactNode }) {
@@ -58,7 +58,7 @@ export function ProviderWorkspace({ page }: { page: string }) {
     setSavedMessage(message);
     window.setTimeout(() => setSavedMessage(""), 3200);
   }
-  function addService(event: React.FormEvent<HTMLFormElement>) {
+  function addService(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!newService.title.trim()) return;
     const item: Service = { id: Date.now(), ...newService, status: "بانتظار المراجعة", pricing: pricingRows.map((p) => ({ label: p.label || "سعر مخصص", unit: p.unit || "طلب", price: Math.max(0, Number(p.price) || 0) })) };
