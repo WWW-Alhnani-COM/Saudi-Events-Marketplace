@@ -11,16 +11,16 @@ export function SiteHeader() {
         </a>
 
         <nav className="main-nav" aria-label="التنقل الرئيسي">
-          <a href="#categories">التصنيفات</a>
-          <a href="#how-it-works">كيف تعمل المنصة</a>
-          <a href="#providers">مقدمو الخدمات</a>
+          <a href="/#categories">التصنيفات</a>
+          <a href="/#how-it-works">كيف تعمل المنصة</a>
+          <a href="/#providers">مقدمو الخدمات</a>
         </nav>
 
         <div className="header-actions">
           <ButtonLink href="#providers" variant="outline" className="header-provider-link">
             سجّل كمقدم خدمة
           </ButtonLink>
-          <ButtonLink href="#categories">استكشف الخدمات</ButtonLink>
+          <ButtonLink href="/explore">استكشف الخدمات</ButtonLink>
         </div>
       </Container>
     </header>
