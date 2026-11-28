@@ -39,7 +39,9 @@ service cloud.firestore {
           'role', 'active', 'createdAt', 'updatedAt'
         ])
         && request.resource.data.uid == uid
-        && request.resource.data.role == 'customer'
+        && request.resource.data.role in ['customer', 'provider_pending']
+        && (request.resource.data.role == 'customer'
+          || existsAfter(/databases/$(database)/documents/providerApplications/$(uid)))
         && request.resource.data.active == true
         && request.resource.data.email == request.auth.token.email;
       allow read: if isSelf(uid) || isAdmin();
@@ -91,7 +93,12 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && ownsProvider(request.resource.data.providerId)
         && request.resource.data.status == 'pending'
-        && request.resource.data.active == false;
+        && request.resource.data.active == false
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'providerId', 'title', 'slug', 'categoryId', 'category',
+          'kind', 'city', 'description', 'pricingOptions', 'status', 'active',
+          'createdAt', 'updatedAt'
+        ]);
       allow update: if isAdmin()
         || (signedIn()
           && resource.data.ownerUid == request.auth.uid
