@@ -453,3 +453,19 @@
 .events-admin-dark .admin-status.bad{background:#39282a;color:#ffaaa3}
 @media(max-width:720px){.admin-filter-bar{grid-template-columns:1fr 1fr}.admin-filter-bar input{grid-column:1/-1}.admin-filter-bar>span{justify-content:flex-start}}
 @media(max-width:430px){.admin-filter-bar{grid-template-columns:1fr}.admin-filter-bar input{grid-column:auto}.admin-filter-bar>span{justify-content:flex-start}}
+
+
+/* Consistent admin forms, dialogs-as-panels, and empty results */
+.admin-content .admin-panel form{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px}
+.admin-content .admin-field{display:flex;flex:1 1 220px;flex-direction:column;gap:7px;min-width:0}
+.admin-content .admin-field>span{font-size:.76rem;font-weight:700;color:var(--color-text)}
+.admin-content .admin-field input,.admin-content .admin-field select,.admin-content .admin-field textarea{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--color-border-strong);border-radius:9px;background:#fff;color:var(--color-text);font:inherit;font-size:.82rem}
+.admin-content .admin-field textarea{min-height:100px;resize:vertical}
+.admin-content .admin-field input:focus-visible,.admin-content .admin-field select:focus-visible,.admin-content .admin-field textarea:focus-visible{outline:2px solid #b99a5a;outline-offset:2px}
+.admin-content .admin-primary,.admin-content .admin-secondary,.admin-content .admin-action-btn{min-height:40px;border-radius:9px;font:inherit;cursor:pointer}
+.admin-content .admin-panel-head{gap:12px;flex-wrap:wrap}
+.admin-content .admin-category-list>div,.admin-content .admin-content-list>div{gap:12px;flex-wrap:wrap}
+.admin-content .admin-empty-state{padding:28px 14px;text-align:center;color:var(--color-muted);font-size:.84rem}
+.events-admin-dark .admin-content .admin-field>span{color:#dbe8ea}
+.events-admin-dark .admin-content .admin-field input,.events-admin-dark .admin-content .admin-field select,.events-admin-dark .admin-content .admin-field textarea{background:#1d3035;border-color:#35494f;color:#dbe8ea}
+@media(max-width:640px){.admin-content .admin-panel form{align-items:stretch}.admin-content .admin-field{flex-basis:100%}.admin-content .admin-panel form>button{width:100%}}
