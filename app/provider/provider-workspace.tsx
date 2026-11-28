@@ -38,15 +38,21 @@ export function ProviderWorkspace({ page }: { page: string }) {
   const [subscription, setSubscription] = useState("yearly");
   const [newService, setNewService] = useState({ title: "", category: "الضيافة والبوفيهات", kind: "خدمة", city: "الرياض" });
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate demo-only browser data once after mount.
   useEffect(() => {
-    try {
-      const s = localStorage.getItem("events-provider-services");
-      const r = localStorage.getItem("events-provider-requests");
-      if (s) setServices(JSON.parse(s));
-      if (r) setRequests(JSON.parse(r));
-    } catch { /* Ignore invalid local demo state. */ }
-    setHydrated(true);
+    // Defer browser-only hydration until after the initial render to avoid
+    // synchronous state updates inside the effect and preserve SSR output.
+    const timer = window.setTimeout(() => {
+      try {
+        const s = localStorage.getItem("events-provider-services");
+        const r = localStorage.getItem("events-provider-requests");
+        if (s) setServices(JSON.parse(s) as Service[]);
+        if (r) setRequests(JSON.parse(r) as RequestItem[]);
+      } catch {
+        // Ignore invalid local demo state.
+      }
+      setHydrated(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => { if (hydrated) localStorage.setItem("events-provider-services", JSON.stringify(services)); }, [services, hydrated]);
   useEffect(() => { if (hydrated) localStorage.setItem("events-provider-requests", JSON.stringify(requests)); }, [requests, hydrated]);
