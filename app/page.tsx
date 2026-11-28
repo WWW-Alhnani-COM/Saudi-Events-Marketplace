@@ -1,3 +1,11 @@
+import { SiteFooter } from "./components/site-footer";
+import { SiteHeader } from "./components/site-header";
+import { ButtonLink } from "./components/ui/button-link";
+import { CategoryCard } from "./components/ui/category-card";
+import { Container } from "./components/ui/container";
+import { Eyebrow } from "./components/ui/eyebrow";
+import { SectionHeading } from "./components/ui/section-heading";
+
 const categories = [
   {
     icon: "🏛️",
@@ -34,35 +42,12 @@ const categories = [
 export default function HomePage() {
   return (
     <>
-      <header className="site-header">
-        <div className="container header-inner">
-          <a className="brand" href="#" aria-label="مناسبات - الرئيسية">
-            <span className="brand-mark">م</span>
-            <span>مناسبات</span>
-          </a>
-
-          <nav className="main-nav" aria-label="التنقل الرئيسي">
-            <a href="#categories">التصنيفات</a>
-            <a href="#how-it-works">كيف تعمل المنصة</a>
-            <a href="#providers">مقدمو الخدمات</a>
-          </nav>
-
-          <div className="header-actions">
-            <a className="button button-outline" href="#providers">
-              سجّل كمقدم خدمة
-            </a>
-            <a className="button button-primary" href="#categories">
-              استكشف الخدمات
-            </a>
-          </div>
-        </div>
-      </header>
-
+      <SiteHeader />
       <main>
         <section className="hero">
-          <div className="container hero-grid">
+          <Container className="hero-grid">
             <div>
-              <span className="eyebrow">كل تفاصيل مناسبتك في مكان واحد</span>
+              <Eyebrow>كل تفاصيل مناسبتك في مكان واحد</Eyebrow>
               <h1>
                 خطّط لمناسبتك،
                 <br />
@@ -74,12 +59,10 @@ export default function HomePage() {
                 وتواصل مع مقدمي الخدمات بسهولة.
               </p>
               <div className="hero-actions">
-                <a className="button button-primary" href="#categories">
-                  ابدأ استكشاف الخدمات
-                </a>
-                <a className="button button-outline" href="#how-it-works">
+                <ButtonLink href="#categories">ابدأ استكشاف الخدمات</ButtonLink>
+                <ButtonLink href="#how-it-works" variant="outline">
                   تعرّف على المنصة
-                </a>
+                </ButtonLink>
               </div>
             </div>
 
@@ -97,62 +80,48 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-          </div>
+          </Container>
         </section>
 
         <section className="section" id="categories">
-          <div className="container">
-            <div className="section-heading">
-              <h2>اكتشف الخدمات حسب احتياجك</h2>
-              <p>مجموعة من التصنيفات لتصل إلى الخدمة المناسبة لمناسبتك.</p>
-            </div>
-
+          <Container>
+            <SectionHeading
+              title="اكتشف الخدمات حسب احتياجك"
+              description="مجموعة من التصنيفات لتصل إلى الخدمة المناسبة لمناسبتك."
+            />
             <div className="category-grid">
               {categories.map((category) => (
-                <article className="category-card" key={category.title}>
-                  <div className="category-icon" aria-hidden="true">
-                    {category.icon}
-                  </div>
-                  <h3>{category.title}</h3>
-                  <p>{category.description}</p>
-                </article>
+                <CategoryCard key={category.title} {...category} />
               ))}
             </div>
-          </div>
+          </Container>
         </section>
 
         <section className="section" id="how-it-works">
-          <div className="container section-heading">
-            <h2>من البحث إلى الاتفاق</h2>
-            <p>
-              تصفح الخدمات، أرسل تفاصيل مناسبتك، واستقبل عروض الأسعار من مقدمي
-              الخدمات.
-            </p>
-          </div>
+          <Container>
+            <SectionHeading
+              title="من البحث إلى الاتفاق"
+              description="تصفح الخدمات، أرسل تفاصيل مناسبتك، واستقبل عروض الأسعار من مقدمي الخدمات."
+            />
+          </Container>
         </section>
 
         <section className="section" id="providers">
-          <div className="container section-heading">
-            <h2>هل تقدم خدمات للمناسبات؟</h2>
-            <p>
-              أنشئ ملف نشاطك واعرض خدماتك ومنتجاتك للعملاء بعد مراجعة واعتماد
-              حسابك.
-            </p>
-            <div className="hero-actions" style={{ justifyContent: "center" }}>
-              <a className="button button-primary" href="mailto:hello@example.com">
-                انضم كمقدم خدمة
-              </a>
-            </div>
-          </div>
+          <Container>
+            <SectionHeading
+              title="هل تقدم خدمات للمناسبات؟"
+              description="أنشئ ملف نشاطك واعرض خدماتك ومنتجاتك للعملاء بعد مراجعة واعتماد حسابك."
+            >
+              <div className="hero-actions">
+                <ButtonLink href="#provider-registration">
+                  تعرّف على التسجيل كمقدم خدمة
+                </ButtonLink>
+              </div>
+            </SectionHeading>
+          </Container>
         </section>
       </main>
-
-      <footer className="site-footer">
-        <div className="container footer-inner">
-          <span>مناسبات — سوق خدمات الأفراح والفعاليات</span>
-          <span>نموذج أولي قيد التطوير</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }
