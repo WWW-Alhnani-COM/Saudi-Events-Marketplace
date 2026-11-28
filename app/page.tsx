@@ -56,7 +56,7 @@ export default function HomePage() {
           <div className="steps-grid"><article><span>01</span><h3>اكتشف</h3><p>ابحث حسب الخدمة والمدينة والتكلفة المناسبة.</p></article><article><span>02</span><h3>قارن</h3><p>راجع تفاصيل الخدمة وخيارات الأسعار والكميات.</p></article><article><span>03</span><h3>اطلب عرضاً</h3><p>أدخل تفاصيل مناسبتك وأرسل طلب عرض السعر.</p></article></div>
         </Container></section>
         <section className="section" id="providers"><Container>
-          <SectionHeading title="هل تقدم خدمات للمناسبات؟" description="أنشئ ملف نشاطك واعرض خدماتك ومنتجاتك للعملاء بعد مراجعة واعتماد حسابك."><div className="hero-actions"><ButtonLink href="#provider-registration">تعرّف على الانضمام كمقدم خدمة</ButtonLink></div></SectionHeading>
+          <SectionHeading title="هل تقدم خدمات للمناسبات؟" description="أنشئ ملف نشاطك واعرض خدماتك ومنتجاتك للعملاء بعد مراجعة واعتماد حسابك."><div className="hero-actions"><ButtonLink href="#providers">تعرّف على الانضمام كمقدم خدمة</ButtonLink></div></SectionHeading>
         </Container></section>
       </main>
       <SiteFooter />
