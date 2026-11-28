@@ -1,0 +1,54 @@
+:root {
+  color-scheme: light;
+  --color-primary: #123c35;
+  --color-primary-hover: #1c5148;
+  --color-primary-soft: #e9eee9;
+  --color-accent: #d5b982;
+  --color-accent-strong: #a9874c;
+  --color-background: #f8f6f0;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f0e8;
+  --color-text: #252b29;
+  --color-muted: #737b76;
+  --color-border: #e9e5dc;
+  --color-border-strong: #c9d3ce;
+  --color-success: #287653;
+  --color-warning: #9a6b24;
+  --color-danger: #a94343;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 34px;
+  --shadow-soft: 0 18px 50px rgba(18, 60, 53, 0.08);
+  --shadow-card: 0 8px 24px rgba(37, 43, 41, 0.06);
+  --container-width: 1160px;
+  --font-arabic: Tahoma, Arial, sans-serif;
+  --font-latin: Inter, Arial, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-arabic);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+::selection { color: var(--color-primary); background: rgba(213, 185, 130, 0.45); }
+:focus-visible { outline: 3px solid rgba(169, 135, 76, 0.7); outline-offset: 3px; }
