@@ -14,7 +14,40 @@ export function ExploreClient() {
   const [city, setCity] = useState("كل المدن");
   const [sort, setSort] = useState("recommended");
   const [maxPrice, setMaxPrice] = useState("all");
-  const [favorites, setFavorites] = useState<string[]>([]);\n  const [services, setServices] = useState<MarketplaceService[]>([]);\n  const [loading, setLoading] = useState(true);\n  const [loadError, setLoadError] = useState("");\n\n  useEffect(() => {\n    let active = true;\n    getPublishedServices().then((rows) => {\n      if (!active) return;\n      const mapped = rows.map((row) => {\n        const pricing = Array.isArray(row.pricingOptions) ? row.pricingOptions : [];\n        const first = pricing[0] || {};\n        return {\n          slug: String(row.slug || row.id), title: String(row.title || ""),\n          category: String(row.category || row.categoryId || ""),\n          provider: String(row.providerName || "مقدم خدمة معتمد"), city: String(row.city || ""),\n          rating: Number(row.rating || 0), reviews: Number(row.reviews || 0),\n          startingPrice: Number(first.price || 0), priceUnit: String(first.unit || "طلب"),\n          description: String(row.description || ""), icon: "✦", accent: "sand",\n          tags: Array.isArray(row.tags) ? row.tags.map(String) : [],\n          pricing: pricing.map((item: {label?:string;unit?:string;price?:number}, index: number) => ({\n            id: String(index), label: String(item.label || "سعر"), unit: String(item.unit || "طلب"),\n            price: Number(item.price || 0), note: "",\n          })),\n        } as MarketplaceService;\n      }).filter((row) => row.title);\n      setServices(mapped); setLoading(false);\n    }).catch((error: unknown) => {\n      if (!active) return;\n      setLoadError(error instanceof Error ? error.message : "تعذر تحميل الخدمات.");\n      setLoading(false);\n    });\n    return () => { active = false; };\n  }, []);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [services, setServices] = useState<MarketplaceService[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getPublishedServices().then((rows) => {
+      if (!active) return;
+      const mapped = rows.map((row) => {
+        const pricing = Array.isArray(row.pricingOptions) ? row.pricingOptions : [];
+        const first = pricing[0] || {};
+        return {
+          slug: String(row.slug || row.id), title: String(row.title || ""),
+          category: String(row.category || row.categoryId || ""),
+          provider: String(row.providerName || "مقدم خدمة معتمد"), city: String(row.city || ""),
+          rating: Number(row.rating || 0), reviews: Number(row.reviews || 0),
+          startingPrice: Number(first.price || 0), priceUnit: String(first.unit || "طلب"),
+          description: String(row.description || ""), icon: "✦", accent: "sand",
+          tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
+          pricing: pricing.map((item: {label?:string;unit?:string;price?:number}, index: number) => ({
+            id: String(index), label: String(item.label || "سعر"), unit: String(item.unit || "طلب"),
+            price: Number(item.price || 0), note: "",
+          })),
+        } as MarketplaceService;
+      }).filter((row) => row.title);
+      setServices(mapped); setLoading(false);
+    }).catch((error: unknown) => {
+      if (!active) return;
+      setLoadError(error instanceof Error ? error.message : "تعذر تحميل الخدمات.");
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("ar");
