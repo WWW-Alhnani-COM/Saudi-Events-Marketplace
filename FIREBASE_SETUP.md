@@ -4,13 +4,9 @@ Firebase project: `saudi-events-marketplace`
 
 This repository is prepared for the Firebase Web SDK and Cloud Firestore. The application configuration is read from environment variables; Firebase credentials and service-account files must never be committed.
 
-## 1. Register the local environment
+## 1. Register the web app environment
 
-Copy `.env.example` to `.env.local` and fill in the values from:
-
-Firebase Console → Project settings → General → Your apps → Web app → SDK setup and configuration.
-
-The web app configuration (including the Firebase API key) is designed to be used by a browser application. It is not a substitute for Firestore Security Rules. Do not place service-account private keys or Admin SDK credentials in `NEXT_PUBLIC_*` variables.
+Copy `.env.example` to `.env.local` and fill in the values from Firebase Console → Project settings → General → Your apps → Web app configuration.
 
 Required values:
 - `NEXT_PUBLIC_FIREBASE_API_KEY`
@@ -18,83 +14,62 @@ Required values:
 - `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
 - `NEXT_PUBLIC_FIREBASE_APP_ID`
 
-Other SDK configuration values are optional for the current Firestore and Authentication foundation.
+The browser Firebase API key is not a security boundary. Firestore Security Rules protect database access. Never place service-account private keys or Admin SDK credentials in `NEXT_PUBLIC_*` variables or Git.
 
 ## 2. Enable Authentication
 
-In Firebase Console:
-1. Open Build → Authentication.
-2. Select Get started.
-3. Open Sign-in method.
-4. Enable Email/Password.
-5. Save.
-
-Email-link, Google, phone and other providers are not enabled by this initial setup.
+In Firebase Console, open Build → Authentication → Sign-in method and enable Email/Password.
 
 ## 3. Create Cloud Firestore
 
-In Firebase Console:
-1. Open Build → Firestore Database.
-2. Create the database using Production mode.
-3. Choose the database location carefully; the location cannot be changed after creation.
-4. Do not select test mode for a deployed application.
+Create the database in Production mode and choose its location carefully; the location cannot be changed after creation.
 
-The current repository configuration targets Cloud Firestore. Realtime Database is not used by the application foundation.
+## 4. Administrator bootstrap
 
-## 4. Deploy the initial security rules and indexes
+Create the first administrator account in Authentication. Then create a Firestore document at `users/{AUTH_UID}` with:
+- `uid` (string): exact Firebase Authentication UID
+- `role` (string): `admin`
+- `active` (boolean): `true`
+- `displayName` (string)
+- `email` (string): administrator email
 
-Install the Firebase CLI on a trusted development machine and authenticate with the Google account that owns the Firebase project. From the repository root, select the project and deploy only Firestore resources:
+Only a trusted project owner should provision this first record manually. A user cannot assign or modify their own role or active state through the client rules.
 
-```bash
-firebase login
-firebase use --add
-firebase deploy --only firestore:rules,firestore:indexes
-```
+## 5. Firestore rules
 
-Choose `saudi-events-marketplace` when prompted.
+The maintained rules are in `firestore.rules`. They deny access by default and restrict profile, provider, service, order, quotation, conversation, message, review and notification writes to specified fields and actors.
 
-The rules intentionally deny access to collections not explicitly listed. They assume these document paths and core fields:
-- `users/{uid}`: `role`, `active`, `displayName`, `email`, `phone`, `city`.
-- `providerApplications/{applicationId}`: `ownerUid`, `status`.
-- `providers/{providerId}`: `ownerUid`, `status`.
-- `services/{serviceId}`: `ownerUid`, `providerId`, `status`, `active`.
-- `orders/{orderId}`: `customerUid`, `providerId`, `status`.
-- `quotations/{quotationId}`: `customerUid`, `providerUid`, `status`.
-- `subscriptions/{subscriptionId}`: `ownerUid`.
-- `conversations/{conversationId}`: `participantUids` (array of Firebase Auth UIDs).
-- `conversations/{conversationId}/messages/{messageId}`: `senderUid`.
-- `reviews/{reviewId}`: `customerUid`, `status`.
-- `notifications/{notificationId}`: `recipientUid`, `isRead`, `readAt`.
-- `banners/{bannerId}`: `status`.
-- `adminLogs/{logId}`.
+Important:
+- A provider must have a `providers/{providerId}` document with `ownerUid` equal to their Auth UID before creating services or quotations.
+- A provider must have `status: "approved"` before a customer can create an order for them.
+- Public service reads require `status: "published"` and `active: true`.
+- Conversation creation currently supports exactly two participants.
+- Admin audit events are server-only; browser clients cannot create them.
+- Firestore rules are not filters. Queries must constrain results so every returned document satisfies its read rule.
 
-These are an initial security baseline, not a substitute for testing every query and workflow in the Firebase Emulator Suite before production use. Firestore rules are not filters: client queries must constrain results so every returned document satisfies the relevant read rule.
+These rules are a security baseline, not a production certification. The app's current dashboards and marketplace screens still use demo/localStorage behavior; they have not yet been migrated to Firestore. Do not assume the UI is database-connected.
 
-## 5. Bootstrap the first administrator safely
+## 6. Test before publishing
 
-The initial administrator must be created manually by the project owner:
-1. Enable Email/Password authentication and create the administrator user in Authentication.
-2. Copy that user's Firebase Authentication UID.
-3. In Firestore, create `users/{UID}` with at least:
-   - `uid`: same UID
-   - `role`: `admin`
-   - `active`: `true`
-   - `displayName`: administrator display name
-   - `email`: administrator email
-4. Never allow a normal client to set its own `role` to `admin`.
+Before using real customer data, test both allowed and denied operations with the Firebase Emulator Suite or Rules Playground. At minimum test:
+- customer cannot set `role: "admin"` or change `active`
+- a user cannot read another user's private profile
+- a provider cannot change `ownerUid`, approval status, or publish a service
+- a customer cannot create an order for an unapproved provider
+- a non-participant cannot read a conversation or its messages
+- a conversation participant cannot add or remove participants
+- a browser client cannot create admin audit records
 
-All subsequent user profile creation is intended to assign the `customer` role from the client. Provider onboarding is handled through `providerApplications`, then an administrator creates/approves a provider record.
+Do not describe the rules as tested unless these checks have actually been run.
 
-## 6. Storage and the free plan
+## 7. Free-plan and file-storage boundary
 
-This initial Firebase integration does not upload files. Firebase Storage is deliberately not initialized because the project's requested deployment target is the no-billing Spark plan, and Cloud Storage availability for new Firebase projects may require a billing upgrade. Do not enable Blaze or attach a payment method without the project owner's explicit approval.
+This integration does not upload files. Firebase Storage is not initialized. Do not enable Blaze or attach a payment method without explicit project-owner approval. Until a separately approved storage option is selected, provider documents and media are not uploaded or stored.
 
-Until a separately approved storage solution is selected, provider documents, profile images and service media must not be treated as uploaded or stored.
+## 8. Vercel environment variables
 
-## 7. Vercel environment variables
-
-For a Vercel deployment, add the same `NEXT_PUBLIC_FIREBASE_*` values in Project → Settings → Environment Variables for the required environments, then redeploy. Do not commit `.env.local`.
+Add the same `NEXT_PUBLIC_FIREBASE_*` values in Vercel Project → Settings → Environment Variables for the intended environments, then redeploy. Do not commit `.env.local`.
 
 ## Current implementation boundary
 
-The SDK initialization module is available at `app/lib/firebase/client.ts`. This commit establishes configuration, Firestore rules and index declarations. Existing marketplace and dashboard screens still contain demo/localStorage behavior until each workflow is migrated and verified against Firestore. Do not represent those screens as database-connected yet.
+The SDK initialization module is available at `app/lib/firebase/client.ts`. The Firestore rules and index declarations are repository configuration only until they are deployed. Existing marketplace and dashboard screens still contain demo/localStorage behavior and have not been connected to Firestore.
