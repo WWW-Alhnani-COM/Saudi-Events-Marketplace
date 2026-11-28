@@ -3,20 +3,11 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { categories, cities, formatPrice } from "../lib/demo-services";
-import { registerProvider } from "../lib/firebase/marketplace";
+import { createProviderService, registerProvider } from "../lib/firebase/marketplace";
 
 type Service = { id: string; title: string; category: string; kind: string; city: string; status: string; pricing: { label: string; unit: string; price: number }[] };
 type RequestItem = { id: string; customer: string; event: string; date: string; city: string; status: string; amount: string };
 
-const initialServices: Service[] = [
-  { id: 1, title: "بوفيه مناسبات متكامل", category: "الضيافة والبوفيهات", kind: "خدمة", city: "الرياض", status: "منشورة تجريبياً", pricing: [{ label: "سعر الفرد", unit: "فرد", price: 95 }, { label: "باقة 100 شخص", unit: "باقة", price: 8500 }] },
-  { id: 2, title: "ضيافة القهوة والحلويات", category: "الضيافة والبوفيهات", kind: "منتج", city: "الرياض", status: "بانتظار المراجعة", pricing: [{ label: "سعر الصينية", unit: "صينية", price: 280 }] },
-];
-const initialRequests: RequestItem[] = [
-  { id: "EV-2048", customer: "نورة العتيبي", event: "حفل زفاف", date: "2026-12-18", city: "الرياض", status: "طلب جديد", amount: "8,500 ر.س" },
-  { id: "EV-2041", customer: "شركة أفق", event: "مؤتمر سنوي", date: "2026-12-09", city: "جدة", status: "تم إرسال العرض", amount: "12,000 ر.س" },
-  { id: "EV-2037", customer: "خالد الحربي", event: "حفل تخرج", date: "2026-12-02", city: "الدمام", status: "قيد التفاوض", amount: "3,200 ر.س" },
-];
 const nav = [
   ["/provider/dashboard", "الرئيسية", "⌂"], ["/provider/services", "الخدمات والمنتجات", "▦"], ["/provider/services/new", "إضافة خدمة", "+"], ["/provider/requests", "الطلبات والعروض", "▤"], ["/provider/subscription", "الاشتراك", "◇"],
 ];
@@ -29,7 +20,7 @@ function PageTitle({ eyebrow, title, desc, action }: { eyebrow: string; title: s
 }
 
 export function ProviderWorkspace({ page }: { page: string }) {
-  const [services, setServices] = useState<Service[]>(initialServices);
+  const [services, setServices] = useState<Service[]>([]);
   const [requests, setRequests] = useState<RequestItem[]>([]);
   const [accountType, setAccountType] = useState("individual");
   const [selectedCategories, setSelectedCategories] = useState<string[]>(["الضيافة والبوفيهات"]);
@@ -71,7 +62,7 @@ export function ProviderWorkspace({ page }: { page: string }) {
     }
   }
 
-  function addService(event: FormEvent<HTMLFormElement>) {
+  async function addService(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!newService.title.trim()) return;
     const pricing = pricingRows.map((p) => ({ label: p.label || "سعر مخصص", unit: p.unit || "طلب", price: Math.max(0, Number(p.price) || 0) }));
