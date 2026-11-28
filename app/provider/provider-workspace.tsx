@@ -38,6 +38,7 @@ export function ProviderWorkspace({ page }: { page: string }) {
   const [subscription, setSubscription] = useState("yearly");
   const [newService, setNewService] = useState({ title: "", category: "الضيافة والبوفيهات", kind: "خدمة", city: "الرياض" });
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate demo-only browser data once after mount.
   useEffect(() => {
     try {
       const s = localStorage.getItem("events-provider-services");
