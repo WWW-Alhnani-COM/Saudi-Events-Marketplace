@@ -4,21 +4,18 @@ import { Container } from "./ui/container";
 
 export function SiteHeader() {
   return (
-    <header className="site-header">
+    <header className="site-header se-site-header">
       <Container className="header-inner">
-        <Link className="brand" href="/" aria-label="مناسبات - الرئيسية">
-          <span className="brand-mark" aria-hidden="true">م</span>
-          <span>مناسبات</span>
+        <Link className="brand se-brand" href="/" aria-label="Saudi Events - الرئيسية">
+          <span className="brand-mark se-brand-mark" aria-hidden="true">✳</span>
+          <span className="se-brand-wordmark"><strong>SAUDI EVENTS</strong><small>EVERY EVENT. ONE DESTINATION.</small></span>
         </Link>
         <nav className="main-nav" aria-label="التنقل الرئيسي">
-          <Link href="/#categories">التصنيفات</Link>
-          <Link href="/#how-it-works">كيف تعمل المنصة</Link>
-          <Link href="/#providers">مقدمو الخدمات</Link>
+          <Link href="/">الرئيسية</Link><Link href="/explore">الخدمات</Link><Link href="/#providers">مقدمو الخدمات</Link><Link href="/#how-it-works">كيف تعمل المنصة</Link>
         </nav>
         <div className="header-actions">
-          <ButtonLink href="/provider/register" variant="outline" className="header-provider-link">سجّل كمقدم خدمة</ButtonLink>
-          <ButtonLink href="/account" variant="outline">حساب العميل</ButtonLink>
-          <ButtonLink href="/explore">استكشف الخدمات</ButtonLink>
+          <ButtonLink href="/provider/register" variant="outline" className="header-provider-link">انضم كمقدم خدمة</ButtonLink>
+          <ButtonLink href="/account" variant="outline">تسجيل الدخول</ButtonLink>
         </div>
       </Container>
     </header>
