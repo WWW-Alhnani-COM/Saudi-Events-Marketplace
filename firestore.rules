@@ -62,7 +62,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'accountType', 'businessName', 'displayName',
           'email', 'phone', 'city', 'categories', 'documentStatus',
-          'status', 'createdAt', 'updatedAt'
+          'businessType', 'description', 'status', 'createdAt', 'updatedAt'
         ]);
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
       allow update, delete: if isAdmin();
