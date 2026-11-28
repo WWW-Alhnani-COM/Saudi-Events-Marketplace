@@ -27,6 +27,7 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow create: if isSelf(uid)
+        && request.resource.data.uid == uid
         && request.resource.data.role == 'customer'
         && request.resource.data.active == true
         && request.resource.data.keys().hasOnly([
@@ -76,7 +77,8 @@ service cloud.firestore {
           && resource.data.ownerUid == request.auth.uid
           && request.resource.data.ownerUid == resource.data.ownerUid
           && request.resource.data.providerId == resource.data.providerId
-          && request.resource.data.status == resource.data.status);
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.active == resource.data.active);
       allow delete: if isAdmin()
         || (signedIn() && resource.data.ownerUid == request.auth.uid
           && resource.data.status != 'published');
