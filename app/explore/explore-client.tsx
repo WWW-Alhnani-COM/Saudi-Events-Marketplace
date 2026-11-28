@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { categories, cities, demoServices, formatPrice } from "../lib/demo-services";
+import { categories, cities, formatPrice, type MarketplaceService } from "../lib/demo-services";
+import { getPublishedServices } from "../lib/firebase/marketplace";
 import { Container } from "../components/ui/container";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
@@ -13,11 +14,11 @@ export function ExploreClient() {
   const [city, setCity] = useState("كل المدن");
   const [sort, setSort] = useState("recommended");
   const [maxPrice, setMaxPrice] = useState("all");
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);\n  const [services, setServices] = useState<MarketplaceService[]>([]);\n  const [loading, setLoading] = useState(true);\n  const [loadError, setLoadError] = useState("");\n\n  useEffect(() => {\n    let active = true;\n    getPublishedServices().then((rows) => {\n      if (!active) return;\n      const mapped = rows.map((row) => {\n        const pricing = Array.isArray(row.pricingOptions) ? row.pricingOptions : [];\n        const first = pricing[0] || {};\n        return {\n          slug: String(row.slug || row.id), title: String(row.title || ""),\n          category: String(row.category || row.categoryId || ""),\n          provider: String(row.providerName || "مقدم خدمة معتمد"), city: String(row.city || ""),\n          rating: Number(row.rating || 0), reviews: Number(row.reviews || 0),\n          startingPrice: Number(first.price || 0), priceUnit: String(first.unit || "طلب"),\n          description: String(row.description || ""), icon: "✦", accent: "sand",\n          tags: Array.isArray(row.tags) ? row.tags.map(String) : [],\n          pricing: pricing.map((item: {label?:string;unit?:string;price?:number}, index: number) => ({\n            id: String(index), label: String(item.label || "سعر"), unit: String(item.unit || "طلب"),\n            price: Number(item.price || 0), note: "",\n          })),\n        } as MarketplaceService;\n      }).filter((row) => row.title);\n      setServices(mapped); setLoading(false);\n    }).catch((error: unknown) => {\n      if (!active) return;\n      setLoadError(error instanceof Error ? error.message : "تعذر تحميل الخدمات.");\n      setLoading(false);\n    });\n    return () => { active = false; };\n  }, []);
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("ar");
-    const result = demoServices.filter((service) => {
+    const result = services.filter((service) => {
       const matchesQuery = !normalized || [service.title, service.provider, service.category, service.city, ...service.tags]
         .some((value) => value.toLocaleLowerCase("ar").includes(normalized));
       const matchesCategory = category === "الكل" || service.category === category;
@@ -30,7 +31,7 @@ export function ExploreClient() {
     if (sort === "price-high") result.sort((a, b) => b.startingPrice - a.startingPrice);
     if (sort === "rating") result.sort((a, b) => b.rating - a.rating);
     return result;
-  }, [query, category, city, sort, maxPrice]);
+  }, [query, category, city, sort, maxPrice, services]);
 
   function toggleFavorite(slug: string) {
     setFavorites((current) => current.includes(slug)
@@ -80,7 +81,7 @@ export function ExploreClient() {
                 <h3>التصنيف</h3>
                 {categories.map((item) => (
                   <button type="button" key={item} className={category === item ? "filter-choice active" : "filter-choice"} onClick={() => setCategory(item)}>
-                    <span>{item}</span><span>{item === "الكل" ? demoServices.length : demoServices.filter((service) => service.category === item).length}</span>
+                    <span>{item}</span><span>{item === "الكل" ? services.length : services.filter((service) => service.category === item).length}</span>
                   </button>
                 ))}
               </div>
@@ -102,10 +103,10 @@ export function ExploreClient() {
 
             <section className="results-section" aria-live="polite">
               <div className="results-heading">
-                <div><h2>الخدمات المتاحة</h2><p>تم العثور على {filtered.length} نتيجة تجريبية</p></div>
+                <div><h2>الخدمات المتاحة</h2><p>{loading ? "جارٍ تحميل الخدمات المعتمدة..." : `تم العثور على ${filtered.length} خدمة منشورة`}</p></div>
                 <span className="results-badge">{favorites.length} مفضلة</span>
               </div>
-              {filtered.length ? (
+              {loading ? <div className="empty-results"><h3>جارٍ تحميل الخدمات...</h3></div> : loadError ? <div className="empty-results"><h3>تعذر تحميل الخدمات</h3><p>{loadError}</p></div> : filtered.length ? (
                 <div className="service-grid">
                   {filtered.map((service) => (
                     <article className="service-card" key={service.slug}>
@@ -129,7 +130,7 @@ export function ExploreClient() {
               ) : (
                 <div className="empty-results"><span>⌕</span><h3>لم نعثر على نتائج مطابقة</h3><p>جرّب تغيير كلمة البحث أو توسيع خيارات التصفية.</p><button type="button" className="button button-primary" onClick={() => { setQuery(""); setCategory("الكل"); setCity("كل المدن"); setMaxPrice("all"); }}>عرض كل الخدمات</button></div>
               )}
-              <p className="demo-disclaimer">تنبيه: بيانات مقدمي الخدمات والأسعار والتقييمات في هذه الصفحة بيانات تجريبية للعرض، وليست عروضاً تجارية حقيقية.</p>
+              <p className="demo-disclaimer">تُعرض هنا الخدمات التي اعتمدتها الإدارة ونشرتها فقط. الأسعار والتقييمات تظهر بحسب البيانات المسجلة لكل خدمة.</p>
             </section>
           </div>
         </Container>
