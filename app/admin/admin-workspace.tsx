@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { firebaseAuth } from "../lib/firebase/client";
 
@@ -53,12 +54,14 @@ function AdminFilterBar({value,onChange,status,onStatusChange,count,placeholder,
 function Status({value}:{value:string}){const cls=value.includes("بانتظار")||value==="مسودة"||value==="قيد التفاوض"?"wait":value==="مرفوض"||value==="موقوف"||value==="ملغي"?"bad":value==="معتمد"||value==="نشط"||value==="منشور"||value==="مكتمل"?"good":"neutral";return <span className={"admin-status "+cls}>{value}</span>}
 
 export function AdminWorkspace({page}:{page:string}){
+ const router=useRouter();
  const [providers,setProviders]=useState(seedProviders),[orders,setOrders]=useState(seedOrders),[customers,setCustomers]=useState(seedCustomers),[categories,setCategories]=useState(seedCategories),[plans,setPlans]=useState(seedPlans),[banners,setBanners]=useState(seedBanners),[notices,setNotices]=useState(seedNotices),[roles,setRoles]=useState(seedRoles),[audit,setAudit]=useState<Audit[]>([{id:1,action:"تهيئة بيانات العرض التجريبي",actor:"مدير النظام",date:"2026-11-29 09:00"}]);
  const [loaded,setLoaded]=useState(false),[toast,setToast]=useState(""),[search,setSearch]=useState(""),[statusFilter,setStatusFilter]=useState("all"),[categoryName,setCategoryName]=useState(""),[parent,setParent]=useState("root"),[bannerTitle,setBannerTitle]=useState(""),[noticeTitle,setNoticeTitle]=useState(""),[roleName,setRoleName]=useState("");
  const [bannerOpen,setBannerOpen]=useState(false),[noticeOpen,setNoticeOpen]=useState(false),[roleOpen,setRoleOpen]=useState(false);
  const [mobileOpen,setMobileOpen]=useState(false),[collapsed,setCollapsed]=useState(false),[dark,setDark]=useState(false);
  useEffect(()=>{document.documentElement.classList.toggle("events-admin-dark",dark);return()=>document.documentElement.classList.remove("events-admin-dark")},[dark]);
- useEffect(()=>{try{const pairs:[string,(v:any)=>void][]=[["admin-providers",setProviders],["admin-orders",setOrders],["admin-customers",setCustomers],["admin-categories",setCategories],["admin-plans",setPlans],["admin-banners",setBanners],["admin-notices",setNotices],["admin-roles",setRoles],["admin-audit",setAudit]];for(const [key,set] of pairs){const raw=localStorage.getItem(key);if(raw)set(JSON.parse(raw));}}catch{}setLoaded(true)},[]);
+ // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate the demo-only browser state once on mount.
+ useEffect(()=>{try{const pairs:[string,(raw:string)=>void][]=[["admin-providers",raw=>setProviders(JSON.parse(raw) as Provider[])],["admin-orders",raw=>setOrders(JSON.parse(raw) as AdminOrder[])],["admin-customers",raw=>setCustomers(JSON.parse(raw) as AdminCustomer[])],["admin-categories",raw=>setCategories(JSON.parse(raw) as AdminCategory[])],["admin-plans",raw=>setPlans(JSON.parse(raw) as Plan[])],["admin-banners",raw=>setBanners(JSON.parse(raw) as Banner[])],["admin-notices",raw=>setNotices(JSON.parse(raw) as Notice[])],["admin-roles",raw=>setRoles(JSON.parse(raw) as Role[])],["admin-audit",raw=>setAudit(JSON.parse(raw) as Audit[])]];for(const [key,load] of pairs){const raw=localStorage.getItem(key);if(raw)load(raw);}}catch{}setLoaded(true)},[]);
  useEffect(()=>{if(!loaded)return;const pairs:[string,unknown][]=[["admin-providers",providers],["admin-orders",orders],["admin-customers",customers],["admin-categories",categories],["admin-plans",plans],["admin-banners",banners],["admin-notices",notices],["admin-roles",roles],["admin-audit",audit]];for(const [key,value] of pairs)localStorage.setItem(key,JSON.stringify(value));},[loaded,providers,orders,customers,categories,plans,banners,notices,roles,audit]);
  const pending=providers.filter(x=>x.status==="بانتظار المراجعة").length;
  const active=page==="dashboard"?"/admin/dashboard":"/admin/"+page;
@@ -71,7 +74,7 @@ export function AdminWorkspace({page}:{page:string}){
  const filteredNotices=useMemo(()=>notices.filter(x=>(x.title+" "+x.audience+" "+x.date).toLowerCase().includes(search.toLowerCase())&&(statusFilter==="all"||x.status===statusFilter)),[notices,search,statusFilter]);
  const filteredRoles=useMemo(()=>roles.filter(x=>(x.name+" "+x.permissions.join(" ")).toLowerCase().includes(search.toLowerCase())&&(statusFilter==="all"||(statusFilter==="نشط"?x.active:!x.active))),[roles,search,statusFilter]);
  const filteredAudit=useMemo(()=>audit.filter(x=>(x.action+" "+x.actor+" "+x.date).toLowerCase().includes(search.toLowerCase())),[audit,search]);
- async function logout(){if(!firebaseAuth)return;await signOut(firebaseAuth);window.location.assign("/admin/login")}
+ async function logout(){if(!firebaseAuth)return;await signOut(firebaseAuth);router.replace("/admin/login")}
  function log(action:string){setAudit(old=>[{id:Date.now(),action,actor:"مدير النظام (تجريبي)",date:new Date().toLocaleString("ar-SA")},...old]);setToast(action);window.setTimeout(()=>setToast(""),3000)}
  function providerStatus(id:string,status:string){setProviders(old=>old.map(x=>x.id===id?{...x,status}:x));log("تحديث حالة مقدم الخدمة "+id+" إلى "+status)}
  function submitCategory(e:FormEvent){e.preventDefault();if(!categoryName.trim())return;setCategories(old=>[...old,{id:Date.now(),name:categoryName.trim(),parent:parent==="root"?null:Number(parent),active:true}]);setCategoryName("");log("إضافة تصنيف: "+categoryName)}
