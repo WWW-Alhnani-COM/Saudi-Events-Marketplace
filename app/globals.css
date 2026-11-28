@@ -433,3 +433,23 @@
 @media(max-width:720px){.admin-kpis.dashboard-stat-grid{gap:10px}.admin-kpis.dashboard-stat-grid article.dashboard-stat-card{padding:15px}.admin-panel.dashboard-panel{padding:16px}}
 @media(max-width:430px){.admin-kpis.dashboard-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-kpis.dashboard-stat-grid article.dashboard-stat-card{padding:13px}.dashboard-stat-icon{width:32px;height:32px;border-radius:10px}}
 @media(prefers-reduced-motion:reduce){.admin-kpis.dashboard-stat-grid article.dashboard-stat-card{transition:none}.admin-kpis.dashboard-stat-grid article.dashboard-stat-card:hover{transform:none}}
+
+
+/* Unified admin table filters and interaction states */
+.admin-filter-bar{display:grid;grid-template-columns:minmax(220px,1fr) minmax(150px,210px) auto;gap:10px;margin:0 0 15px}
+.admin-filter-bar input,.admin-filter-bar select{width:100%;min-width:0;height:42px;padding:9px 12px;border:1px solid var(--color-border-strong);border-radius:9px;background:#fff;color:var(--color-text);font:inherit;font-size:.74rem;outline-color:#123c35}
+.admin-filter-bar>span{display:flex;align-items:center;justify-content:flex-end;color:var(--color-muted);font-size:.7rem;white-space:nowrap}
+.admin-table tbody tr:last-child td{border-bottom:0}
+.admin-table-wrap{border-radius:9px}
+.admin-table th{position:sticky;top:0;z-index:1}
+.admin-table button:focus-visible,.admin-table select:focus-visible,.admin-filter-bar input:focus-visible,.admin-filter-bar select:focus-visible{outline:2px solid #b99a5a;outline-offset:2px}
+.events-admin-dark .admin-filter-bar input,.events-admin-dark .admin-filter-bar select{background:#1d3035;border-color:#35494f;color:#dbe8ea}
+.events-admin-dark .admin-row-actions button,.events-admin-dark .admin-table button{background:#1d3035;border-color:#35494f;color:#dbe8ea}
+.events-admin-dark .admin-row-actions button:first-child{background:#1d3c31;border-color:#315944;color:#9de0b5}
+.events-admin-dark .admin-row-actions button:nth-child(2){background:#39282a;border-color:#624044;color:#ffaaa3}
+.events-admin-dark .admin-status{background:#26383d;color:#c3d1d4}
+.events-admin-dark .admin-status.good{background:#1d3c31;color:#9de0b5}
+.events-admin-dark .admin-status.wait{background:#453722;color:#f2bd65}
+.events-admin-dark .admin-status.bad{background:#39282a;color:#ffaaa3}
+@media(max-width:720px){.admin-filter-bar{grid-template-columns:1fr 1fr}.admin-filter-bar input{grid-column:1/-1}.admin-filter-bar>span{justify-content:flex-start}}
+@media(max-width:430px){.admin-filter-bar{grid-template-columns:1fr}.admin-filter-bar input{grid-column:auto}.admin-filter-bar>span{justify-content:flex-start}}
