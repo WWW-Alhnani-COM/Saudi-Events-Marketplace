@@ -9,17 +9,13 @@ export function SiteHeader() {
           <span className="brand-mark" aria-hidden="true">م</span>
           <span>مناسبات</span>
         </a>
-
         <nav className="main-nav" aria-label="التنقل الرئيسي">
           <a href="/#categories">التصنيفات</a>
           <a href="/#how-it-works">كيف تعمل المنصة</a>
           <a href="/#providers">مقدمو الخدمات</a>
         </nav>
-
         <div className="header-actions">
-          <ButtonLink href="/#providers" variant="outline" className="header-provider-link">
-            سجّل كمقدم خدمة
-          </ButtonLink>
+          <ButtonLink href="/provider/register" variant="outline" className="header-provider-link">سجّل كمقدم خدمة</ButtonLink>
           <ButtonLink href="/explore">استكشف الخدمات</ButtonLink>
         </div>
       </Container>
