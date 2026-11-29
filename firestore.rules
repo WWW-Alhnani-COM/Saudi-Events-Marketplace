@@ -45,13 +45,19 @@ service cloud.firestore {
         && request.resource.data.active == true
         && request.resource.data.email == request.auth.token.email;
       allow read: if isSelf(uid) || isAdmin();
-      allow update: if isSelf(uid)
+      allow update: if (isSelf(uid)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.role == resource.data.role
         && request.resource.data.active == resource.data.active
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'displayName', 'phone', 'city', 'updatedAt'
-        ]);
+        ]))
+        || (isAdmin()
+          && resource.data.role == 'provider_pending'
+          && request.resource.data.role in ['provider_pending', 'provider']
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.active == resource.data.active
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']));
       allow delete: if isAdmin();
     }
 
@@ -66,6 +72,11 @@ service cloud.firestore {
         ]);
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
       allow update, delete: if isAdmin();
+    }
+
+    // Public-business prospect records are private to administrators until ownership is claimed and verified.
+    match /providerDirectoryLeads/{leadId} {
+      allow read, create, update, delete: if isAdmin();
     }
 
     match /providers/{providerId} {
