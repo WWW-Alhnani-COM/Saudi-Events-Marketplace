@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { AdminChrome } from "../admin-chrome";
 import { collection, onSnapshot } from "firebase/firestore";
 import { firestore } from "../../lib/firebase/client";
 import {
@@ -70,8 +70,8 @@ export function OperationsWorkspace() {
   },[filtered,entity]);
   const total = sources.reduce((sum,key)=>sum+filtered[key].length,0);
   const trackingRows = filtered[entity].filter(item => JSON.stringify(item).toLowerCase().includes(trackingSearch.toLowerCase())).slice(0,50);
-  return <main className="ops-page" dir="rtl">
-    <header className="ops-header"><div><small>إدارة المنصة / التحليلات</small><h1>مركز الأداء والتتبع</h1><p>مؤشرات مستمدة من مجموعات Firestore المتاحة لحساب الإدارة.</p></div><nav><Link href="/admin/dashboard">لوحة الإدارة</Link><Link href="/admin/support">الدعم والشكاوى</Link></nav></header>
+  return <AdminChrome page="operations"><main className="ops-page" dir="rtl">
+    <header className="ops-header"><div><small>إدارة المنصة / التحليلات</small><h1>مركز الأداء والتتبع</h1><p>مؤشرات مستمدة من مجموعات Firestore المتاحة لحساب الإدارة.</p></div></header>
     <section className="ops-filters"><label>من تاريخ<input type="date" value={from} max={to} onChange={e=>setFrom(e.target.value)}/></label><label>إلى تاريخ<input type="date" value={to} min={from} onChange={e=>setTo(e.target.value)}/></label><label>تحليل الحالة<select value={entity} onChange={e=>setEntity(e.target.value as keyof Dataset)}>{sources.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label><button type="button" onClick={()=>{const d=new Date();setTo(dateKey(d));d.setDate(d.getDate()-29);setFrom(dateKey(d));}}>آخر 30 يوماً</button></section>
     {!ready&&<p className="ops-info">جارٍ تحميل بيانات المنصة...</p>}
     {errors.length>0&&<div className="ops-warning"><strong>بعض مصادر البيانات غير متاحة</strong>{errors.map((e,i)=><p key={i}>{e}</p>)}</div>}
@@ -86,5 +86,5 @@ export function OperationsWorkspace() {
     </section>
     <section className="ops-panel ops-tracking"><div className="ops-panel-head"><h2>تتبع السجلات بالتفصيل</h2><span>{labels[entity]} · {trackingRows.length} من أصل {filtered[entity].length}</span></div><input className="ops-search" value={trackingSearch} onChange={e=>setTrackingSearch(e.target.value)} placeholder="ابحث بمعرّف العميل أو مقدم الخدمة أو الطلب أو الحالة..."/><div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>المعرّف</th><th>الاسم أو المرجع</th><th>الحالة</th><th>تاريخ الإنشاء</th></tr></thead><tbody>{trackingRows.map(item=><tr key={item.id}><td>{item.id}</td><td>{String(item.displayName||item.businessName||item.title||item.subject||item.email||item.customerUid||item.providerId||item.ownerUid||"—")}</td><td>{String(item.status||"—")}</td><td>{asDate(item.createdAt)?.toLocaleString("ar-SA")||"—"}</td></tr>)}{trackingRows.length===0&&<tr><td colSpan={4}>لا توجد سجلات مطابقة.</td></tr>}</tbody></table></div></section>
     <p className="ops-footnote">ملاحظة دقة: الأرقام تعكس المستندات التي يستطيع حساب الإدارة قراءتها حالياً، ولا تُحسب كإحصاءات مكتملة إذا كانت بعض المجموعات غير متاحة أو كانت تواريخ الإنشاء غير مسجلة. بيانات الواجهة التجريبية المحلية لا تظهر هنا.</p>
-  </main>;
+  </main></AdminChrome>;
 }

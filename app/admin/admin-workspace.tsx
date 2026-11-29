@@ -98,7 +98,7 @@ export function AdminWorkspace({page}:{page:string}){
  {mobileOpen&&<button type="button" className="admin-sidebar-backdrop" onClick={()=>setMobileOpen(false)} aria-label="إغلاق القائمة الجانبية"/>}
  <section className={"admin-main "+(collapsed?"is-collapsed":"")}>
   <header className="admin-topbar">
-   <div className="admin-topbar-heading"><button type="button" className="admin-menu-trigger" onClick={()=>{setCollapsed(false);setMobileOpen(true)}} aria-label="فتح القائمة">☰</button><div><small>لوحة الإدارة المركزية</small><strong>إدارة المنصة</strong></div></div>
+   <div className="admin-topbar-heading"><button type="button" className="admin-menu-trigger" onClick={()=>{setCollapsed(false);setMobileOpen(true)}} aria-label="فتح القائمة">☰</button></div>
    <Link href="/admin/dashboard" className="admin-header-brand" aria-label="Saudi Events Dashboard"><span className="brand-mark">✳</span><span><strong>DASHBOARD</strong><small>SAUDI EVENTS</small></span></Link>
    <div className="admin-topbar-actions"><span className="admin-topbar-status"><i/>النظام متصل</span><span className="admin-demo-label">بيئة تجريبية</span></div>
   </header><div className="admin-content">
