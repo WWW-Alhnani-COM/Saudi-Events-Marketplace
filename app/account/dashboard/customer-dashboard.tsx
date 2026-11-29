@@ -17,7 +17,7 @@ export default function CustomerDashboard() {
  const [favorites,setFavorites]=useState<string[]>([]);const [cart,setCart]=useState<string[]>([]);
  const [subject,setSubject]=useState("");const [description,setDescription]=useState("");const [conversationId,setConversationId]=useState("");const [attachment,setAttachment]=useState<File|null>(null);
  const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
- useEffect(()=>{try{setFavorites(JSON.parse(localStorage.getItem("se-favorites")||"[]"));setCart(JSON.parse(localStorage.getItem("se-cart")||"[]"));}catch{}},[]);
+ // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate browser-only saved lists after mount.\n useEffect(()=>{try{setFavorites(JSON.parse(localStorage.getItem("se-favorites")||"[]"));setCart(JSON.parse(localStorage.getItem("se-cart")||"[]"));}catch{}},[]);
  useEffect(()=>{if(!firebaseAuth||!firestore){router.replace("/account");return;}
   return onAuthStateChanged(firebaseAuth,async user=>{if(!user){router.replace("/account");return;}setUid(user.uid);setDisplayName(user.displayName||"العميل");
    const profile=await getDoc(doc(firestore,"users",user.uid));
@@ -53,7 +53,7 @@ export default function CustomerDashboard() {
     {active==="settings"&&<section className="customer-panel"><h2>إعدادات الحساب</h2><p className="customer-empty">تتم إدارة بيانات الحساب الأساسية من ملف المستخدم المرتبط بحساب Firebase.</p><button className="customer-secondary" onClick={async()=>{if(firebaseAuth)await signOut(firebaseAuth);router.replace("/account");}}>تسجيل الخروج</button></section>}
     {message&&<p className="customer-message" role="status">{message}</p>}
    </div>
-   <nav className="customer-bottom-nav">{nav.slice(0,5).map(([key,label,icon])=><button key={key} className={active===key?"active":""} onClick={()=>setActive(key)}><span>{icon}</span><small>{label}</small></button>)}</nav>
+   <nav className="customer-bottom-nav">{nav.map(([key,label,icon])=><button key={key} className={active===key?"active":""} onClick={()=>setActive(key)}><span>{icon}</span><small>{label}</small></button>)}</nav>
   </section>
  </main>;
 }
