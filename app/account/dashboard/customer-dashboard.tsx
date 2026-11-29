@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { onAuthStateChanged, signOut, updateProfile } from "firebase/auth";
 import {
   addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, orderBy,
@@ -16,7 +16,7 @@ type Row = { id: string; status?: string; createdAt?: unknown; [key: string]: un
 type Profile = { displayName: string; email: string; phone: string; city: string };
 type DiscoveryService = { id: string; slug: string; title: string; providerId: string; provider: string; city: string; category: string; price: number };
 const nav = [
-  ["overview", "الرئيسية", "⌂"], ["orders", "طلباتي", "▤"],
+  ["overview", "الرئيسية", "⌂"], ["services", "الخدمات", "⌕"], ["providers", "مقدمو الخدمات", "✦"], ["orders", "طلباتي", "▤"],
   ["cart", "السلة", "🛒"], ["favorites", "المفضلة", "♡"],
   ["notifications", "الإشعارات", "♢"], ["support", "الدعم", "؟"],
   ["settings", "حسابي", "⚙"],
@@ -37,11 +37,12 @@ function statusLabel(value: unknown) {
   return labels[key] || key;
 }
 
-export default function CustomerDashboard() {
+function CustomerDashboardContent() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [uid, setUid] = useState("");
   const [profile, setProfile] = useState<Profile>({ displayName: "العميل", email: "", phone: "", city: "" });
-  const [active, setActive] = useState("overview");
   const [orders, setOrders] = useState<Row[]>([]);
   const [notices, setNotices] = useState<Row[]>([]);
   const [favorites, setFavorites] = useState<Row[]>([]);
@@ -57,6 +58,22 @@ export default function CustomerDashboard() {
   const [loading, setLoading] = useState(true);
   const [discoveryServices, setDiscoveryServices] = useState<DiscoveryService[]>([]);
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
+  const active = pathname.endsWith("/services") ? "services"
+    : pathname.endsWith("/providers") ? "providers"
+    : nav.some(([key]) => key === searchParams.get("section")) ? searchParams.get("section") || "overview" : "overview";
+  const providerFilter = pathname.endsWith("/services") ? searchParams.get("provider") || "" : "";
+  const categoryFilter = pathname.endsWith("/services") ? searchParams.get("category") || "" : "";
+
+  const visibleDiscoveryServices = discoveryServices.filter((service) =>
+    (!providerFilter || service.provider === providerFilter) &&
+    (!categoryFilter || service.category === categoryFilter)
+  );
+
+  function navigateCustomerSection(key: string) {
+    if (key === "services") router.push("/account/dashboard/services");
+    else if (key === "providers") router.push("/account/dashboard/providers");
+    else router.push(`/account/dashboard?section=${encodeURIComponent(key)}`);
+  }
 
   useEffect(() => {
     if (!firebaseAuth || !firestore) { router.replace("/account"); return; }
@@ -231,10 +248,10 @@ export default function CustomerDashboard() {
       if (!current.city && service.city) current.city = service.city;
       grouped.set(service.providerId, current);
     });
-    return Array.from(grouped.values()).slice(0, 4);
+    return Array.from(grouped.values());
   }, [discoveryServices]);
   const navButtons = nav.map(([key, label, icon]) => (
-    <button key={key} type="button" className={active === key ? "active" : ""} onClick={() => setActive(key)}>
+    <button key={key} type="button" className={active === key ? "active" : ""} onClick={() => navigateCustomerSection(key)} aria-current={active === key ? "page" : undefined}>
       <span aria-hidden="true">{icon}</span>{label}
       {key === "orders" && <i>{orders.length}</i>}
       {key === "notifications" && unread > 0 && <i>{unread}</i>}
@@ -246,28 +263,28 @@ export default function CustomerDashboard() {
       <Link href="/" className="brand"><span className="brand-mark">✳</span><span>SAUDI EVENTS</span></Link>
       <div className="customer-profile"><span className="customer-avatar">{profile.displayName.slice(0, 1) || "ع"}</span><div><b>{profile.displayName}</b><small>حساب العميل</small></div></div>
       <nav aria-label="قائمة حساب العميل">{navButtons}</nav>
-      <div className="customer-sidebar-foot"><Link href="/explore?view=services">استكشف الخدمات <span>←</span></Link><Link href="/explore?view=providers">مقدمو الخدمات <span>←</span></Link><button className="customer-logout" onClick={logout}>تسجيل الخروج</button></div>
+      <div className="customer-sidebar-foot"><button className="customer-logout" onClick={logout}>تسجيل الخروج</button></div>
     </aside>
     <section className="customer-main">
       <header className="customer-topbar">
         <div><small>SAUDI EVENTS / مساحة العميل</small><h1>{active === "overview" ? "مرحباً، " + profile.displayName : nav.find(item => item[0] === active)?.[1]}</h1></div>
-        <div className="customer-top-actions"><span className="customer-secure-label">حسابك الشخصي</span><button className="customer-notifications" onClick={() => setActive("notifications")} aria-label="فتح الإشعارات">♢{unread > 0 && <i>{unread}</i>}</button></div>
+        <div className="customer-top-actions"><span className="customer-secure-label">حسابك الشخصي</span><button className="customer-notifications" onClick={() => router.push("/account/dashboard?section=notifications")} aria-label="فتح الإشعارات">♢{unread > 0 && <i>{unread}</i>}</button></div>
       </header>
       <div className="customer-content">
         {loading ? <section className="customer-panel customer-loading"><span className="customer-spinner" /> جارٍ تحميل مساحة العميل والتحقق من الحساب...</section> : <>
           {active === "overview" && <>
-            <section className="customer-welcome"><div><span className="customer-kicker">مساحتك الخاصة لتنظيم مناسبتك</span><h2>كل تفاصيل مناسبتك، في مكان واحد.</h2><p>تابع طلباتك، راجع عروض مقدمي الخدمات، واحتفظ بخياراتك المفضلة بسهولة.</p></div><Link href="/explore">استكشف الخدمات <span>←</span></Link></section>
+            <section className="customer-welcome"><div><span className="customer-kicker">مساحتك الخاصة لتنظيم مناسبتك</span><h2>كل تفاصيل مناسبتك، في مكان واحد.</h2><p>تابع طلباتك، راجع عروض مقدمي الخدمات، واحتفظ بخياراتك المفضلة بسهولة.</p></div><Link href="/account/dashboard/services">استكشف الخدمات <span>←</span></Link></section>
             <div className="customer-stats">
               <article><span className="customer-stat-icon">▤</span><small>إجمالي الطلبات</small><b>{orders.length}</b><em>جميع طلباتك المسجلة</em></article>
               <article><span className="customer-stat-icon">◷</span><small>طلبات قيد المتابعة</small><b>{activeOrders.length}</b><em>بانتظار الإجراء أو التنفيذ</em></article>
               <article><span className="customer-stat-icon">♡</span><small>المفضلة</small><b>{favorites.length}</b><em>خدمات محفوظة بحسابك</em></article>
               <article><span className="customer-stat-icon">♢</span><small>إشعارات جديدة</small><b>{unread}</b><em>تحديثات حسابك وطلباتك</em></article>
             </div>
-            <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">آخر التحديثات</span><h2>أحدث الطلبات</h2></div><button onClick={() => setActive("orders")}>عرض جميع الطلبات ←</button></div>
-              {latest.length ? latest.map(o => <div className="customer-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم الطلب: {o.id} · {dateLabel(o.createdAt)}</small></div><span>{statusLabel(o.status)}</span></div>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات حتى الآن</b><p>ابدأ باكتشاف الخدمات المناسبة لمناسبتك وأرسل طلبك لمقدم الخدمة.</p><Link href="/explore">اكتشف الخدمات</Link></div>}
+            <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">آخر التحديثات</span><h2>أحدث الطلبات</h2></div><button onClick={() => router.push("/account/dashboard?section=orders")}>عرض جميع الطلبات ←</button></div>
+              {latest.length ? latest.map(o => <div className="customer-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم الطلب: {o.id} · {dateLabel(o.createdAt)}</small></div><span>{statusLabel(o.status)}</span></div>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات حتى الآن</b><p>ابدأ باكتشاف الخدمات المناسبة لمناسبتك وأرسل طلبك لمقدم الخدمة.</p><Link href="/account/dashboard/services">اكتشف الخدمات</Link></div>}
             </section>
             <section className="customer-panel customer-discovery-panel">
-              <div className="customer-panel-head"><div><span className="customer-kicker">اكتشف خيارات تناسب مناسبتك</span><h2>خدمات مميزة</h2></div><Link href="/explore?view=services">عرض جميع الخدمات ←</Link></div>
+              <div className="customer-panel-head"><div><span className="customer-kicker">اكتشف خيارات تناسب مناسبتك</span><h2>خدمات مميزة</h2></div><Link href="/account/dashboard/services">عرض جميع الخدمات ←</Link></div>
               {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل الخدمات المنشورة...</p> : discoveryServices.length ? <div className="customer-discovery-grid">
                 {discoveryServices.slice(0, 4).map((service) => <article className="customer-discovery-card" key={service.id}>
                   <span className="customer-discovery-tag">{service.category || "خدمات المناسبات"}</span><h3>{service.title}</h3>
@@ -277,23 +294,42 @@ export default function CustomerDashboard() {
               </div> : <p className="customer-discovery-empty">لا توجد خدمات منشورة حالياً. ستظهر الخدمات المعتمدة هنا عند نشرها.</p>}
             </section>
             <section className="customer-panel customer-discovery-panel">
-              <div className="customer-panel-head"><div><span className="customer-kicker">تعرّف على شركاء مناسبتك</span><h2>مقدمو الخدمات</h2></div><Link href="/explore?view=providers">عرض جميع مقدمي الخدمات ←</Link></div>
+              <div className="customer-panel-head"><div><span className="customer-kicker">تعرّف على شركاء مناسبتك</span><h2>مقدمو الخدمات</h2></div><Link href="/account/dashboard/providers">عرض جميع مقدمي الخدمات ←</Link></div>
               {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل مقدمي الخدمات...</p> : discoveryProviders.length ? <div className="customer-provider-grid">
-                {discoveryProviders.map((provider) => <article className="customer-provider-card" key={provider.id}>
+                {discoveryProviders.slice(0, 4).map((provider) => <article className="customer-provider-card" key={provider.id}>
                   <span className="customer-provider-avatar">{provider.name.slice(0, 1) || "م"}</span><div><h3>{provider.name}</h3><p>{provider.city || "المملكة العربية السعودية"} · {provider.count} خدمات منشورة</p></div>
-                  <Link href={"/explore?view=providers&provider=" + encodeURIComponent(provider.name)}>عرض الخدمات</Link>
+                  <Link href={"/account/dashboard/services?provider=" + encodeURIComponent(provider.name)}>عرض الخدمات</Link>
                 </article>)}
               </div> : <p className="customer-discovery-empty">سيظهر مقدمو الخدمات هنا عند توفر خدمات منشورة ومعتمدة.</p>}
             </section>
           </>}
+          {active === "services" && <section className="customer-panel customer-full-discovery">
+            <div className="customer-panel-head"><div><span className="customer-kicker">اكتشف ما يناسب مناسبتك</span><h2>الخدمات المتاحة</h2>{providerFilter && <p className="customer-discovery-filter">عرض خدمات: {providerFilter} <button type="button" onClick={() => router.replace("/account/dashboard/services")}>إزالة التصفية</button></p>}</div><span className="customer-count">{visibleDiscoveryServices.length} خدمة</span></div>
+            {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل الخدمات المنشورة...</p> : visibleDiscoveryServices.length ? <div className="customer-discovery-grid customer-discovery-grid-full">
+              {visibleDiscoveryServices.map(service => <article className="customer-discovery-card" key={service.id}>
+                <span className="customer-discovery-tag">{service.category || "خدمات المناسبات"}</span><h3>{service.title}</h3>
+                <p>{service.provider} · {service.city || "المملكة العربية السعودية"}</p>
+                <div className="customer-discovery-card-foot"><strong>{service.price > 0 ? service.price.toLocaleString("ar-SA") + " ر.س" : "حسب الطلب"}</strong><Link href={"/services/" + encodeURIComponent(service.slug)}>تفاصيل الخدمة</Link></div>
+              </article>)}
+            </div> : <div className="customer-empty-state"><b>لا توجد خدمات منشورة حالياً</b><p>ستظهر الخدمات المعتمدة هنا عند نشرها.</p></div>}
+          </section>}
+          {active === "providers" && <section className="customer-panel customer-full-discovery">
+            <div className="customer-panel-head"><div><span className="customer-kicker">تعرّف على شركاء مناسبتك</span><h2>مقدمو الخدمات</h2></div><span className="customer-count">{discoveryProviders.length} مقدم خدمة</span></div>
+            {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل مقدمي الخدمات...</p> : discoveryProviders.length ? <div className="customer-provider-grid customer-provider-grid-full">
+              {discoveryProviders.map(provider => <article className="customer-provider-card" key={provider.id}>
+                <span className="customer-provider-avatar">{provider.name.slice(0, 1) || "م"}</span><div><h3>{provider.name}</h3><p>{provider.city || "المملكة العربية السعودية"} · {provider.count} خدمات منشورة</p></div>
+                <Link href={"/account/dashboard/services?provider=" + encodeURIComponent(provider.name)}>استعراض خدمات المقدم</Link>
+              </article>)}
+            </div> : <div className="customer-empty-state"><b>لا يوجد مقدمو خدمات منشورون حالياً</b><p>سيظهر مقدمو الخدمات هنا عند نشر خدماتهم واعتمادها.</p></div>}
+          </section>}
           {active === "orders" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">متابعة التعاملات</span><h2>طلباتي</h2></div><span className="customer-count">{orders.length} طلب</span></div>
-            {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{Boolean(o.eventDate) && <small>تاريخ المناسبة: {String(o.eventDate)}</small>}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/explore">تصفح الخدمات</Link></div>}
+            {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{Boolean(o.eventDate) && <small>تاريخ المناسبة: {String(o.eventDate)}</small>}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/account/dashboard/services">تصفح الخدمات</Link></div>}
           </section>}
           {active === "cart" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">قائمة الاختيارات</span><h2>سلة الخدمات</h2></div><span className="customer-count">{cart.length} عنصر</span></div>
-            {cart.length ? cart.map(item => <div className="customer-row" key={item.id}><div><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>معرّف الخدمة: {String(item.serviceSlug || "—")}</small><Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>عرض تفاصيل الخدمة</Link></div><button className="customer-remove" onClick={() => removeSavedItem("customerCart", item.id)}>إزالة</button></div>) : <div className="customer-empty-state"><span>🛒</span><b>سلتك فارغة حالياً</b><p>أضف الخدمات التي ترغب في مراجعتها قبل إرسال طلبك.</p><Link href="/explore">اكتشف الخدمات</Link></div>}
+            {cart.length ? cart.map(item => <div className="customer-row" key={item.id}><div><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>معرّف الخدمة: {String(item.serviceSlug || "—")}</small><Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>عرض تفاصيل الخدمة</Link></div><button className="customer-remove" onClick={() => removeSavedItem("customerCart", item.id)}>إزالة</button></div>) : <div className="customer-empty-state"><span>🛒</span><b>سلتك فارغة حالياً</b><p>أضف الخدمات التي ترغب في مراجعتها قبل إرسال طلبك.</p><Link href="/account/dashboard/services">اكتشف الخدمات</Link></div>}
           </section>}
           {active === "favorites" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">خياراتك المحفوظة</span><h2>المفضلة</h2></div><span className="customer-count">{favorites.length} خدمة</span></div>
-            {favorites.length ? favorites.map(item => <div className="customer-row" key={item.id}><div><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>{String(item.serviceSlug || "")}</small><Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>عرض الخدمة</Link></div><button className="customer-remove" onClick={() => removeSavedItem("customerFavorites", item.id)}>إزالة من المفضلة</button></div>) : <div className="customer-empty-state"><span>♡</span><b>لم تحفظ خدمات بعد</b><p>احتفظ بالخدمات التي تناسب مناسبتك لتعود إليها لاحقاً.</p><Link href="/explore">استكشف مقدمي الخدمات</Link></div>}
+            {favorites.length ? favorites.map(item => <div className="customer-row" key={item.id}><div><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>{String(item.serviceSlug || "")}</small><Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>عرض الخدمة</Link></div><button className="customer-remove" onClick={() => removeSavedItem("customerFavorites", item.id)}>إزالة من المفضلة</button></div>) : <div className="customer-empty-state"><span>♡</span><b>لم تحفظ خدمات بعد</b><p>احتفظ بالخدمات التي تناسب مناسبتك لتعود إليها لاحقاً.</p><Link href="/account/dashboard/providers">استكشف مقدمي الخدمات</Link></div>}
           </section>}
           {active === "notifications" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">ابقَ على اطلاع</span><h2>الإشعارات</h2></div><span className="customer-count">{unread} غير مقروء</span></div>
             {notices.length ? notices.map(n => <button type="button" className={"customer-row customer-notice-row " + (n.isRead === true ? "read" : "unread")} key={n.id} onClick={() => markNotificationRead(n)}><div><b>{String(n.title || n.message || "إشعار من المنصة")}</b><small>{dateLabel(n.createdAt)}</small></div><span>{n.isRead === true ? "مقروء" : "تحديد كمقروء"}</span></button>) : <div className="customer-empty-state"><span>♢</span><b>لا توجد إشعارات</b><p>ستظهر هنا التحديثات المرتبطة بحسابك وطلباتك.</p></div>}
@@ -305,22 +341,16 @@ export default function CustomerDashboard() {
         {message && <p className="customer-message" role="status">{message}</p>}
       </div>
       <nav className="customer-bottom-nav" aria-label="تنقل حساب العميل">
-        <button type="button" className={active === "overview" ? "active" : ""} onClick={() => setActive("overview")} aria-current={active === "overview" ? "page" : undefined}>
-          <span aria-hidden="true">⌂</span><small>الرئيسية</small>
-        </button>
-        <Link href="/explore?view=services" className="customer-mobile-nav-link">
-          <span aria-hidden="true">⌕</span><small>الخدمات</small>
-        </Link>
-        <Link href="/explore?view=providers" className="customer-mobile-nav-link customer-mobile-nav-center">
-          <span aria-hidden="true">✦</span><small>المقدمون</small>
-        </Link>
-        <button type="button" className={active === "favorites" ? "active" : ""} onClick={() => setActive("favorites")} aria-current={active === "favorites" ? "page" : undefined}>
-          <span aria-hidden="true">♡</span><small>المفضلة</small>
-        </button>
-        <button type="button" className={active === "settings" ? "active" : ""} onClick={() => setActive("settings")} aria-current={active === "settings" ? "page" : undefined}>
-          <span aria-hidden="true">♙</span><small>حسابي</small>
-        </button>
+        <button type="button" className={active === "overview" ? "active" : ""} onClick={() => navigateCustomerSection("overview")} aria-current={active === "overview" ? "page" : undefined}><span aria-hidden="true">⌂</span><small>الرئيسية</small></button>
+        <button type="button" className={active === "services" ? "active" : ""} onClick={() => navigateCustomerSection("services")} aria-current={active === "services" ? "page" : undefined}><span aria-hidden="true">⌕</span><small>الخدمات</small></button>
+        <button type="button" className={active === "providers" ? "active" : ""} onClick={() => navigateCustomerSection("providers")} aria-current={active === "providers" ? "page" : undefined}><span aria-hidden="true">✦</span><small>المقدمون</small></button>
+        <button type="button" className={active === "favorites" ? "active" : ""} onClick={() => navigateCustomerSection("favorites")} aria-current={active === "favorites" ? "page" : undefined}><span aria-hidden="true">♡</span><small>المفضلة</small></button>
+        <button type="button" className={active === "settings" ? "active" : ""} onClick={() => navigateCustomerSection("settings")} aria-current={active === "settings" ? "page" : undefined}><span aria-hidden="true">♙</span><small>حسابي</small></button>
       </nav>
     </section>
   </main>;
+}
+
+export default function CustomerDashboard() {
+  return <Suspense fallback={<main className="customer-workspace" dir="rtl" />}><CustomerDashboardContent /></Suspense>;
 }
