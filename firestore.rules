@@ -17,7 +17,7 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn()
         && exists(userPath(request.auth.uid))
-        && get(userPath(request.auth.uid)).data.role == 'admin'
+        && get(userPath(request.auth.uid)).data.role in ['admin', 'admin_staff']
         && get(userPath(request.auth.uid)).data.active == true;
     }
 
