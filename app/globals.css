@@ -1266,3 +1266,6 @@
 .customer-discovery-empty{margin:16px 0 2px;color:#82918a;font-size:13px;line-height:1.8}
 @media(max-width:800px){.customer-discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.customer-discovery-card{padding:12px}.customer-provider-grid{grid-template-columns:1fr}}
 @media(max-width:420px){.customer-discovery-card h3{font-size:13px}.customer-discovery-card p{font-size:11px}.customer-provider-card{gap:9px;padding:11px}.customer-provider-card h3{font-size:13px}.customer-provider-card>a{font-size:11px}.customer-discovery-panel .customer-panel-head{align-items:flex-start;gap:10px}.customer-discovery-panel .customer-panel-head>a{font-size:11px}}
+
+
+@media(max-width:800px){.customer-bottom-nav button.active{color:#fff!important;background:#176c58;box-shadow:0 5px 14px rgba(23,108,88,.2)}}
