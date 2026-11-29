@@ -56,12 +56,14 @@ export default function CustomerDashboard() {
 
   useEffect(() => {
     if (!firebaseAuth || !firestore) { router.replace("/account"); return; }
-    return onAuthStateChanged(firebaseAuth, async (user) => {
+    const auth = firebaseAuth;
+    const db = firestore;
+    return onAuthStateChanged(auth, async (user) => {
       if (!user) { router.replace("/account"); return; }
       try {
-        const profileSnap = await getDoc(doc(firestore, "users", user.uid));
+        const profileSnap = await getDoc(doc(db, "users", user.uid));
         if (!profileSnap.exists() || profileSnap.data().role !== "customer" || profileSnap.data().active !== true) {
-          await signOut(firebaseAuth); router.replace("/account"); return;
+          await signOut(auth); router.replace("/account"); return;
         }
         const data = profileSnap.data();
         setUid(user.uid);
@@ -237,7 +239,7 @@ export default function CustomerDashboard() {
             </section>
           </>}
           {active === "orders" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">متابعة التعاملات</span><h2>طلباتي</h2></div><span className="customer-count">{orders.length} طلب</span></div>
-            {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{o.eventDate && <small>تاريخ المناسبة: {String(o.eventDate)}</small>}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/explore">تصفح الخدمات</Link></div>}
+            {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{Boolean(o.eventDate) && <small>تاريخ المناسبة: {String(o.eventDate)}</small>}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/explore">تصفح الخدمات</Link></div>}
           </section>}
           {active === "cart" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">قائمة الاختيارات</span><h2>سلة الخدمات</h2></div><span className="customer-count">{cart.length} عنصر</span></div>
             {cart.length ? cart.map(item => <div className="customer-row" key={item.id}><div><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>معرّف الخدمة: {String(item.serviceSlug || "—")}</small><Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>عرض تفاصيل الخدمة</Link></div><button className="customer-remove" onClick={() => removeSavedItem("customerCart", item.id)}>إزالة</button></div>) : <div className="customer-empty-state"><span>🛒</span><b>سلتك فارغة حالياً</b><p>أضف الخدمات التي ترغب في مراجعتها قبل إرسال طلبك.</p><Link href="/explore">اكتشف الخدمات</Link></div>}
