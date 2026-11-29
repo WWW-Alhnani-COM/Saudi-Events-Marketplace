@@ -119,7 +119,10 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
     } finally { setLoading(false); }
   }, [page]);
 
-  useEffect(() => { void loadData(); }, [loadData]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadData(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadData]);
 
   const filteredProviders = useMemo(() => providers.filter((item) => {
     const haystack = [item.name, item.owner, item.email, item.phone, item.city, item.categories.join(" "), item.uid].join(" ").toLowerCase();
