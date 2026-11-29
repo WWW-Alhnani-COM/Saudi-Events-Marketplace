@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../lib/firebase/client";
@@ -12,12 +12,10 @@ import { Container } from "../components/ui/container";
 
 export default function AccountPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "register">("register");
+  const searchParams = useSearchParams();
+  const [mode, setMode] = useState<"login" | "register">(() => searchParams.get("mode") === "login" ? "login" : "register");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("mode") === "login") setMode("login");
-  }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!firebaseAuth || !firestore) { setMessage("Firebase غير مهيأ. تحقق من متغيرات البيئة."); return; }
