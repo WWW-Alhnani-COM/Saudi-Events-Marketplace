@@ -66,17 +66,21 @@ Do not describe the rules as tested unless these checks have actually been run.
 
 This integration does not upload files. Firebase Storage is not initialized. Do not enable Blaze or attach a payment method without explicit project-owner approval. Until a separately approved storage option is selected, provider documents and media are not uploaded or stored.
 
-## 8. Vercel environment variables
+## 8. Render environment variables
 
-Add the same `NEXT_PUBLIC_FIREBASE_*` values in Vercel Project → Settings → Environment Variables for the intended environments, then redeploy. Do not commit `.env.local`.
+Add the `NEXT_PUBLIC_FIREBASE_*` values from `.env.example` in the Render service → Environment settings, then choose Save, rebuild, and deploy. Do not commit `.env.local`. The Next.js browser bundle reads these public variables at build time.
 
-## 9. Administrator login
+## 9. Firebase Admin SDK on Render
+
+Add `FIREBASE_SERVICE_ACCOUNT_JSON` as a secret environment variable in the Render service. Paste the complete service-account JSON from the correct Firebase project. Never add it to Git, `render.yaml`, or any `NEXT_PUBLIC_*` variable. This credential is used by the server-side route that provisions additional administrator accounts.
+
+## 10. Administrator login
 
 - Open `/admin/login` to sign in with the administrator's Firebase Authentication email and password.
 - After authentication, the app reads `users/{AUTH_UID}` from Firestore and requires `role: "admin"` and `active: true`.
 - Admin routes redirect unauthenticated or unauthorized users to the login page.
 - The browser route guard is a user-interface gate only. Firestore Security Rules remain mandatory and are the database authorization boundary.
-- Add all required `NEXT_PUBLIC_FIREBASE_*` variables from `.env.example` to the Vercel project environment settings, then redeploy. Never commit `.env.local`.
+- Add all required `NEXT_PUBLIC_FIREBASE_*` variables from `.env.example` to the Render service environment, then rebuild and deploy. Never commit `.env.local`.
 
 ## Current implementation boundary
 

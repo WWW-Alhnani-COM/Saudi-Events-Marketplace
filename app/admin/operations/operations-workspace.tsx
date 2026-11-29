@@ -26,15 +26,15 @@ function Metric({label,value,detail}:{label:string;value:number;detail:string}) 
 
 export function OperationsWorkspace() {
   const [data,setData] = useState<Dataset>(empty);
-  const [ready,setReady] = useState(false);
-  const [errors,setErrors] = useState<string[]>([]);
+  const [ready,setReady] = useState(() => !firestore);
+  const [errors,setErrors] = useState<string[]>(() => firestore ? [] : ["Firebase غير مهيأ؛ لا يمكن قراءة البيانات الحية."]);
   const [from,setFrom] = useState(() => { const d=new Date(); d.setDate(d.getDate()-29); return dateKey(d); });
   const [to,setTo] = useState(() => dateKey(new Date()));
   const [entity,setEntity] = useState<keyof Dataset>("orders");
   const [trackingSearch,setTrackingSearch] = useState("");
   useEffect(() => {
     const db = firestore;
-    if (!db) { setErrors(["Firebase غير مهيأ؛ لا يمكن قراءة البيانات الحية."]); setReady(true); return; }
+    if (!db) return;
     let pending = sources.length;
     const stops = sources.map((name) => onSnapshot(collection(db,name), (snapshot) => {
       setData(old => ({...old,[name]:snapshot.docs.map(doc => ({id:doc.id,...doc.data()} as RecordItem))}));
@@ -44,12 +44,14 @@ export function OperationsWorkspace() {
       pending -= 1; if (pending <= 0) setReady(true);
     }));
     return () => stops.forEach(stop => stop());
-  },[]);
-  const start = new Date(from+"T00:00:00");
-  const end = new Date(to+"T23:59:59");
-  const filtered = useMemo(() => Object.fromEntries(sources.map(name => [name,data[name].filter(item => {
-    const date=asDate(item.createdAt); return !date || (date >= start && date <= end);
-  })])) as Dataset,[data,from,to]);
+  },[firestore]);
+  const filtered = useMemo(() => {
+    const start = new Date(from+"T00:00:00");
+    const end = new Date(to+"T23:59:59");
+    return Object.fromEntries(sources.map(name => [name,data[name].filter(item => {
+      const date=asDate(item.createdAt); return !date || (date >= start && date <= end);
+    })])) as Dataset;
+  },[data,from,to]);
   const timeline = useMemo(() => {
     const days: Record<string,{date:string;orders:number;users:number;services:number;support:number}> = {};
     for (const name of ["orders","users","services","supportTickets"] as const) {
