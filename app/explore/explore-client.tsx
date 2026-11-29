@@ -25,7 +25,9 @@ export function ExploreClient() {
   const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
-    if (!firebaseAuth) {
+    const auth = firebaseAuth;
+    const db = firestore;
+    if (!auth) {
       try {
         const saved = JSON.parse(localStorage.getItem("se-favorites") || "[]");
         if (Array.isArray(saved)) setFavorites(saved.filter((item): item is string => typeof item === "string"));
@@ -36,7 +38,7 @@ export function ExploreClient() {
     }
 
     let stopFavorites = () => {};
-    const stopAuth = onAuthStateChanged(firebaseAuth, (user) => {
+    const stopAuth = onAuthStateChanged(auth, (user) => {
       stopFavorites();
       stopFavorites = () => {};
       if (!user) {
@@ -52,9 +54,9 @@ export function ExploreClient() {
       }
 
       setCustomerUid(user.uid);
-      if (!firestore) return;
+      if (!db) return;
       const favoritesQuery = query(
-        collection(firestore, "customerFavorites"),
+        collection(db, "customerFavorites"),
         where("ownerUid", "==", user.uid),
       );
       stopFavorites = onSnapshot(favoritesQuery, (snapshot) => {
