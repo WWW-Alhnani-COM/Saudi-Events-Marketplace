@@ -13,19 +13,19 @@ const image = {
 };
 
 const categories = [
-  { title: "القاعات والاستراحات", description: "أماكن استقبال ضيوفك", photo: image.halls, href: "/explore?category=venues" },
-  { title: "الضيافة والبوفيهات", description: "قوائم طعام وباقات متنوعة", photo: image.catering, href: "/explore?category=catering" },
-  { title: "الديكور والكوشة", description: "تنسيق وتجهيز تفاصيل المكان", photo: image.decor, href: "/explore?category=decoration" },
-  { title: "التصوير والفيديو", description: "توثيق لحظات مناسبتك", photo: image.photo, href: "/explore?category=photography" },
-  { title: "الورد والهدايا", description: "تنسيقات وتوزيعات مميزة", photo: image.flowers, href: "/explore?category=gifts" },
-  { title: "المؤتمرات والفعاليات", description: "حلول للفعاليات بمختلف أحجامها", photo: image.conference, href: "/explore?category=events" },
+  { title: "القاعات والاستراحات", description: "أماكن استقبال ضيوفك", photo: image.halls, href: "/account/dashboard/services?category=venues" },
+  { title: "الضيافة والبوفيهات", description: "قوائم طعام وباقات متنوعة", photo: image.catering, href: "/account/dashboard/services?category=catering" },
+  { title: "الديكور والكوشة", description: "تنسيق وتجهيز تفاصيل المكان", photo: image.decor, href: "/account/dashboard/services?category=decoration" },
+  { title: "التصوير والفيديو", description: "توثيق لحظات مناسبتك", photo: image.photo, href: "/account/dashboard/services?category=photography" },
+  { title: "الورد والهدايا", description: "تنسيقات وتوزيعات مميزة", photo: image.flowers, href: "/account/dashboard/services?category=gifts" },
+  { title: "المؤتمرات والفعاليات", description: "حلول للفعاليات بمختلف أحجامها", photo: image.conference, href: "/account/dashboard/services?category=events" },
 ];
 
 const providers = [
-  { name: "قاعة ليالي الرياض", category: "القاعات والاستراحات", city: "الرياض", price: "12,000", unit: "لليلة", photo: image.halls, tag: "قاعات ومناسبات", href: "/explore" },
-  { name: "بوفيه مذاق الضيافة", category: "الضيافة والبوفيهات", city: "جدة", price: "85", unit: "للفرد", photo: image.catering, tag: "بوفيهات وضيافة", href: "/explore" },
-  { name: "فريم للتصوير والفعاليات", category: "التصوير والفيديو", city: "مكة المكرمة", price: "900", unit: "للساعة", photo: image.photo, tag: "تصوير وإنتاج", href: "/explore" },
-  { name: "لمسة تنسيق", category: "الديكور والكوشة", city: "الدمام", price: "حسب الطلب", unit: "", photo: image.decor, tag: "ديكور وتنسيق", href: "/explore" },
+  { name: "قاعة ليالي الرياض", category: "القاعات والاستراحات", city: "الرياض", price: "12,000", unit: "لليلة", photo: image.halls, tag: "قاعات ومناسبات", href: "/account/dashboard/services" },
+  { name: "بوفيه مذاق الضيافة", category: "الضيافة والبوفيهات", city: "جدة", price: "85", unit: "للفرد", photo: image.catering, tag: "بوفيهات وضيافة", href: "/account/dashboard/services" },
+  { name: "فريم للتصوير والفعاليات", category: "التصوير والفيديو", city: "مكة المكرمة", price: "900", unit: "للساعة", photo: image.photo, tag: "تصوير وإنتاج", href: "/account/dashboard/services" },
+  { name: "لمسة تنسيق", category: "الديكور والكوشة", city: "الدمام", price: "حسب الطلب", unit: "", photo: image.decor, tag: "ديكور وتنسيق", href: "/account/dashboard/services" },
 ];
 
 const eventTypes = ["الزواج والخطوبة", "حفلات التخرج", "أعياد الميلاد", "المؤتمرات والمعارض"];
@@ -40,7 +40,7 @@ export default function HomePage() {
             <span className="se-kicker">SAUDI EVENTS · EVERY EVENT. ONE DESTINATION.</span>
             <h1>كل تفاصيل مناسبتك<br /><em>تبدأ من هنا</em></h1>
             <p>اكتشف الخدمات، قارن الخيارات، وتواصل مع مقدمي خدمات المناسبات والفعاليات في المملكة.</p>
-            <form className="se-search" action="/explore" method="get">
+            <form className="se-search" action="/account/dashboard/services" method="get">
               <label><span>ما الخدمة التي تبحث عنها؟</span><input name="q" placeholder="قاعة، بوفيه، تصوير، ديكور..." /></label>
               <label><span>المدينة</span><select name="city" defaultValue=""><option value="">كل المدن</option><option>الرياض</option><option>جدة</option><option>مكة المكرمة</option><option>الدمام</option><option>المدينة المنورة</option></select></label>
               <label><span>نوع المناسبة</span><select name="event" defaultValue=""><option value="">كل المناسبات</option>{eventTypes.map((item) => <option key={item}>{item}</option>)}</select></label>
@@ -54,7 +54,7 @@ export default function HomePage() {
         <section className="se-section se-categories" id="categories">
           <div className="se-section-heading">
             <div><span className="se-overline">اكتشف ما تحتاجه</span><h2>تصفح الخدمات حسب التصنيف</h2><p>كل ما تحتاجه لمناسبتك، من التفاصيل الصغيرة إلى التجهيزات الكاملة.</p></div>
-            <Link href="/explore" className="se-text-link">جميع التصنيفات <span>←</span></Link>
+            <Link href="/account/dashboard/services" className="se-text-link">جميع التصنيفات <span>←</span></Link>
           </div>
           <div className="se-category-grid">
             {categories.map((category, index) => <Link className="se-category-card" href={category.href} key={category.title}>
@@ -67,9 +67,9 @@ export default function HomePage() {
         <section className="se-section se-providers" id="providers">
           <div className="se-section-heading">
             <div><span className="se-overline">اختيارات متنوعة</span><h2>مقدمو خدمات يستحقون الاكتشاف</h2><p>عرض مختلط يجمع تخصصات مختلفة لتصل إلى خياراتك بسرعة.</p></div>
-            <Link href="/explore" className="se-text-link">استكشف الجميع <span>←</span></Link>
+            <Link href="/account/dashboard/services" className="se-text-link">استكشف الجميع <span>←</span></Link>
           </div>
-          <div className="se-filter-chips"><Link href="/explore">الكل</Link><Link href="/explore?category=venues">القاعات</Link><Link href="/explore?category=catering">الضيافة</Link><Link href="/explore?category=photography">التصوير</Link><Link href="/explore?category=decoration">الديكور</Link><Link href="/explore?category=events">الفعاليات</Link></div>
+          <div className="se-filter-chips"><Link href="/account/dashboard/services">الكل</Link><Link href="/account/dashboard/services?category=venues">القاعات</Link><Link href="/account/dashboard/services?category=catering">الضيافة</Link><Link href="/account/dashboard/services?category=photography">التصوير</Link><Link href="/account/dashboard/services?category=decoration">الديكور</Link><Link href="/account/dashboard/services?category=events">الفعاليات</Link></div>
           <div className="se-provider-grid">
             {providers.map((provider) => <article className="se-provider-card" key={provider.name}>
               <Link href={provider.href} className="se-provider-photo" style={{ backgroundImage: `url(${provider.photo})` }} aria-label={`استكشف ${provider.name}`}><span>{provider.tag}</span></Link>
@@ -80,7 +80,7 @@ export default function HomePage() {
         </section>
 
         <section className="se-event-band">
-          <div className="se-event-copy"><span className="se-overline">لكل مناسبة حكاية</span><h2>مهما كان نوع مناسبتك،<br />ابدأ من المكان الصحيح</h2><p>من حفلات الزواج والتخرج إلى المؤتمرات والمعارض، اكتشف الخدمات المناسبة لاحتياجك.</p><Link href="/explore" className="se-light-button">اكتشف الخدمات <span>←</span></Link></div>
+          <div className="se-event-copy"><span className="se-overline">لكل مناسبة حكاية</span><h2>مهما كان نوع مناسبتك،<br />ابدأ من المكان الصحيح</h2><p>من حفلات الزواج والتخرج إلى المؤتمرات والمعارض، اكتشف الخدمات المناسبة لاحتياجك.</p><Link href="/account/dashboard/services" className="se-light-button">اكتشف الخدمات <span>←</span></Link></div>
           <div className="se-event-list">{eventTypes.map((item, index) => <Link href={`/explore?event=${encodeURIComponent(item)}`} key={item}><span>0{index + 1}</span><strong>{item}</strong><b>↗</b></Link>)}</div>
         </section>
 
