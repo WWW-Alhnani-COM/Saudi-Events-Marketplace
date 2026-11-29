@@ -27,9 +27,12 @@ export function ExploreClient() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setView(params.get("view") === "providers" ? "providers" : "services");
+    const nextView = params.get("view") === "providers" ? "providers" : "services";
     const providerName = params.get("provider");
-    if (providerName) setQuery(providerName);
+    queueMicrotask(() => {
+      setView(nextView);
+      if (providerName) setQuery(providerName);
+    });
   }, []);
 
   useEffect(() => {
