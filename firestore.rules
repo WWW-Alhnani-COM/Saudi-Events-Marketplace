@@ -29,7 +29,8 @@ service cloud.firestore {
 
     function isProviderApproved(providerId) {
       return exists(/databases/$(database)/documents/providers/$(providerId))
-        && get(/databases/$(database)/documents/providers/$(providerId)).data.status == 'approved';
+        && get(/databases/$(database)/documents/providers/$(providerId)).data.status == 'approved'
+        && get(/databases/$(database)/documents/providers/$(providerId)).data.active == true;
     }
 
     match /users/{uid} {
@@ -62,7 +63,9 @@ service cloud.firestore {
     }
 
     match /providerApplications/{applicationId} {
+      // One application per authenticated account; prevents arbitrary duplicate application IDs.
       allow create: if signedIn()
+        && applicationId == request.auth.uid
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.keys().hasOnly([
@@ -80,8 +83,9 @@ service cloud.firestore {
     }
 
     match /providers/{providerId} {
-      allow read: if resource.data.status == 'approved'
-        || (signedIn() && resource.data.ownerUid == request.auth.uid)
+      // Provider documents contain private contact and business-registration data.
+      // Public discovery must use a separately sanitized public-profile document.
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid)
         || isAdmin();
       allow create, delete: if isAdmin();
       allow update: if isAdmin()
