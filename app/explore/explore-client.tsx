@@ -110,7 +110,7 @@ export function ExploreClient() {
           <div className="explore-layout">
             <aside className="filter-sidebar">
               <div className="filter-heading"><h2>تصفية النتائج</h2><button type="button" onClick={() => { setQuery(""); setCategory("الكل"); setCity("كل المدن"); setSort("recommended"); setMaxPrice("all"); }}>إعادة ضبط</button></div>
-              <div className="filter-group">
+              <div className="filter-group filter-category-group">
                 <h3>التصنيف</h3>
                 {categories.map((item) => (
                   <button type="button" key={item} className={category === item ? "filter-choice active" : "filter-choice"} onClick={() => setCategory(item)}>
