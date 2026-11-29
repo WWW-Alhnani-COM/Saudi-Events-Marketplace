@@ -19,10 +19,10 @@ export default function CustomerDashboard() {
  const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
  // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate browser-only saved lists after mount.
  useEffect(()=>{try{setFavorites(JSON.parse(localStorage.getItem("se-favorites")||"[]"));setCart(JSON.parse(localStorage.getItem("se-cart")||"[]"));}catch{}},[]);
- useEffect(()=>{if(!firebaseAuth||!firestore){router.replace("/account");return;}
-  return onAuthStateChanged(firebaseAuth,async user=>{if(!user){router.replace("/account");return;}setUid(user.uid);setDisplayName(user.displayName||"العميل");
-   const profile=await getDoc(doc(firestore,"users",user.uid));
-   if(!profile.exists()||profile.data().role!=="customer"||profile.data().active!==true){await signOut(firebaseAuth);router.replace("/account");}
+ useEffect(()=>{const auth=firebaseAuth;const db=firestore;if(!auth||!db){router.replace("/account");return;}
+  return onAuthStateChanged(auth,async user=>{if(!user){router.replace("/account");return;}setUid(user.uid);setDisplayName(user.displayName||"العميل");
+   const profile=await getDoc(doc(db,"users",user.uid));
+   if(!profile.exists()||profile.data().role!=="customer"||profile.data().active!==true){await signOut(auth);router.replace("/account");}
   });
  },[router]);
  useEffect(()=>{if(!uid||!firestore)return;
