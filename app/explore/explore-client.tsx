@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, query, serverTimestamp, where } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, where } from "firebase/firestore";
 import Link from "next/link";
 import { categories, cities, formatPrice, type MarketplaceService } from "../lib/demo-services";
 import { getPublishedServices } from "../lib/firebase/marketplace";
@@ -23,6 +23,60 @@ export function ExploreClient() {
   const [services, setServices] = useState<MarketplaceService[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    if (!firebaseAuth) {
+      try {
+        const saved = JSON.parse(localStorage.getItem("se-favorites") || "[]");
+        if (Array.isArray(saved)) setFavorites(saved.filter((item): item is string => typeof item === "string"));
+      } catch {
+        setFavorites([]);
+      }
+      return;
+    }
+
+    let stopFavorites = () => {};
+    const stopAuth = onAuthStateChanged(firebaseAuth, (user) => {
+      stopFavorites();
+      stopFavorites = () => {};
+      if (!user) {
+        setCustomerUid("");
+        setFavoriteDocs({});
+        try {
+          const saved = JSON.parse(localStorage.getItem("se-favorites") || "[]");
+          setFavorites(Array.isArray(saved) ? saved.filter((item): item is string => typeof item === "string") : []);
+        } catch {
+          setFavorites([]);
+        }
+        return;
+      }
+
+      setCustomerUid(user.uid);
+      if (!firestore) return;
+      const favoritesQuery = query(
+        collection(firestore, "customerFavorites"),
+        where("ownerUid", "==", user.uid),
+      );
+      stopFavorites = onSnapshot(favoritesQuery, (snapshot) => {
+        const nextFavorites: string[] = [];
+        const nextDocs: Record<string, string> = {};
+        snapshot.docs.forEach((item) => {
+          const slug = item.data().serviceSlug;
+          if (typeof slug === "string" && slug) {
+            nextFavorites.push(slug);
+            nextDocs[slug] = item.id;
+          }
+        });
+        setFavorites(nextFavorites);
+        setFavoriteDocs(nextDocs);
+      }, () => setLoadError("تعذر تحميل المفضلة من حسابك."));
+    });
+
+    return () => {
+      stopAuth();
+      stopFavorites();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
