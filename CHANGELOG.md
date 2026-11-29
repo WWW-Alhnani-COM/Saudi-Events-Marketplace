@@ -1,3 +1,15 @@
+## [0.11.3] - 2026-11-30
+
+### Added
+- Add automated Firestore security-rule tests using `@firebase/rules-unit-testing` and the local Firestore Emulator.
+- Cover private provider-profile access, customer record isolation, approved/active provider order eligibility, UID-bound provider applications, and administrator role-promotion boundaries.
+- Run the Firestore Emulator test suite in GitHub Actions before lint and production build.
+
+### Validation
+- CI installs Java 21 for the Firebase Emulator and runs `npm run test:rules` through `firebase emulators:exec`.
+- Tests use the non-production project ID `demo-saudi-events`; they do not connect to or modify the production Firebase project.
+- Emulator execution result is pending the GitHub Actions run triggered by this commit.
+
 ## [0.11.2] - 2026-11-30
 
 ### Security
