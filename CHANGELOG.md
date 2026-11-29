@@ -1,3 +1,16 @@
+## [0.11.4] - 2026-11-30
+
+### Added
+- Add a dedicated GitHub Actions workflow to deploy Firestore security rules and composite indexes to the explicitly named Firebase project `saudi-events-marketplace`.
+- Support manual deployment through workflow dispatch and automatic deployment when Firestore rules, indexes, or Firebase deployment configuration change on `main`.
+- Authenticate using the repository secret `FIREBASE_SERVICE_ACCOUNT_JSON`; credentials are never stored in the repository or printed by workflow steps.
+- Serialize production Firestore deployments to prevent overlapping rule/index releases.
+
+### Deployment
+- The workflow deploys only `firestore.rules` and `firestore.indexes.json`; it does not deploy Firebase Storage rules or application code.
+- Deployment requires the service account represented by `FIREBASE_SERVICE_ACCOUNT_JSON` to have sufficient Firebase/Firestore permissions on `saudi-events-marketplace`.
+- The workflow must be merged to `main` before it can be run. A successful GitHub Actions run is required to confirm production deployment.
+
 ## [0.11.3] - 2026-11-30
 
 ### Added
