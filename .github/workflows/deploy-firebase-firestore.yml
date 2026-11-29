@@ -1,0 +1,51 @@
+name: Deploy Firebase Firestore
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
+      - 'firebase.json'
+      - '.github/workflows/deploy-firebase-firestore.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-firestore-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-firestore:
+    name: Deploy Firestore rules and indexes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Firebase project
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@14
+
+      - name: Verify deployment configuration
+        run: |
+          test -s firebase.json
+          test -s firestore.rules
+          test -s firestore.indexes.json
+          node -e "const c=require('./firebase.json'); if(c.firestore?.rules!=='firestore.rules'||c.firestore?.indexes!=='firestore.indexes.json') process.exit(1)"
+
+      - name: Deploy Firestore rules and indexes to production
+        run: firebase deploy --only firestore:rules,firestore:indexes --project saudi-events-marketplace --non-interactive
