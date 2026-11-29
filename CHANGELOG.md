@@ -1,3 +1,17 @@
+## [0.11.2] - 2026-11-30
+
+### Security
+- Restrict `providers/{providerId}` reads to the owning provider and active administrators because provider records contain private contact and commercial-registration data.
+- Require provider application document IDs to match the authenticated UID, preventing duplicate application documents for one account.
+- Require provider profiles to be both approved and active before customers can create orders.
+
+### Documentation
+- Expand the Firebase setup guide with the provider privacy boundary and explicit allow/deny checks to run before publishing Firestore rules.
+
+### Validation
+- Reviewed current Firestore queries and confirmed public provider discovery is derived from published services rather than direct reads of provider documents.
+- Firebase Emulator rules tests and production deployment were not run as part of this change; deployment remains a separate, explicitly approved action.
+
 ## [0.11.0] - 2026-11-30
 
 ## 0.11.1 - 2026-11-30
