@@ -279,7 +279,7 @@ export default function CustomerDashboard() {
             <section className="customer-panel customer-discovery-panel">
               <div className="customer-panel-head"><div><span className="customer-kicker">تعرّف على شركاء مناسبتك</span><h2>مقدمو الخدمات</h2></div><Link href="/explore?view=providers">عرض جميع مقدمي الخدمات ←</Link></div>
               {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل مقدمي الخدمات...</p> : discoveryProviders.length ? <div className="customer-provider-grid">
-                {discoveryProviders.map((provider) => <article className="customer-provider-card" key={provider.id}>
+                {discoveryProviders.slice(0, 4).map((provider) => <article className="customer-provider-card" key={provider.id}>
                   <span className="customer-provider-avatar">{provider.name.slice(0, 1) || "م"}</span><div><h3>{provider.name}</h3><p>{provider.city || "المملكة العربية السعودية"} · {provider.count} خدمات منشورة</p></div>
                   <Link href={"/explore?view=providers&provider=" + encodeURIComponent(provider.name)}>عرض الخدمات</Link>
                 </article>)}
