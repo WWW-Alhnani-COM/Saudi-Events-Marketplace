@@ -35,7 +35,7 @@ export function AdminAuthGuard({ children }: { children: ReactNode }) {
       try {
         const profile = await getDoc(doc(db, "users", user.uid));
         const data = profile.data();
-        const isAdmin = profile.exists() && data?.role === "admin" && data?.active === true;
+        const isAdmin = profile.exists() && ["admin", "admin_staff"].includes(data?.role) && data?.active === true;
 
         if (!active) return;
 
