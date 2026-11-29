@@ -150,6 +150,18 @@ export default function CustomerDashboard() {
     catch { setMessage("تعذر تحديث حالة الإشعار."); }
   }
 
+  async function cancelOrder(order: Row) {
+    if (!firestore || !uid || !["new", "pending"].includes(String(order.status || "new"))) return;
+    const confirmed = window.confirm("هل تريد إلغاء هذا الطلب؟");
+    if (!confirmed) return;
+    try {
+      await updateDoc(doc(firestore, "orders", order.id), { status: "cancelled", updatedAt: serverTimestamp() });
+      setMessage("تم إرسال طلب إلغاء الطلب.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "تعذر إلغاء الطلب. قد يكون مقدم الخدمة بدأ التنفيذ.");
+    }
+  }
+
   async function removeSavedItem(collectionName: "customerFavorites" | "customerCart", id: string) {
     if (!firestore) return;
     try { await deleteDoc(doc(firestore, collectionName, id)); }
@@ -225,7 +237,7 @@ export default function CustomerDashboard() {
             </section>
           </>}
           {active === "orders" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">متابعة التعاملات</span><h2>طلباتي</h2></div><span className="customer-count">{orders.length} طلب</span></div>
-            {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{o.eventDate && <small>تاريخ المناسبة: {String(o.eventDate)}</small>}</div><span>{statusLabel(o.status)}</span></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/explore">تصفح الخدمات</Link></div>}
+            {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{o.eventDate && <small>تاريخ المناسبة: {String(o.eventDate)}</small>}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/explore">تصفح الخدمات</Link></div>}
           </section>}
           {active === "cart" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">قائمة الاختيارات</span><h2>سلة الخدمات</h2></div><span className="customer-count">{cart.length} عنصر</span></div>
             {cart.length ? cart.map(item => <div className="customer-row" key={item.id}><div><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>معرّف الخدمة: {String(item.serviceSlug || "—")}</small><Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>عرض تفاصيل الخدمة</Link></div><button className="customer-remove" onClick={() => removeSavedItem("customerCart", item.id)}>إزالة</button></div>) : <div className="customer-empty-state"><span>🛒</span><b>سلتك فارغة حالياً</b><p>أضف الخدمات التي ترغب في مراجعتها قبل إرسال طلبك.</p><Link href="/explore">اكتشف الخدمات</Link></div>}
