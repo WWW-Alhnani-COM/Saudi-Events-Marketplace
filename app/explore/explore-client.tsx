@@ -138,11 +138,11 @@ export function ExploreClient() {
   }, [query, category, city, sort, maxPrice, services]);
 
   const providerCards = useMemo(() => {
-    const grouped = new Map<string, { name: string; city: string; services: MarketplaceService[]; categories: Set<string> }>();
+    const grouped = new Map<string, { id: string; name: string; city: string; services: MarketplaceService[]; categories: Set<string> }>();
     services.forEach((service) => {
       const providerId = (service as MarketplaceService & { providerId?: string }).providerId || service.provider;
       const existing = grouped.get(providerId) || {
-        name: service.provider, city: service.city, services: [], categories: new Set<string>(),
+        id: providerId, name: service.provider, city: service.city, services: [], categories: new Set<string>(),
       };
       existing.services.push(service);
       if (service.category) existing.categories.add(service.category);
@@ -155,10 +155,11 @@ export function ExploreClient() {
         const matchesQuery = !normalized || [provider.name, provider.city, ...provider.categories]
           .some((value) => value.toLocaleLowerCase("ar").includes(normalized));
         const matchesCity = city === "كل المدن" || provider.city === city;
-        return matchesQuery && matchesCity;
+        const matchesCategory = category === "الكل" || provider.categories.has(category);
+        return matchesQuery && matchesCity && matchesCategory;
       })
       .sort((a, b) => b.services.length - a.services.length);
-  }, [services, query, city]);
+  }, [services, query, city, category]);
 
   async function toggleFavorite(slug: string) {
     const isSaved = favorites.includes(slug);
@@ -259,7 +260,7 @@ export function ExploreClient() {
               {loading ? <div className="empty-results"><h3>جارٍ تحميل البيانات...</h3></div> : loadError ? <div className="empty-results"><h3>تعذر تحميل البيانات</h3><p>{loadError}</p></div> : view === "providers" ? (
                 providerCards.length ? <div className="provider-discovery-grid">
                   {providerCards.map((provider) => (
-                    <article className="provider-discovery-card" key={provider.name + provider.city}>
+                    <article className="provider-discovery-card" key={provider.id}>
                       <div className="provider-discovery-mark" aria-hidden="true">✦</div>
                       <div className="provider-discovery-copy">
                         <span className="provider-discovery-caption">مقدم خدمات منشورة</span>
