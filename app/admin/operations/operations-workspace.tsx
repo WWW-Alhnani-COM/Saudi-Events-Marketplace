@@ -33,9 +33,10 @@ export function OperationsWorkspace() {
   const [entity,setEntity] = useState<keyof Dataset>("orders");
   const [trackingSearch,setTrackingSearch] = useState("");
   useEffect(() => {
-    if (!firestore) { setErrors(["Firebase غير مهيأ؛ لا يمكن قراءة البيانات الحية."]); setReady(true); return; }
+    const db = firestore;
+    if (!db) { setErrors(["Firebase غير مهيأ؛ لا يمكن قراءة البيانات الحية."]); setReady(true); return; }
     let pending = sources.length;
-    const stops = sources.map((name) => onSnapshot(collection(firestore,name), (snapshot) => {
+    const stops = sources.map((name) => onSnapshot(collection(db,name), (snapshot) => {
       setData(old => ({...old,[name]:snapshot.docs.map(doc => ({id:doc.id,...doc.data()} as RecordItem))}));
       pending -= 1; if (pending <= 0) setReady(true);
     }, (error) => {
