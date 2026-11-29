@@ -23,7 +23,7 @@ export function AdminChrome({ page, children }: { page: string; children: ReactN
   const [collapsed,setCollapsed]=useState(false);
   const active=page==="dashboard"?"/admin/dashboard":"/admin/"+page;
 
-  return <main className="admin-shell" dir="rtl">
+  return <div className="admin-shell" dir="rtl">
     <aside className={"admin-sidebar "+(collapsed?"is-collapsed ":"")+(mobileOpen?"is-mobile-open":"")}>
       <div className="admin-sidebar-brand">
         <Link href="/" className="brand admin-sidebar-wordmark"><span className="brand-mark">✳</span>{!collapsed&&<span><strong>SAUDI EVENTS</strong><small>DASHBOARD</small></span>}</Link>
@@ -46,5 +46,5 @@ export function AdminChrome({ page, children }: { page: string; children: ReactN
       </header>
       <div className="admin-content admin-shared-content">{children}</div>
     </section>
-  </main>;
+  </div>;
 }
