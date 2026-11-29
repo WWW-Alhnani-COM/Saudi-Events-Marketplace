@@ -13,6 +13,7 @@
     "react": "latest",
     "react-dom": "latest",
     "firebase": "^12.0.0",
+    "firebase-admin": "^13.5.0",
     "recharts": "^2.15.4"
   },
   "devDependencies": {
