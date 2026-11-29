@@ -35,7 +35,7 @@ export default function HomePage() {
     <>
       <SiteHeader />
       <main className="se-home">
-        <section className="se-hero" style={{ backgroundImage: `linear-gradient(90deg, rgba(18,60,53,.58), rgba(18,60,53,.16) 58%, rgba(18,60,53,.30)), url(${image.hero})` }}>
+        <section className="se-hero" style={{ backgroundImage: `linear-gradient(180deg, rgba(8,25,22,.58) 0%, rgba(12,39,34,.22) 44%, rgba(8,25,22,.52) 100%), linear-gradient(90deg, rgba(18,60,53,.54), rgba(18,60,53,.18) 58%, rgba(18,60,53,.36)), url(${image.hero})` }}>
           <div className="se-hero-content">
             <span className="se-kicker">SAUDI EVENTS · EVERY EVENT. ONE DESTINATION.</span>
             <h1>كل تفاصيل مناسبتك<br /><em>تبدأ من هنا</em></h1>
