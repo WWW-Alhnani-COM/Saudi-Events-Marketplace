@@ -76,7 +76,7 @@ Add the `NEXT_PUBLIC_FIREBASE_*` values from `.env.example` in the Render servic
 - After authentication, the app reads `users/{AUTH_UID}` from Firestore and requires `role: "admin"` and `active: true`.
 - Admin routes redirect unauthenticated or unauthorized users to the login page.
 - The browser route guard is a user-interface gate only. Firestore Security Rules remain mandatory and are the database authorization boundary.
-- Add all required `NEXT_PUBLIC_FIREBASE_*` variables from `.env.example` to the Vercel project environment settings, then redeploy. Never commit `.env.local`.
+- Add all required `NEXT_PUBLIC_FIREBASE_*` variables from `.env.example` to the Render service environment, then rebuild and deploy. Never commit `.env.local`.
 
 ## Current implementation boundary
 
