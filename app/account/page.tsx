@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
@@ -10,7 +10,7 @@ import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
 import { Container } from "../components/ui/container";
 
-export default function AccountPage() {
+function AccountPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<"login" | "register">(() => searchParams.get("mode") === "login" ? "login" : "register");
@@ -70,4 +70,8 @@ export default function AccountPage() {
     </main>
     <SiteFooter />
   </>;
+}
+
+export default function AccountPage() {
+  return <Suspense fallback={<main className="account-page" />}><AccountPageContent /></Suspense>;
 }
