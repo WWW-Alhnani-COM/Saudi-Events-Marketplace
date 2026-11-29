@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { AdminChrome } from "../admin-chrome";
 import { collection, onSnapshot } from "firebase/firestore";
 import { firestore } from "../../lib/firebase/client";
