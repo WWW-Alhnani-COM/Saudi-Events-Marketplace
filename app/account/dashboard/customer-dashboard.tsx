@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { onAuthStateChanged, signOut, updateProfile } from "firebase/auth";
@@ -37,7 +37,7 @@ function statusLabel(value: unknown) {
   return labels[key] || key;
 }
 
-export default function CustomerDashboard() {
+function CustomerDashboardContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -349,4 +349,8 @@ export default function CustomerDashboard() {
       </nav>
     </section>
   </main>;
+}
+
+export default function CustomerDashboard() {
+  return <Suspense fallback={<main className="customer-workspace" dir="rtl" />}><CustomerDashboardContent /></Suspense>;
 }
