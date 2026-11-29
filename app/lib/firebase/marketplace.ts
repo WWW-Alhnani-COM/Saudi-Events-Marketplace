@@ -14,7 +14,7 @@ function requireFirebase() {
 
 export async function registerProvider(input: {
   displayName: string; email: string; password: string; phone: string;
-  businessName: string; city: string; accountType: "individual" | "business";
+  businessName: string; commercialRegisterNumber?: string; city: string; accountType: "individual" | "business";
   categories: string[]; businessType: string; description: string;
 }) {
   const { auth, db } = requireFirebase();
@@ -28,7 +28,7 @@ export async function registerProvider(input: {
     const batch = writeBatch(db);
     batch.set(application, {
       ownerUid: user.uid, accountType: input.accountType,
-      businessName: input.businessName.trim(), displayName: input.displayName.trim(),
+      businessName: input.businessName.trim(), commercialRegisterNumber: input.commercialRegisterNumber?.trim() || "", displayName: input.displayName.trim(),
       email: user.email, phone: input.phone.trim(), city: input.city,
       categories: input.categories, businessType: input.businessType,
       description: input.description.trim(), documentStatus: "not_uploaded",

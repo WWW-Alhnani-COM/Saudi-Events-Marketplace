@@ -1,3 +1,36 @@
+## [0.11.0] - 2026-11-30
+
+## 0.11.1 - 2026-11-30
+
+### Fixed
+- Defer the real customer/provider directory data load from the effect body to a scheduled task, avoiding the React ESLint `set-state-in-effect` violation while preserving cleanup on unmount.
+- Keep the production build and TypeScript validation behavior unchanged; rerun lint and build in CI before merging.
+
+
+### Real customer and provider data
+- استبدال شاشتي إدارة مقدمي الخدمات والعملاء بواجهات تقرأ سجلات الحسابات الفعلية من Firestore بدلاً من بيانات العرض الثابتة وlocalStorage.
+- عرض طلبات انضمام مقدمي الخدمات والملفات المعتمدة والخدمات المرتبطة بها، مع إمكانية اعتماد الطلب أو رفضه وتحديث سجلات التطبيق والملف الشخصي ضمن دفعة Firestore واحدة.
+- عند الاعتماد، يُنشأ سجل `providers/{uid}` بحالة `approved` ويتحول دور المستخدم من `provider_pending` إلى `provider`. الاعتماد لا يمنح التحقق التجاري تلقائياً.
+- إضافة دليل داخلي لاستقطاب المنشآت السعودية من مصادر تجارية عامة، مع تسجيل رابط المصدر واسم المصدر والمدينة والتصنيف ووسائل التواصل التجارية المنشورة وتاريخ التوثيق.
+- تبقى المنشآت المضافة إلى الدليل مرشحين داخليين ولا تظهر للعملاء ولا تحصل على شارة موثّق قبل إثبات ملكية النشاط ومراجعته.
+- إضافة إحصاءات بحث وتصفية وتحديث مباشر من Firestore، مع حالات تحميل وفراغ وأخطاء واضحة.
+- إزالة الأسماء والبريد والأرقام التجريبية من شاشتي العملاء ومقدمي الخدمات؛ لا يتم إنشاء عملاء أو مقدمي خدمات وهميين.
+
+### Security
+- إضافة مجموعة `providerDirectoryLeads` بصلاحيات إدارية فقط.
+- السماح للإدارة بتحويل دور حساب مقدم الخدمة من `provider_pending` إلى `provider` بعد اعتماد الطلب، دون السماح بتغيير أدوار العملاء أو المشرفين من المتصفح.
+- إبقاء حسابات العملاء للقراءة الإدارية فقط في هذه المرحلة؛ تعليق الحسابات يتطلب مسار خادمي آمن عبر Firebase Admin.
+
+### Data governance
+- توثيق مصدر كل منشأة عامة وعدم إدخال معلومات اتصال شخصية غير منشورة.
+- التحقق من السجل التجاري عبر خدمة وزارة التجارة الرسمية عند توفر بيانات السجل؛ إدخال رابط موقع تجاري أو دليل عام وحده لا يثبت الملكية.
+- المراجع: https://mc.gov.sa/en/eservices/Pages/ServiceDetails.aspx?quot=&sID=91 و https://dgp.sdaia.gov.sa/wps/portal/pdp/knowledgecenter/details/PDPL/
+
+### Verification and deployment
+- يلزم تشغيل GitHub Actions وفحص بناء Next.js.
+- يجب نشر `firestore.rules` إلى مشروع Firebase قبل استخدام دليل المنشآت أو اعتماد طلبات مقدمي الخدمات.
+- لم يتم استيراد شركات عشوائية أو اختلاق حسابات؛ يبدأ الدليل فارغاً حتى تُضاف منشآت بمصدرها المنشور.
+
 ## [0.10.5] - 2026-11-29
 
 ### Customer navigation and discovery

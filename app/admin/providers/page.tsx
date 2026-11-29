@@ -1,2 +1,2 @@
-import { AdminWorkspace } from "../admin-workspace";
-export default function AdminProvidersPage() { return <AdminWorkspace page="providers" />; }
+import { RealDirectoryWorkspace } from "../real-directory-workspace";
+export default function AdminProvidersPage() { return <RealDirectoryWorkspace page="providers" />; }
