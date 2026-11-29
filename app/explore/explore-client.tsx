@@ -112,11 +112,13 @@ export function ExploreClient() {
               <div className="filter-heading"><h2>تصفية النتائج</h2><button type="button" onClick={() => { setQuery(""); setCategory("الكل"); setCity("كل المدن"); setSort("recommended"); setMaxPrice("all"); }}>إعادة ضبط</button></div>
               <div className="filter-group filter-category-group">
                 <h3>التصنيف</h3>
-                {categories.map((item) => (
-                  <button type="button" key={item} className={category === item ? "filter-choice active" : "filter-choice"} onClick={() => setCategory(item)}>
-                    <span>{item}</span><span>{item === "الكل" ? services.length : services.filter((service) => service.category === item).length}</span>
-                  </button>
-                ))}
+                <div className="filter-options">
+                  {categories.map((item) => (
+                    <button type="button" key={item} className={category === item ? "filter-choice active" : "filter-choice"} onClick={() => setCategory(item)}>
+                      <span>{item}</span><span>{item === "الكل" ? services.length : services.filter((service) => service.category === item).length}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="filter-group">
                 <h3>السعر الابتدائي</h3>
