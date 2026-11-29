@@ -17,7 +17,7 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn()
         && exists(userPath(request.auth.uid))
-        && get(userPath(request.auth.uid)).data.role == 'admin'
+        && get(userPath(request.auth.uid)).data.role in ['admin', 'admin_staff']
         && get(userPath(request.auth.uid)).data.active == true;
     }
 
@@ -245,6 +245,38 @@ service cloud.firestore {
     match /adminLogs/{logId} {
       allow read: if isAdmin();
       allow create, update, delete: if false;
+    }
+
+    match /supportTickets/{ticketId} {
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role in ['customer', 'provider_pending', 'provider']
+        && request.resource.data.ownerRole == get(userPath(request.auth.uid)).data.role
+        && request.resource.data.status == 'new'
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() > 0
+        && request.resource.data.subject.size() <= 160
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 4000
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'ownerRole', 'subject', 'category', 'description',
+          'conversationId', 'attachmentUrl', 'status', 'createdAt', 'updatedAt'
+        ])
+        && (!('conversationId' in request.resource.data)
+          || request.resource.data.conversationId == null
+          || (exists(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId))
+            && request.auth.uid in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participantUids))
+        && (!('attachmentUrl' in request.resource.data)
+          || request.resource.data.attachmentUrl == null
+          || (request.resource.data.attachmentUrl is string
+            && request.resource.data.attachmentUrl.matches('https://firebasestorage.googleapis.com/.*')));
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'assignedTo', 'internalNote', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
     }
 
     // Default deny for every collection not explicitly covered above.

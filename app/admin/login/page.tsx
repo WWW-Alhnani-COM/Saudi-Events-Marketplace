@@ -35,7 +35,7 @@ export default function AdminLoginPage() {
       const profile = await getDoc(doc(firestore, "users", credential.user.uid));
       const data = profile.data();
 
-      if (!profile.exists() || data?.role !== "admin" || data?.active !== true) {
+      if (!profile.exists() || !["admin", "admin_staff"].includes(data?.role) || data?.active !== true) {
         await signOut(firebaseAuth);
         setError("هذا الحساب لا يملك صلاحية إدارة المنصة.");
         return;
@@ -83,7 +83,7 @@ export default function AdminLoginPage() {
             {loading ? "جارٍ التحقق..." : "تسجيل الدخول"}
           </button>
         </form>
-        <p style={{ margin: "18px 0 0", color: "#858D89", fontSize: 12, lineHeight: 1.7 }}>الوصول محصور بالحساب الذي يحمل role = admin و active = true في Firestore.</p>
+        <p style={{ margin: "18px 0 0", color: "#858D89", fontSize: 12, lineHeight: 1.7 }}>الوصول محصور بالحساب الذي يحمل role = admin أو admin_staff و active = true في Firestore.</p>
       </section>
     </main>
   );
