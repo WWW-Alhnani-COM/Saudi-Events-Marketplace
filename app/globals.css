@@ -764,3 +764,131 @@
   .filter-sidebar .filter-group .filter-options{justify-content:flex-start;gap:6px}
   .filter-sidebar .filter-group .filter-options .filter-choice{padding:8px 10px;font-size:.7rem}
 }
+
+
+/* Saudi Events refinement: translucent storefront header, dashboard identity and sidebar controls */
+.se-site-header{
+  background:rgba(248,246,240,.84);
+  border-bottom-color:rgba(18,60,53,.12);
+  -webkit-backdrop-filter:blur(18px) saturate(145%);
+  backdrop-filter:blur(18px) saturate(145%);
+}
+.se-site-header .header-inner{position:relative}
+.se-site-header .brand-mark{box-shadow:0 5px 16px rgba(18,60,53,.12)}
+.se-site-header .main-nav a,.se-site-header .header-actions{position:relative;z-index:1}
+
+.se-site-footer{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+.se-site-footer:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  left:-150px;
+  bottom:-300px;
+  width:570px;
+  height:570px;
+  border:1px solid rgba(213,185,130,.22);
+  border-radius:50%;
+  box-shadow:0 0 0 48px rgba(213,185,130,.045),0 0 0 96px rgba(213,185,130,.035),0 0 0 144px rgba(213,185,130,.025);
+  pointer-events:none;
+}
+.se-site-footer .se-footer-grid,.se-site-footer .se-footer-bottom{position:relative;z-index:1}
+
+/* Admin header: hamburger stays at the right in RTL; matching brand lockup sits opposite */
+.admin-topbar{gap:18px}
+.admin-topbar-heading{flex:1 1 auto}
+.admin-header-brand{
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  gap:10px;
+  margin-inline-start:auto;
+  color:var(--color-primary);
+}
+.admin-header-brand .brand-mark{
+  display:grid;
+  flex:0 0 43px;
+  width:43px;
+  height:43px;
+  place-items:center;
+  border-radius:50%;
+  background:#123c35;
+  color:#d5b982;
+  font-size:1.35rem;
+}
+.admin-header-brand>span:last-child,.admin-sidebar-wordmark>span:last-child{display:grid;gap:3px}
+.admin-header-brand strong,.admin-sidebar-wordmark strong{
+  color:#123c35;
+  font:800 .88rem Arial,sans-serif;
+  letter-spacing:.09em;
+}
+.admin-header-brand small,.admin-sidebar-wordmark small{
+  color:#9a8152;
+  font:700 .58rem Arial,sans-serif;
+  letter-spacing:.1em;
+}
+.admin-topbar-actions{flex:0 0 auto}
+.admin-sidebar-wordmark .brand-mark{border-radius:50%;background:#d5b982;color:#123c35}
+.admin-sidebar-wordmark strong{color:#fff;font-size:.82rem}
+.admin-sidebar-wordmark small{color:#e2c995;font-size:.56rem}
+.admin-sidebar-account{display:flex;align-items:center;gap:12px;min-width:0}
+.admin-sidebar-account>span:last-child{display:grid;gap:4px;color:#fff;font-size:.72rem;font-weight:700}
+.admin-sidebar-account small{color:rgba(255,255,255,.52);font-size:.62rem;font-weight:400}
+.admin-sidebar-bottom{gap:12px}
+.admin-sidebar-home{display:flex;align-items:center;justify-content:space-between;padding:10px 2px;color:#e8d8b4!important;font-size:.72rem}
+.admin-sidebar-home span{font-size:1rem}
+.admin-sidebar-theme,.admin-sidebar-logout{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-height:42px;
+  padding:9px 11px;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:10px;
+  background:rgba(255,255,255,.07);
+  color:rgba(255,255,255,.9);
+  text-align:right;
+  font:inherit;
+  font-size:.73rem;
+  cursor:pointer;
+}
+.admin-sidebar-theme:hover{background:rgba(255,255,255,.13)}
+.admin-sidebar-theme-icon{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:rgba(213,185,130,.18);color:#e2c995;font-size:1.1rem}
+.admin-sidebar-theme small{margin-inline-start:auto;color:rgba(255,255,255,.48);font-size:.62rem}
+.admin-sidebar-logout{margin-top:2px;border-color:rgba(226,145,135,.25);background:rgba(164,79,67,.13);color:#ffd0c9;font-weight:700}
+.admin-sidebar-logout:hover{background:rgba(164,79,67,.24)}
+.admin-sidebar-logout>span{font-size:1.05rem}
+.admin-sidebar.is-collapsed .admin-sidebar-bottom{gap:10px}
+.admin-sidebar.is-collapsed .admin-sidebar-account{justify-content:center}
+.admin-sidebar.is-collapsed .admin-sidebar-logout{justify-content:center;padding-inline:4px}
+.admin-sidebar.is-collapsed .admin-sidebar-logout{font-size:0}
+.admin-sidebar.is-collapsed .admin-sidebar-logout>span{font-size:1.05rem}
+.admin-sidebar.is-collapsed .admin-sidebar-theme{justify-content:center;padding-inline:4px}
+.admin-sidebar.is-collapsed .admin-sidebar-home{justify-content:center;font-size:0}
+.admin-sidebar.is-collapsed .admin-sidebar-home span{font-size:1rem}
+.events-admin-dark .admin-header-brand strong{color:#e4eff0}
+.events-admin-dark .admin-header-brand small{color:#d5b982}
+.events-admin-dark .admin-sidebar-theme{background:rgba(255,255,255,.09)}
+@media(max-width:720px){
+  .admin-topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding-inline:13px}
+  .admin-topbar-heading{grid-column:1;grid-row:1;gap:8px}
+  .admin-header-brand{grid-column:2;grid-row:1;gap:7px;margin:0}
+  .admin-header-brand .brand-mark{flex-basis:35px;width:35px;height:35px;font-size:1.1rem}
+  .admin-header-brand strong{font-size:.69rem}
+  .admin-header-brand small{font-size:.48rem}
+  .admin-topbar-actions{display:none}
+  .admin-sidebar-bottom{display:grid!important;margin-top:auto}
+  .admin-sidebar-caption{display:block}
+  .admin-sidebar-account small{display:block}
+  .admin-sidebar.is-collapsed .admin-sidebar-bottom{display:grid!important}
+}
+@media(max-width:430px){
+  .admin-topbar{min-height:66px}
+  .admin-topbar-heading>div{gap:2px}
+  .admin-header-brand{gap:6px}
+  .admin-header-brand .brand-mark{flex-basis:32px;width:32px;height:32px}
+}
