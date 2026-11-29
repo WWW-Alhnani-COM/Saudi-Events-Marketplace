@@ -4,7 +4,7 @@ service firebase.storage {
     function signedIn() { return request.auth != null; }
     function isAdmin() {
       return signedIn()
-        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['admin', 'admin_staff']
         && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.active == true;
     }
     match /support-attachments/{uid}/{fileName} {
