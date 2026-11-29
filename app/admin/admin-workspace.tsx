@@ -45,7 +45,7 @@ const seedNotices: Notice[] = [{id:1,title:"مرحباً بك في مناسبا�
 const seedRoles: Role[] = [{id:1,name:"مدير النظام",permissions:["لوحة التحكم","مقدمو الخدمات","العملاء","التصنيفات","الاشتراكات","الطلبات","المحتوى","الإشعارات","الصلاحيات","سجل التدقيق"],active:true},{id:2,name:"مراجع الحسابات",permissions:["لوحة التحكم","مقدمو الخدمات","التصنيفات"],active:true},{id:3,name:"خدمة العملاء",permissions:["لوحة التحكم","العملاء","الطلبات","الإشعارات"],active:true}];
 
 const menu = [
- ["/admin/dashboard","نظرة عامة","⌂"],["/admin/providers","مقدمو الخدمات","♙"],["/admin/customers","العملاء","♧"],["/admin/categories","التصنيفات","▦"],["/admin/subscriptions","الاشتراكات","◇"],["/admin/orders","الطلبات والحجوزات","▤"],["/admin/content","المحتوى والإعلانات","▣"],["/admin/notifications","الإشعارات","♢"],["/admin/operations","مركز الأداء والتتبع","◉"],["/admin/support","الدعم والشكاوى","♡"],["/admin/audit","سجل التدقيق","≡"],
+ ["/admin/dashboard","نظرة عامة","⌂"],["/admin/providers","مقدمو الخدمات","♙"],["/admin/customers","العملاء","♧"],["/admin/categories","التصنيفات","▦"],["/admin/subscriptions","الاشتراكات","◇"],["/admin/orders","الطلبات والحجوزات","▤"],["/admin/content","المحتوى والإعلانات","▣"],["/admin/notifications","الإشعارات","♢"],["/admin/team","إدارة المشرفين","♙"],["/admin/operations","مركز الأداء والتتبع","◉"],["/admin/support","الدعم والشكاوى","♡"],["/admin/audit","سجل التدقيق","≡"],
 ] as const;
 const money=(n:number)=>new Intl.NumberFormat("ar-SA").format(n)+" ر.س";
 function Field({label,children}:{label:string;children:ReactNode}){return <label className="admin-field"><span>{label}</span>{children}</label>}
