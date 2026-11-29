@@ -11,7 +11,7 @@ export function SiteHeader() {
           <span className="se-brand-wordmark"><strong>SAUDI EVENTS</strong><small>EVERY EVENT. ONE DESTINATION.</small></span>
         </Link>
         <nav className="main-nav" aria-label="التنقل الرئيسي">
-          <Link href="/">الرئيسية</Link><Link href="/explore">الخدمات</Link><Link href="/#providers">مقدمو الخدمات</Link><Link href="/#how-it-works">كيف تعمل المنصة</Link>
+          <Link href="/">الرئيسية</Link><Link href="/explore" className="main-nav-discovery">الخدمات ومقدمو الخدمات</Link><Link href="/#how-it-works">كيف تعمل المنصة</Link>
         </nav>
         <div className="header-actions">
           <ButtonLink href="/provider/register" variant="outline" className="header-provider-link">انضم كمقدم خدمة</ButtonLink>
