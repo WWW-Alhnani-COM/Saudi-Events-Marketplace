@@ -19,8 +19,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Set up Java for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Install dependencies
         run: npm install
+      - name: Run Firestore security rules tests
+        run: npx firebase emulators:exec --only firestore --project demo-saudi-events "npm run test:rules"
       - name: Run ESLint
         run: npm run lint
       - name: Build production app
