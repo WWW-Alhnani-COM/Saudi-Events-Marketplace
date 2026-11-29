@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, query, serverTimestamp, where } from "firebase/firestore";
 import Link from "next/link";
 import { categories, cities, formatPrice, type MarketplaceService } from "../lib/demo-services";
 import { getPublishedServices } from "../lib/firebase/marketplace";
+import { firebaseAuth, firestore } from "../lib/firebase/client";
 import { Container } from "../components/ui/container";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
@@ -15,6 +18,8 @@ export function ExploreClient() {
   const [sort, setSort] = useState("recommended");
   const [maxPrice, setMaxPrice] = useState("all");
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [customerUid, setCustomerUid] = useState("");
+  const [favoriteDocs, setFavoriteDocs] = useState<Record<string, string>>({});
   const [services, setServices] = useState<MarketplaceService[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -66,11 +71,28 @@ export function ExploreClient() {
     return result;
   }, [query, category, city, sort, maxPrice, services]);
 
-  function toggleFavorite(slug: string) {
-    setFavorites((current) => current.includes(slug)
-      ? current.filter((item) => item !== slug)
-      : [...current, slug]);
+  async function toggleFavorite(slug: string) {
+    const isSaved = favorites.includes(slug);
+    if (customerUid && firestore) {
+      try {
+        if (isSaved && favoriteDocs[slug]) {
+          await deleteDoc(doc(firestore, "customerFavorites", favoriteDocs[slug]));
+        } else if (!isSaved) {
+          await addDoc(collection(firestore, "customerFavorites"), {
+            ownerUid: customerUid, serviceSlug: slug, createdAt: serverTimestamp(),
+          });
+        }
+      } catch {
+        setLoadError("تعذر حفظ المفضلة في حسابك. تحقق من نشر قواعد Firestore.");
+      }
+      return;
+    }
+    setFavorites(current => current.includes(slug) ? current.filter(item => item !== slug) : [...current, slug]);
   }
+
+  useEffect(() => {
+    if (!customerUid) localStorage.setItem("se-favorites", JSON.stringify(favorites));
+  }, [favorites, customerUid]);
 
   return (
     <>
