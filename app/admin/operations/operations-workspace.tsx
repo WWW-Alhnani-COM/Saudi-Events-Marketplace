@@ -31,6 +31,7 @@ export function OperationsWorkspace() {
   const [from,setFrom] = useState(() => { const d=new Date(); d.setDate(d.getDate()-29); return dateKey(d); });
   const [to,setTo] = useState(() => dateKey(new Date()));
   const [entity,setEntity] = useState<keyof Dataset>("orders");
+  const [trackingSearch,setTrackingSearch] = useState("");
   useEffect(() => {
     if (!firestore) { setErrors(["Firebase غير مهيأ؛ لا يمكن قراءة البيانات الحية."]); setReady(true); return; }
     let pending = sources.length;
@@ -64,7 +65,8 @@ export function OperationsWorkspace() {
     for(const item of filtered[entity]) { const key=String(item.status || "غير محدد"); counts[key]=(counts[key]||0)+1; }
     return Object.entries(counts).map(([name,value])=>({name,value}));
   },[filtered,entity]);
-  const total = sources.reduce((sum,key)=>sum+filtered[key].length,0);\n  const trackingRows = filtered[entity].filter(item => JSON.stringify(item).toLowerCase().includes(trackingSearch.toLowerCase())).slice(0,50);
+  const total = sources.reduce((sum,key)=>sum+filtered[key].length,0);
+  const trackingRows = filtered[entity].filter(item => JSON.stringify(item).toLowerCase().includes(trackingSearch.toLowerCase())).slice(0,50);
   return <main className="ops-page" dir="rtl">
     <header className="ops-header"><div><small>إدارة المنصة / التحليلات</small><h1>مركز الأداء والتتبع</h1><p>مؤشرات مستمدة من مجموعات Firestore المتاحة لحساب الإدارة.</p></div><nav><Link href="/admin/dashboard">لوحة الإدارة</Link><Link href="/admin/support">الدعم والشكاوى</Link></nav></header>
     <section className="ops-filters"><label>من تاريخ<input type="date" value={from} max={to} onChange={e=>setFrom(e.target.value)}/></label><label>إلى تاريخ<input type="date" value={to} min={from} onChange={e=>setTo(e.target.value)}/></label><label>تحليل الحالة<select value={entity} onChange={e=>setEntity(e.target.value as keyof Dataset)}>{sources.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label><button type="button" onClick={()=>{const d=new Date();setTo(dateKey(d));d.setDate(d.getDate()-29);setFrom(dateKey(d));}}>آخر 30 يوماً</button></section>
