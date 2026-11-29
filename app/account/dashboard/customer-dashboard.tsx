@@ -3,58 +3,260 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { addDoc, collection, doc, getDoc, onSnapshot, orderBy, query, serverTimestamp, where } from "firebase/firestore";
+import { onAuthStateChanged, signOut, updateProfile } from "firebase/auth";
+import {
+  addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, orderBy,
+  query, serverTimestamp, updateDoc, where,
+} from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { firebaseAuth, firestore, firebaseStorage } from "../../lib/firebase/client";
 
-type Row={id:string;status?:string;createdAt?:unknown;[key:string]:unknown};
-const nav=[["overview","الرئيسية","⌂"],["orders","طلباتي","▤"],["cart","السلة","🛒"],["favorites","المفضلة","♡"],["support","الدعم والشكاوى","؟"],["settings","الإعدادات","⚙"]];
+type Row = { id: string; status?: string; createdAt?: unknown; [key: string]: unknown };
+type Profile = { displayName: string; email: string; phone: string; city: string };
+const nav = [
+  ["overview", "الرئيسية", "⌂"], ["orders", "طلباتي", "▤"],
+  ["cart", "السلة", "🛒"], ["favorites", "المفضلة", "♡"],
+  ["notifications", "الإشعارات", "♢"], ["support", "الدعم", "؟"],
+  ["settings", "حسابي", "⚙"],
+] as const;
+
+function dateLabel(value: unknown) {
+  if (!value || typeof value !== "object" || !("toDate" in value)) return "—";
+  try { return (value as { toDate: () => Date }).toDate().toLocaleDateString("ar-SA"); }
+  catch { return "—"; }
+}
+function statusLabel(value: unknown) {
+  const labels: Record<string, string> = {
+    new: "طلب جديد", pending: "قيد المراجعة", accepted: "مقبول",
+    confirmed: "مؤكد", in_progress: "قيد التنفيذ", completed: "مكتمل",
+    cancelled: "ملغي", rejected: "مرفوض", sent: "عرض سعر مرسل",
+  };
+  const key = String(value || "new");
+  return labels[key] || key;
+}
+
 export default function CustomerDashboard() {
- const router=useRouter();
- const [uid,setUid]=useState("");const [displayName,setDisplayName]=useState("العميل");const [active,setActive]=useState("overview");
- const [orders,setOrders]=useState<Row[]>([]);const [notices,setNotices]=useState<Row[]>([]);
- const [favorites,setFavorites]=useState<string[]>([]);const [cart,setCart]=useState<string[]>([]);
- const [subject,setSubject]=useState("");const [description,setDescription]=useState("");const [conversationId,setConversationId]=useState("");const [attachment,setAttachment]=useState<File|null>(null);
- const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
- // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate browser-only saved lists after mount.
- useEffect(()=>{try{setFavorites(JSON.parse(localStorage.getItem("se-favorites")||"[]"));setCart(JSON.parse(localStorage.getItem("se-cart")||"[]"));}catch{}},[]);
- useEffect(()=>{const auth=firebaseAuth;const db=firestore;if(!auth||!db){router.replace("/account");return;}
-  return onAuthStateChanged(auth,async user=>{if(!user){router.replace("/account");return;}setUid(user.uid);setDisplayName(user.displayName||"العميل");
-   const profile=await getDoc(doc(db,"users",user.uid));
-   if(!profile.exists()||profile.data().role!=="customer"||profile.data().active!==true){await signOut(auth);router.replace("/account");}
-  });
- },[router]);
- useEffect(()=>{if(!uid||!firestore)return;
-  const stopOrders=onSnapshot(query(collection(firestore,"orders"),where("customerUid","==",uid),orderBy("createdAt","desc")),s=>setOrders(s.docs.map(d=>({id:d.id,...d.data()} as Row))),()=>setMessage("تعذر تحميل الطلبات. تحقق من فهارس وقواعد Firestore."));
-  const stopNotices=onSnapshot(query(collection(firestore,"notifications"),where("recipientUid","==",uid),orderBy("createdAt","desc")),s=>setNotices(s.docs.map(d=>({id:d.id,...d.data()} as Row))),()=>setMessage("تعذر تحميل الإشعارات."));
-  return()=>{stopOrders();stopNotices();};
- },[uid]);
- useEffect(()=>{localStorage.setItem("se-favorites",JSON.stringify(favorites));},[favorites]);
- useEffect(()=>{localStorage.setItem("se-cart",JSON.stringify(cart));},[cart]);
- async function submitSupport(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!firestore||!uid)return;setBusy(true);setMessage("");
-  try{let attachmentUrl:string|null=null;
-   if(attachment){if(!firebaseStorage)throw new Error("رفع الصور غير مهيأ. تحقق من إعداد Firebase Storage.");if(attachment.size>5*1024*1024)throw new Error("حجم الصورة يجب ألا يتجاوز 5 ميجابايت.");if(!attachment.type.startsWith("image/"))throw new Error("المرفق يجب أن يكون صورة.");const safeName=attachment.name.replace(/[^a-zA-Z0-9._-]/g,"_");const fileRef=ref(firebaseStorage,"support-attachments/"+uid+"/"+Date.now()+"-"+safeName);await uploadBytes(fileRef,attachment,{contentType:attachment.type});attachmentUrl=await getDownloadURL(fileRef);}
-   await addDoc(collection(firestore,"supportTickets"),{ownerUid:uid,ownerRole:"customer",subject:subject.trim(),category:"customer_support",description:description.trim(),conversationId:conversationId.trim()||null,attachmentUrl,status:"new",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
-   setSubject("");setDescription("");setConversationId("");setAttachment(null);setMessage("تم إرسال طلب الدعم بنجاح.");setActive("support");
-  }catch(err){setMessage(err instanceof Error?err.message:"تعذر إرسال الطلب.");}finally{setBusy(false);}
- }
- const unread=notices.filter(n=>n.isRead!==true).length;
- const latest=useMemo(()=>orders.slice(0,4),[orders]);
- return <main className="customer-workspace" dir="rtl">
-  <aside className="customer-sidebar"><Link href="/" className="brand"><span className="brand-mark">✳</span><span>SAUDI EVENTS</span></Link><div className="customer-profile"><b>{displayName}</b><small>حساب العميل</small></div><nav>{nav.map(([key,label,icon])=><button key={key} className={active===key?"active":""} onClick={()=>setActive(key)}><span>{icon}</span>{label}{key==="orders"&&<i>{orders.length}</i>}{key==="favorites"&&<i>{favorites.length}</i>}</button>)}</nav><button className="customer-logout" onClick={async()=>{if(firebaseAuth)await signOut(firebaseAuth);router.replace("/account");}}>تسجيل الخروج</button></aside>
-  <section className="customer-main"><header className="customer-topbar"><div><small>مساحة العميل</small><h1>مرحباً، {displayName}</h1></div><button className="customer-notifications" onClick={()=>setActive("notifications")} aria-label="الإشعارات">♢<i>{unread}</i></button></header>
-   <div className="customer-content">
-    {active==="overview"&&<><div className="customer-welcome"><div><small>حسابك في مناسبات</small><h2>كل تفاصيل مناسبتك في مكان واحد</h2><p>تابع طلباتك وتواصل مع مقدمي الخدمات واحفظ الخيارات التي تهمك.</p></div><Link href="/explore">اكتشف الخدمات ←</Link></div><div className="customer-stats"><article><small>الطلبات</small><b>{orders.length}</b></article><article><small>المفضلة</small><b>{favorites.length}</b></article><article><small>السلة</small><b>{cart.length}</b></article><article><small>إشعارات غير مقروءة</small><b>{unread}</b></article></div><section className="customer-panel"><div className="customer-panel-head"><h2>أحدث الطلبات</h2><button onClick={()=>setActive("orders")}>عرض الكل</button></div>{latest.length?latest.map(o=><div className="customer-row" key={o.id}><div><b>{String(o.eventType||o.serviceTitle||"طلب مناسبة")}</b><small>رقم الطلب: {o.id}</small></div><span>{String(o.status||"قيد المراجعة")}</span></div>):<p className="customer-empty">لا توجد طلبات بعد. ابدأ باكتشاف الخدمات المناسبة لمناسبتك.</p>}</section></>}
-    {active==="orders"&&<section className="customer-panel"><h2>طلباتي وتتبع الطلبات</h2>{orders.length?orders.map(o=><article className="customer-row" key={o.id}><div><b>{String(o.eventType||o.serviceTitle||"طلب مناسبة")}</b><small>{o.id} · {String(o.city||"")}</small></div><span>{String(o.status||"قيد المراجعة")}</span></article>):<p className="customer-empty">لا توجد طلبات مرتبطة بحسابك حالياً.</p>}</section>}
-    {active==="cart"&&<section className="customer-panel"><h2>السلة</h2><p className="customer-empty">{cart.length?"عدد العناصر المحفوظة في السلة: "+cart.length:"سلتك فارغة حالياً."}</p><Link href="/explore">تصفح الخدمات</Link></section>}
-    {active==="favorites"&&<section className="customer-panel"><h2>المفضلة</h2><p className="customer-empty">{favorites.length?"لديك "+favorites.length+" عنصر محفوظ على هذا الجهاز.":"لم تضف خدمات إلى المفضلة بعد."}</p><Link href="/explore">اكتشف الخدمات</Link></section>}
-    {active==="notifications"&&<section className="customer-panel"><h2>الإشعارات</h2>{notices.length?notices.map(n=><div className="customer-row" key={n.id}><b>{String(n.title||n.message||"إشعار")}</b><span>{n.isRead===true?"مقروء":"جديد"}</span></div>):<p className="customer-empty">لا توجد إشعارات حالياً.</p>}</section>}
-    {active==="support"&&<section className="customer-panel"><h2>الدعم والشكاوى</h2><p>أرسل طلباً للدعم، ويمكنك ربطه بمحادثة قائمة لمراجعتها من الإدارة.</p><form className="customer-support-form" onSubmit={submitSupport}><label>عنوان الطلب<input required maxLength={160} value={subject} onChange={e=>setSubject(e.target.value)}/></label><label>التصنيف<select><option>مشكلة في طلب</option><option>شكوى على مقدم خدمة</option><option>بلاغ عن محادثة</option><option>مشكلة تقنية</option><option>أخرى</option></select></label><label>رقم المحادثة (اختياري)<input value={conversationId} onChange={e=>setConversationId(e.target.value)} placeholder="معرّف المحادثة"/></label><label>التفاصيل<textarea required maxLength={4000} rows={4} value={description} onChange={e=>setDescription(e.target.value)}/></label><label>صورة من المحادثة (اختياري)<input type="file" accept="image/*" onChange={e=>setAttachment(e.target.files?.[0]||null)}/></label><button disabled={busy}>{busy?"جارٍ الإرسال...":"إرسال طلب الدعم"}</button></form></section>}
-    {active==="settings"&&<section className="customer-panel"><h2>إعدادات الحساب</h2><p className="customer-empty">تتم إدارة بيانات الحساب الأساسية من ملف المستخدم المرتبط بحساب Firebase.</p><button className="customer-secondary" onClick={async()=>{if(firebaseAuth)await signOut(firebaseAuth);router.replace("/account");}}>تسجيل الخروج</button></section>}
-    {message&&<p className="customer-message" role="status">{message}</p>}
-   </div>
-   <nav className="customer-bottom-nav">{nav.map(([key,label,icon])=><button key={key} className={active===key?"active":""} onClick={()=>setActive(key)}><span>{icon}</span><small>{label}</small></button>)}</nav>
-  </section>
- </main>;
+  const router = useRouter();
+  const [uid, setUid] = useState("");
+  const [profile, setProfile] = useState<Profile>({ displayName: "العميل", email: "", phone: "", city: "" });
+  const [active, setActive] = useState("overview");
+  const [orders, setOrders] = useState<Row[]>([]);
+  const [notices, setNotices] = useState<Row[]>([]);
+  const [favorites, setFavorites] = useState<Row[]>([]);
+  const [cart, setCart] = useState<Row[]>([]);
+  const [tickets, setTickets] = useState<Row[]>([]);
+  const [subject, setSubject] = useState("");
+  const [category, setCategory] = useState("مشكلة في طلب");
+  const [description, setDescription] = useState("");
+  const [conversationId, setConversationId] = useState("");
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!firebaseAuth || !firestore) { router.replace("/account"); return; }
+    const auth = firebaseAuth;
+    const db = firestore;
+    return onAuthStateChanged(auth, async (user) => {
+      if (!user) { router.replace("/account"); return; }
+      try {
+        const profileSnap = await getDoc(doc(db, "users", user.uid));
+        if (!profileSnap.exists() || profileSnap.data().role !== "customer" || profileSnap.data().active !== true) {
+          await signOut(auth); router.replace("/account"); return;
+        }
+        const data = profileSnap.data();
+        setUid(user.uid);
+        setProfile({
+          displayName: String(data.displayName || user.displayName || "العميل"),
+          email: String(data.email || user.email || ""),
+          phone: String(data.phone || ""), city: String(data.city || ""),
+        });
+        setLoading(false);
+      } catch {
+        setMessage("تعذر التحقق من بيانات الحساب. تحقق من اتصال Firebase وقواعد Firestore.");
+        setLoading(false);
+      }
+    });
+  }, [router]);
+
+  useEffect(() => {
+    if (!uid || !firestore) return;
+    const db = firestore;
+    const stops = [
+      onSnapshot(query(collection(db, "orders"), where("customerUid", "==", uid), orderBy("createdAt", "desc")),
+        s => setOrders(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الطلبات. تحقق من فهارس وقواعد Firestore.")),
+      onSnapshot(query(collection(db, "notifications"), where("recipientUid", "==", uid), orderBy("createdAt", "desc")),
+        s => setNotices(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الإشعارات.")),
+      onSnapshot(query(collection(db, "customerFavorites"), where("ownerUid", "==", uid), orderBy("createdAt", "desc")),
+        s => setFavorites(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل المفضلة.")),
+      onSnapshot(query(collection(db, "customerCart"), where("ownerUid", "==", uid), orderBy("createdAt", "desc")),
+        s => setCart(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل السلة.")),
+      onSnapshot(query(collection(db, "supportTickets"), where("ownerUid", "==", uid), orderBy("createdAt", "desc")),
+        s => setTickets(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل طلبات الدعم.")),
+    ];
+    return () => stops.forEach(stop => stop());
+  }, [uid]);
+
+  // Migrate the customer's existing browser-saved lists into their account once, without deleting local data.
+  useEffect(() => {
+    if (!uid || !firestore) return;
+    let cancelled = false;
+    async function migrateLocalLists() {
+      try {
+        const localFavorites = JSON.parse(localStorage.getItem("se-favorites") || "[]");
+        const localCart = JSON.parse(localStorage.getItem("se-cart") || "[]");
+        const [favoriteSnap, cartSnap] = await Promise.all([
+          import("firebase/firestore").then(({ getDocs }) => getDocs(query(collection(firestore!, "customerFavorites"), where("ownerUid", "==", uid)))),
+          import("firebase/firestore").then(({ getDocs }) => getDocs(query(collection(firestore!, "customerCart"), where("ownerUid", "==", uid)))),
+        ]);
+        if (cancelled) return;
+        const existingFavorites = new Set(favoriteSnap.docs.map(d => String(d.data().serviceSlug)));
+        const existingCart = new Set(cartSnap.docs.map(d => String(d.data().serviceSlug)));
+        const writes: Promise<unknown>[] = [];
+        if (Array.isArray(localFavorites)) for (const slug of localFavorites) {
+          if (typeof slug === "string" && slug && !existingFavorites.has(slug)) {
+            writes.push(addDoc(collection(firestore!, "customerFavorites"), { ownerUid: uid, serviceSlug: slug, createdAt: serverTimestamp() }));
+          }
+        }
+        if (Array.isArray(localCart)) for (const slug of localCart) {
+          if (typeof slug === "string" && slug && !existingCart.has(slug)) {
+            writes.push(addDoc(collection(firestore!, "customerCart"), { ownerUid: uid, serviceSlug: slug, createdAt: serverTimestamp() }));
+          }
+        }
+        await Promise.all(writes);
+      } catch { setMessage("تعذر نقل العناصر المحفوظة سابقاً إلى حسابك. يمكنك المحاولة لاحقاً."); }
+    }
+    void migrateLocalLists();
+    return () => { cancelled = true; };
+  }, [uid]);
+
+  async function saveProfile(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!firebaseAuth?.currentUser || !firestore || !uid) return;
+    setBusy(true); setMessage("");
+    try {
+      await updateDoc(doc(firestore, "users", uid), {
+        displayName: profile.displayName.trim(), phone: profile.phone.trim(),
+        city: profile.city.trim(), updatedAt: serverTimestamp(),
+      });
+      await updateProfile(firebaseAuth.currentUser, { displayName: profile.displayName.trim() });
+      setMessage("تم تحديث بيانات حسابك.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "تعذر تحديث الحساب."); }
+    finally { setBusy(false); }
+  }
+
+  async function markNotificationRead(item: Row) {
+    if (!firestore || item.isRead === true) return;
+    try { await updateDoc(doc(firestore, "notifications", item.id), { isRead: true, readAt: serverTimestamp() }); }
+    catch { setMessage("تعذر تحديث حالة الإشعار."); }
+  }
+
+  async function cancelOrder(order: Row) {
+    if (!firestore || !uid || !["new", "pending"].includes(String(order.status || "new"))) return;
+    const confirmed = window.confirm("هل تريد إلغاء هذا الطلب؟");
+    if (!confirmed) return;
+    try {
+      await updateDoc(doc(firestore, "orders", order.id), { status: "cancelled", updatedAt: serverTimestamp() });
+      setMessage("تم إرسال طلب إلغاء الطلب.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "تعذر إلغاء الطلب. قد يكون مقدم الخدمة بدأ التنفيذ.");
+    }
+  }
+
+  async function removeSavedItem(collectionName: "customerFavorites" | "customerCart", id: string) {
+    if (!firestore) return;
+    try { await deleteDoc(doc(firestore, collectionName, id)); }
+    catch { setMessage("تعذر حذف العنصر. تحقق من صلاحيات قاعدة البيانات."); }
+  }
+
+  async function submitSupport(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!firestore || !uid) return;
+    setBusy(true); setMessage("");
+    try {
+      let attachmentUrl: string | null = null;
+      if (attachment) {
+        if (!firebaseStorage) throw new Error("رفع المرفقات غير مهيأ في Firebase Storage.");
+        if (attachment.size > 5 * 1024 * 1024) throw new Error("حجم الصورة يجب ألا يتجاوز 5 ميجابايت.");
+        if (!attachment.type.startsWith("image/")) throw new Error("المرفق يجب أن يكون صورة.");
+        const safeName = attachment.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const fileRef = ref(firebaseStorage, "support-attachments/" + uid + "/" + Date.now() + "-" + safeName);
+        await uploadBytes(fileRef, attachment, { contentType: attachment.type });
+        attachmentUrl = await getDownloadURL(fileRef);
+      }
+      await addDoc(collection(firestore, "supportTickets"), {
+        ownerUid: uid, ownerRole: "customer", subject: subject.trim(), category,
+        description: description.trim(), conversationId: conversationId.trim() || null,
+        attachmentUrl, status: "new", createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      });
+      setSubject(""); setDescription(""); setConversationId(""); setAttachment(null);
+      setMessage("تم إرسال طلب الدعم وإضافته إلى سجل بلاغاتك.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "تعذر إرسال الطلب."); }
+    finally { setBusy(false); }
+  }
+
+  async function logout() {
+    if (firebaseAuth) await signOut(firebaseAuth);
+    router.replace("/account");
+  }
+
+  const unread = notices.filter(n => n.isRead !== true).length;
+  const latest = useMemo(() => orders.slice(0, 4), [orders]);
+  const activeOrders = orders.filter(o => !["completed", "cancelled", "rejected"].includes(String(o.status)));
+  const navButtons = nav.map(([key, label, icon]) => (
+    <button key={key} type="button" className={active === key ? "active" : ""} onClick={() => setActive(key)}>
+      <span aria-hidden="true">{icon}</span>{label}
+      {key === "orders" && <i>{orders.length}</i>}
+      {key === "notifications" && unread > 0 && <i>{unread}</i>}
+    </button>
+  ));
+
+  return <main className="customer-workspace" dir="rtl">
+    <aside className="customer-sidebar">
+      <Link href="/" className="brand"><span className="brand-mark">✳</span><span>SAUDI EVENTS</span></Link>
+      <div className="customer-profile"><span className="customer-avatar">{profile.displayName.slice(0, 1) || "ع"}</span><div><b>{profile.displayName}</b><small>حساب العميل</small></div></div>
+      <nav aria-label="قائمة حساب العميل">{navButtons}</nav>
+      <div className="customer-sidebar-foot"><Link href="/explore">اكتشف الخدمات <span>←</span></Link><button className="customer-logout" onClick={logout}>تسجيل الخروج</button></div>
+    </aside>
+    <section className="customer-main">
+      <header className="customer-topbar">
+        <div><small>SAUDI EVENTS / مساحة العميل</small><h1>{active === "overview" ? "مرحباً، " + profile.displayName : nav.find(item => item[0] === active)?.[1]}</h1></div>
+        <div className="customer-top-actions"><span className="customer-secure-label">حسابك الشخصي</span><button className="customer-notifications" onClick={() => setActive("notifications")} aria-label="فتح الإشعارات">♢{unread > 0 && <i>{unread}</i>}</button></div>
+      </header>
+      <div className="customer-content">
+        {loading ? <section className="customer-panel customer-loading"><span className="customer-spinner" /> جارٍ تحميل مساحة العميل والتحقق من الحساب...</section> : <>
+          {active === "overview" && <>
+            <section className="customer-welcome"><div><span className="customer-kicker">مساحتك الخاصة لتنظيم مناسبتك</span><h2>كل تفاصيل مناسبتك، في مكان واحد.</h2><p>تابع طلباتك، راجع عروض مقدمي الخدمات، واحتفظ بخياراتك المفضلة بسهولة.</p></div><Link href="/explore">استكشف الخدمات <span>←</span></Link></section>
+            <div className="customer-stats">
+              <article><span className="customer-stat-icon">▤</span><small>إجمالي الطلبات</small><b>{orders.length}</b><em>جميع طلباتك المسجلة</em></article>
+              <article><span className="customer-stat-icon">◷</span><small>طلبات قيد المتابعة</small><b>{activeOrders.length}</b><em>بانتظار الإجراء أو التنفيذ</em></article>
+              <article><span className="customer-stat-icon">♡</span><small>المفضلة</small><b>{favorites.length}</b><em>خدمات محفوظة بحسابك</em></article>
+              <article><span className="customer-stat-icon">♢</span><small>إشعارات جديدة</small><b>{unread}</b><em>تحديثات حسابك وطلباتك</em></article>
+            </div>
+            <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">آخر التحديثات</span><h2>أحدث الطلبات</h2></div><button onClick={() => setActive("orders")}>عرض جميع الطلبات ←</button></div>
+              {latest.length ? latest.map(o => <div className="customer-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم الطلب: {o.id} · {dateLabel(o.createdAt)}</small></div><span>{statusLabel(o.status)}</span></div>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات حتى الآن</b><p>ابدأ باكتشاف الخدمات المناسبة لمناسبتك وأرسل طلبك لمقدم الخدمة.</p><Link href="/explore">اكتشف الخدمات</Link></div>}
+            </section>
+          </>}
+          {active === "orders" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">متابعة التعاملات</span><h2>طلباتي</h2></div><span className="customer-count">{orders.length} طلب</span></div>
+            {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{Boolean(o.eventDate) && <small>تاريخ المناسبة: {String(o.eventDate)}</small>}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/explore">تصفح الخدمات</Link></div>}
+          </section>}
+          {active === "cart" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">قائمة الاختيارات</span><h2>سلة الخدمات</h2></div><span className="customer-count">{cart.length} عنصر</span></div>
+            {cart.length ? cart.map(item => <div className="customer-row" key={item.id}><div><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>معرّف الخدمة: {String(item.serviceSlug || "—")}</small><Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>عرض تفاصيل الخدمة</Link></div><button className="customer-remove" onClick={() => removeSavedItem("customerCart", item.id)}>إزالة</button></div>) : <div className="customer-empty-state"><span>🛒</span><b>سلتك فارغة حالياً</b><p>أضف الخدمات التي ترغب في مراجعتها قبل إرسال طلبك.</p><Link href="/explore">اكتشف الخدمات</Link></div>}
+          </section>}
+          {active === "favorites" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">خياراتك المحفوظة</span><h2>المفضلة</h2></div><span className="customer-count">{favorites.length} خدمة</span></div>
+            {favorites.length ? favorites.map(item => <div className="customer-row" key={item.id}><div><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>{String(item.serviceSlug || "")}</small><Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>عرض الخدمة</Link></div><button className="customer-remove" onClick={() => removeSavedItem("customerFavorites", item.id)}>إزالة من المفضلة</button></div>) : <div className="customer-empty-state"><span>♡</span><b>لم تحفظ خدمات بعد</b><p>احتفظ بالخدمات التي تناسب مناسبتك لتعود إليها لاحقاً.</p><Link href="/explore">استكشف مقدمي الخدمات</Link></div>}
+          </section>}
+          {active === "notifications" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">ابقَ على اطلاع</span><h2>الإشعارات</h2></div><span className="customer-count">{unread} غير مقروء</span></div>
+            {notices.length ? notices.map(n => <button type="button" className={"customer-row customer-notice-row " + (n.isRead === true ? "read" : "unread")} key={n.id} onClick={() => markNotificationRead(n)}><div><b>{String(n.title || n.message || "إشعار من المنصة")}</b><small>{dateLabel(n.createdAt)}</small></div><span>{n.isRead === true ? "مقروء" : "تحديد كمقروء"}</span></button>) : <div className="customer-empty-state"><span>♢</span><b>لا توجد إشعارات</b><p>ستظهر هنا التحديثات المرتبطة بحسابك وطلباتك.</p></div>}
+          </section>}
+          {active === "support" && <div className="customer-support-layout"><section className="customer-panel"><span className="customer-kicker">نحن هنا للمساعدة</span><h2>إرسال طلب دعم أو شكوى</h2><form className="customer-support-form" onSubmit={submitSupport}><label>عنوان الطلب<input required maxLength={160} value={subject} onChange={e => setSubject(e.target.value)} placeholder="اكتب عنواناً واضحاً للطلب" /></label><label>التصنيف<select value={category} onChange={e => setCategory(e.target.value)}><option>مشكلة في طلب</option><option>شكوى على مقدم خدمة</option><option>بلاغ عن محادثة</option><option>مشكلة تقنية</option><option>استفسار عام</option><option>أخرى</option></select></label><label>رقم المحادثة (اختياري)<input value={conversationId} onChange={e => setConversationId(e.target.value)} placeholder="معرّف المحادثة" /></label><label>التفاصيل<textarea required minLength={10} maxLength={4000} rows={5} value={description} onChange={e => setDescription(e.target.value)} placeholder="اشرح المشكلة أو الاستفسار بالتفصيل..." /></label><label>مرفق صورة (اختياري)<input type="file" accept="image/*" onChange={e => setAttachment(e.target.files?.[0] || null)} /></label><button disabled={busy}>{busy ? "جارٍ الإرسال..." : "إرسال طلب الدعم"}</button></form></section>
+            <section className="customer-panel"><span className="customer-kicker">سجل المتابعة</span><h2>طلباتي السابقة</h2>{tickets.length ? tickets.map(t => <div className="customer-row" key={t.id}><div><b>{String(t.subject || "طلب دعم")}</b><small>{dateLabel(t.createdAt)} · {String(t.category || "دعم")}</small></div><span>{statusLabel(t.status)}</span></div>) : <p className="customer-empty">لم ترسل طلبات دعم بعد.</p>}</section></div>}
+          {active === "settings" && <section className="customer-panel customer-settings-panel"><span className="customer-kicker">بياناتك الشخصية</span><h2>إعدادات الحساب</h2><p className="customer-settings-copy">حدّث بيانات التواصل التي تساعد مقدمي الخدمات على متابعة طلباتك.</p><form className="customer-support-form" onSubmit={saveProfile}><label>الاسم الكامل<input required minLength={2} maxLength={100} value={profile.displayName} onChange={e => setProfile(p => ({ ...p, displayName: e.target.value }))} /></label><label>البريد الإلكتروني<input value={profile.email} readOnly disabled /></label><label>رقم الهاتف<input type="tel" maxLength={25} value={profile.phone} onChange={e => setProfile(p => ({ ...p, phone: e.target.value }))} placeholder="+966..." /></label><label>المدينة<input maxLength={80} value={profile.city} onChange={e => setProfile(p => ({ ...p, city: e.target.value }))} placeholder="مثال: الرياض" /></label><button disabled={busy}>{busy ? "جارٍ الحفظ..." : "حفظ التغييرات"}</button></form><div className="customer-danger-zone"><div><b>تسجيل الخروج</b><small>إنهاء الجلسة الحالية على هذا الجهاز.</small></div><button className="customer-remove" onClick={logout}>تسجيل الخروج</button></div></section>}
+        </>}
+        {message && <p className="customer-message" role="status">{message}</p>}
+      </div>
+      <nav className="customer-bottom-nav" aria-label="تنقل حساب العميل">{navButtons}</nav>
+    </section>
+  </main>;
 }

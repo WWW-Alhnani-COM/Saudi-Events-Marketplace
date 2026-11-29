@@ -138,6 +138,12 @@ service cloud.firestore {
         || isAdmin();
       allow update: if isAdmin()
         || (signedIn()
+          && resource.data.customerUid == request.auth.uid
+          && resource.data.status in ['new', 'pending']
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.customerUid == resource.data.customerUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+        || (signedIn()
           && ownsProvider(resource.data.providerId)
           && request.resource.data.customerUid == resource.data.customerUid
           && request.resource.data.providerId == resource.data.providerId
@@ -225,6 +231,29 @@ service cloud.firestore {
           'rating', 'comment', 'status', 'createdAt'
         ]);
       allow update, delete: if isAdmin();
+    }
+
+    // Customer-owned saved services and cart entries. Clients cannot write for another UID.
+    match /customerFavorites/{favoriteId} {
+      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.serviceSlug is string
+        && request.resource.data.serviceSlug.size() > 0
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceSlug', 'createdAt']);
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /customerCart/{cartItemId} {
+      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.serviceSlug is string
+        && request.resource.data.serviceSlug.size() > 0
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceSlug', 'createdAt']);
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
     match /notifications/{notificationId} {
