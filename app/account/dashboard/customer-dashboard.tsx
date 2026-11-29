@@ -17,7 +17,8 @@ export default function CustomerDashboard() {
  const [favorites,setFavorites]=useState<string[]>([]);const [cart,setCart]=useState<string[]>([]);
  const [subject,setSubject]=useState("");const [description,setDescription]=useState("");const [conversationId,setConversationId]=useState("");const [attachment,setAttachment]=useState<File|null>(null);
  const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
- // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate browser-only saved lists after mount.\n useEffect(()=>{try{setFavorites(JSON.parse(localStorage.getItem("se-favorites")||"[]"));setCart(JSON.parse(localStorage.getItem("se-cart")||"[]"));}catch{}},[]);
+ // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate browser-only saved lists after mount.
+ useEffect(()=>{try{setFavorites(JSON.parse(localStorage.getItem("se-favorites")||"[]"));setCart(JSON.parse(localStorage.getItem("se-cart")||"[]"));}catch{}},[]);
  useEffect(()=>{if(!firebaseAuth||!firestore){router.replace("/account");return;}
   return onAuthStateChanged(firebaseAuth,async user=>{if(!user){router.replace("/account");return;}setUid(user.uid);setDisplayName(user.displayName||"العميل");
    const profile=await getDoc(doc(firestore,"users",user.uid));
