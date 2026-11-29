@@ -217,7 +217,7 @@ export default function CustomerDashboard() {
       <Link href="/" className="brand"><span className="brand-mark">✳</span><span>SAUDI EVENTS</span></Link>
       <div className="customer-profile"><span className="customer-avatar">{profile.displayName.slice(0, 1) || "ع"}</span><div><b>{profile.displayName}</b><small>حساب العميل</small></div></div>
       <nav aria-label="قائمة حساب العميل">{navButtons}</nav>
-      <div className="customer-sidebar-foot"><Link href="/explore">اكتشف الخدمات <span>←</span></Link><button className="customer-logout" onClick={logout}>تسجيل الخروج</button></div>
+      <div className="customer-sidebar-foot"><Link href="/explore?view=services">استكشف الخدمات <span>←</span></Link><Link href="/explore?view=providers">مقدمو الخدمات <span>←</span></Link><button className="customer-logout" onClick={logout}>تسجيل الخروج</button></div>
     </aside>
     <section className="customer-main">
       <header className="customer-topbar">
@@ -256,7 +256,23 @@ export default function CustomerDashboard() {
         </>}
         {message && <p className="customer-message" role="status">{message}</p>}
       </div>
-      <nav className="customer-bottom-nav" aria-label="تنقل حساب العميل">{navButtons}</nav>
+      <nav className="customer-bottom-nav" aria-label="تنقل حساب العميل">
+        <button type="button" className={active === "overview" ? "active" : ""} onClick={() => setActive("overview")} aria-current={active === "overview" ? "page" : undefined}>
+          <span aria-hidden="true">⌂</span><small>الرئيسية</small>
+        </button>
+        <Link href="/explore?view=services" className="customer-mobile-nav-link">
+          <span aria-hidden="true">⌕</span><small>الخدمات</small>
+        </Link>
+        <Link href="/explore?view=providers" className="customer-mobile-nav-link customer-mobile-nav-center">
+          <span aria-hidden="true">✦</span><small>المقدمون</small>
+        </Link>
+        <button type="button" className={active === "favorites" ? "active" : ""} onClick={() => setActive("favorites")} aria-current={active === "favorites" ? "page" : undefined}>
+          <span aria-hidden="true">♡</span><small>المفضلة</small>
+        </button>
+        <button type="button" className={active === "settings" ? "active" : ""} onClick={() => setActive("settings")} aria-current={active === "settings" ? "page" : undefined}>
+          <span aria-hidden="true">♙</span><small>حسابي</small>
+        </button>
+      </nav>
     </section>
   </main>;
 }
