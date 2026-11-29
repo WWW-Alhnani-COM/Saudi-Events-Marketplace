@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, where } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, onSnapshot, query as firestoreQuery, serverTimestamp, where } from "firebase/firestore";
 import Link from "next/link";
 import { categories, cities, formatPrice, type MarketplaceService } from "../lib/demo-services";
 import { getPublishedServices } from "../lib/firebase/marketplace";
@@ -30,9 +30,10 @@ export function ExploreClient() {
     if (!auth) {
       try {
         const saved = JSON.parse(localStorage.getItem("se-favorites") || "[]");
-        if (Array.isArray(saved)) setFavorites(saved.filter((item): item is string => typeof item === "string"));
+        const next = Array.isArray(saved) ? saved.filter((item): item is string => typeof item === "string") : [];
+        queueMicrotask(() => setFavorites(next));
       } catch {
-        setFavorites([]);
+        queueMicrotask(() => setFavorites([]));
       }
       return;
     }
@@ -55,7 +56,7 @@ export function ExploreClient() {
 
       setCustomerUid(user.uid);
       if (!db) return;
-      const favoritesQuery = query(
+      const favoritesQuery = firestoreQuery(
         collection(db, "customerFavorites"),
         where("ownerUid", "==", user.uid),
       );
