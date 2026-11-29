@@ -162,8 +162,9 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
 
   async function createLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     if (!firestore || !firebaseAuth?.currentUser) return;
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(formElement);
     const companyName = String(form.get("companyName") || "").trim();
     const sourceUrl = String(form.get("sourceUrl") || "").trim();
     if (!companyName || !sourceUrl) { setError("اسم المنشأة ورابط المصدر مطلوبان."); return; }
@@ -179,7 +180,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
         createdByUid: firebaseAuth.currentUser.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
       });
       setNotice("تم حفظ المنشأة كمرشح تجاري موثق المصدر، ولم تُنشر كمقدم خدمة ولم تُمنح شارة التحقق.");
-      setLeadOpen(false); event.currentTarget.reset(); await loadData();
+      setLeadOpen(false); formElement.reset(); await loadData();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر حفظ المنشأة."); }
   }
 
