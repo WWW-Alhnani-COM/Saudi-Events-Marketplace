@@ -43,6 +43,9 @@ Important:
 - A provider must have a `providers/{providerId}` document with `ownerUid` equal to their Auth UID before creating services or quotations.
 - A provider must have `status: "approved"` before a customer can create an order for them.
 - Public service reads require `status: "published"` and `active: true`.
+- Provider records are private: only the owning provider and active administrators can read `providers/{providerId}`. These documents contain contact and commercial-registration fields; public discovery must use a separately sanitized public-profile collection.
+- Provider applications are limited to one document whose ID matches the authenticated UID.
+- Orders can only target providers whose profile is both `approved` and `active`.
 - Conversation creation currently supports exactly two participants.
 - Admin audit events are server-only; browser clients cannot create them.
 - Firestore rules are not filters. Queries must constrain results so every returned document satisfies its read rule.
@@ -53,6 +56,9 @@ These rules are a security baseline, not a production certification. The app's c
 
 Before using real customer data, test both allowed and denied operations with the Firebase Emulator Suite or Rules Playground. At minimum test:
 - customer cannot set `role: "admin"` or change `active`
+- anonymous users and other accounts cannot read a provider's private `providers/{uid}` document; the owner and active admins can
+- a provider cannot create a second application under an arbitrary document ID
+- customers cannot create orders for providers that are inactive, even if their status is `approved`
 - a user cannot read another user's private profile
 - a provider cannot change `ownerUid`, approval status, or publish a service
 - a customer cannot create an order for an unapproved provider
