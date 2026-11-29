@@ -13,6 +13,7 @@ import { SiteFooter } from "../components/site-footer";
 
 export function ExploreClient() {
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<"services" | "providers">("services");
   const [category, setCategory] = useState("الكل");
   const [city, setCity] = useState("كل المدن");
   const [sort, setSort] = useState("recommended");
@@ -23,6 +24,13 @@ export function ExploreClient() {
   const [services, setServices] = useState<MarketplaceService[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setView(params.get("view") === "providers" ? "providers" : "services");
+    const providerName = params.get("provider");
+    if (providerName) setQuery(providerName);
+  }, []);
 
   useEffect(() => {
     const auth = firebaseAuth;
@@ -90,6 +98,7 @@ export function ExploreClient() {
         const first = pricing[0] || {};
         return {
           slug: String(row.slug || row.id), title: String(row.title || ""),
+          providerId: String(row.providerId || row.ownerUid || row.providerName || "provider-unknown"),
           category: String(row.category || row.categoryId || ""),
           provider: String(row.providerName || "مقدم خدمة معتمد"), city: String(row.city || ""),
           rating: Number(row.rating || 0), reviews: Number(row.reviews || 0),
@@ -128,6 +137,29 @@ export function ExploreClient() {
     return result;
   }, [query, category, city, sort, maxPrice, services]);
 
+  const providerCards = useMemo(() => {
+    const grouped = new Map<string, { name: string; city: string; services: MarketplaceService[]; categories: Set<string> }>();
+    services.forEach((service) => {
+      const providerId = (service as MarketplaceService & { providerId?: string }).providerId || service.provider;
+      const existing = grouped.get(providerId) || {
+        name: service.provider, city: service.city, services: [], categories: new Set<string>(),
+      };
+      existing.services.push(service);
+      if (service.category) existing.categories.add(service.category);
+      if (!existing.city && service.city) existing.city = service.city;
+      grouped.set(providerId, existing);
+    });
+    const normalized = query.trim().toLocaleLowerCase("ar");
+    return Array.from(grouped.values())
+      .filter((provider) => {
+        const matchesQuery = !normalized || [provider.name, provider.city, ...provider.categories]
+          .some((value) => value.toLocaleLowerCase("ar").includes(normalized));
+        const matchesCity = city === "كل المدن" || provider.city === city;
+        return matchesQuery && matchesCity;
+      })
+      .sort((a, b) => b.services.length - a.services.length);
+  }, [services, query, city]);
+
   async function toggleFavorite(slug: string) {
     const isSaved = favorites.includes(slug);
     if (customerUid && firestore) {
@@ -161,6 +193,10 @@ export function ExploreClient() {
             <p className="eyebrow">اكتشف الخيارات المناسبة لمناسبتك</p>
             <h1>ابحث عن الخدمة التي <span>تكمل مناسبتك</span></h1>
             <p className="explore-lead">استعرض مقدمي الخدمات وقارن الأسعار والمدن وخيارات التسعير، ثم افتح صفحة الخدمة لمعرفة التفاصيل.</p>
+            <div className="explore-view-switch" role="tablist" aria-label="نوع الاستكشاف">
+              <button type="button" role="tab" aria-selected={view === "services"} className={view === "services" ? "active" : ""} onClick={() => setView("services")}>استكشاف الخدمات</button>
+              <button type="button" role="tab" aria-selected={view === "providers"} className={view === "providers" ? "active" : ""} onClick={() => setView("providers")}>مقدمو الخدمات</button>
+            </div>
             <div className="search-panel">
               <label className="search-field">
                 <span aria-hidden="true">⌕</span>
@@ -217,10 +253,29 @@ export function ExploreClient() {
 
             <section className="results-section" aria-live="polite">
               <div className="results-heading">
-                <div><h2>الخدمات المتاحة</h2><p>{loading ? "جارٍ تحميل الخدمات المعتمدة..." : `تم العثور على ${filtered.length} خدمة منشورة`}</p></div>
+                <div><h2>{view === "services" ? "الخدمات المتاحة" : "مقدمو الخدمات"}</h2><p>{loading ? "جارٍ تحميل البيانات المنشورة..." : view === "services" ? `تم العثور على ${filtered.length} خدمة منشورة` : `تم العثور على ${providerCards.length} مقدم خدمة لديه خدمات منشورة`}</p></div>
                 <span className="results-badge">{favorites.length} مفضلة</span>
               </div>
-              {loading ? <div className="empty-results"><h3>جارٍ تحميل الخدمات...</h3></div> : loadError ? <div className="empty-results"><h3>تعذر تحميل الخدمات</h3><p>{loadError}</p></div> : filtered.length ? (
+              {loading ? <div className="empty-results"><h3>جارٍ تحميل البيانات...</h3></div> : loadError ? <div className="empty-results"><h3>تعذر تحميل البيانات</h3><p>{loadError}</p></div> : view === "providers" ? (
+                providerCards.length ? <div className="provider-discovery-grid">
+                  {providerCards.map((provider) => (
+                    <article className="provider-discovery-card" key={provider.name + provider.city}>
+                      <div className="provider-discovery-mark" aria-hidden="true">✦</div>
+                      <div className="provider-discovery-copy">
+                        <span className="provider-discovery-caption">مقدم خدمات منشورة</span>
+                        <h3>{provider.name}</h3>
+                        <p>{provider.city || "المدينة غير محددة"}</p>
+                        <div className="provider-discovery-meta">
+                          <span>{provider.services.length} خدمة منشورة</span>
+                          <span>{provider.categories.size} تصنيفات</span>
+                        </div>
+                        <div className="provider-discovery-tags">{Array.from(provider.categories).slice(0, 3).map((item) => <span key={item}>{item}</span>)}</div>
+                        <Link href={`/explore?view=services&provider=${encodeURIComponent(provider.name)}`}>عرض خدمات المقدم <span aria-hidden="true">←</span></Link>
+                      </div>
+                    </article>
+                  ))}
+                </div> : <div className="empty-results"><span>♧</span><h3>لا يوجد مقدمو خدمات منشورون حالياً</h3><p>سيظهر هنا مقدمو الخدمات الذين لديهم خدمة واحدة على الأقل معتمدة ومنشورة على المنصة.</p><button type="button" className="button button-primary" onClick={() => { setView("services"); setQuery(""); setCity("كل المدن"); }}>استكشاف الخدمات</button></div>
+              ) : filtered.length ? (
                 <div className="service-grid">
                   {filtered.map((service) => (
                     <article className="service-card" key={service.slug}>
@@ -244,7 +299,7 @@ export function ExploreClient() {
               ) : (
                 <div className="empty-results"><span>⌕</span><h3>لم نعثر على نتائج مطابقة</h3><p>جرّب تغيير كلمة البحث أو توسيع خيارات التصفية.</p><button type="button" className="button button-primary" onClick={() => { setQuery(""); setCategory("الكل"); setCity("كل المدن"); setMaxPrice("all"); }}>عرض كل الخدمات</button></div>
               )}
-              <p className="demo-disclaimer">تُعرض هنا الخدمات التي اعتمدتها الإدارة ونشرتها فقط. الأسعار والتقييمات تظهر بحسب البيانات المسجلة لكل خدمة.</p>
+              <p className="demo-disclaimer">{view === "providers" ? "يعرض هذا القسم مقدمي الخدمات المستنتجين من الخدمات النشطة والمعتمدة المنشورة؛ لا تظهر الحسابات التي لم تنشر خدمة بعد." : "تُعرض هنا الخدمات التي اعتمدتها الإدارة ونشرتها فقط. الأسعار والتقييمات تظهر بحسب البيانات المسجلة لكل خدمة."}</p>
             </section>
           </div>
         </Container>
