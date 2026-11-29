@@ -72,7 +72,7 @@ export function OperationsWorkspace() {
   const total = sources.reduce((sum,key)=>sum+filtered[key].length,0);
   const trackingRows = filtered[entity].filter(item => JSON.stringify(item).toLowerCase().includes(trackingSearch.toLowerCase())).slice(0,50);
   return <AdminChrome page="operations"><main className="ops-page" dir="rtl">
-    <header className="ops-header"><div><small>إدارة المنصة / التحليلات</small><h1>مركز الأداء والتتبع</h1><p>مؤشرات مستمدة من مجموعات Firestore المتاحة لحساب الإدارة.</p></div><nav><Link href="/admin/dashboard">لوحة الإدارة</Link><Link href="/admin/support">الدعم والشكاوى</Link></nav></header>
+    <header className="ops-header"><div><small>إدارة المنصة / التحليلات</small><h1>مركز الأداء والتتبع</h1><p>مؤشرات مستمدة من مجموعات Firestore المتاحة لحساب الإدارة.</p></div></header>
     <section className="ops-filters"><label>من تاريخ<input type="date" value={from} max={to} onChange={e=>setFrom(e.target.value)}/></label><label>إلى تاريخ<input type="date" value={to} min={from} onChange={e=>setTo(e.target.value)}/></label><label>تحليل الحالة<select value={entity} onChange={e=>setEntity(e.target.value as keyof Dataset)}>{sources.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label><button type="button" onClick={()=>{const d=new Date();setTo(dateKey(d));d.setDate(d.getDate()-29);setFrom(dateKey(d));}}>آخر 30 يوماً</button></section>
     {!ready&&<p className="ops-info">جارٍ تحميل بيانات المنصة...</p>}
     {errors.length>0&&<div className="ops-warning"><strong>بعض مصادر البيانات غير متاحة</strong>{errors.map((e,i)=><p key={i}>{e}</p>)}</div>}
