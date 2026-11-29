@@ -45,17 +45,26 @@
 
 ## إعداد Firebase
 - إعداد Firebase Web SDK وCloud Firestore موجود في `app/lib/firebase/client.ts`.
-- صفحة حساب العميل متاحة على `/account` للتسجيل وتسجيل الدخول عبر Firebase Authentication وFirestore.\n- تسجيل مقدم الخدمة على `/provider/register` ينشئ حساباً ويرسل طلب انضمام بحالة انتظار المراجعة.\n- صفحة دخول المدير متاحة على `/admin/login` وتستخدم Firebase Authentication بالبريد وكلمة المرور.
+- صفحة حساب العميل متاحة على `/account` للتسجيل وتسجيل الدخول عبر Firebase Authentication وFirestore.
+- تسجيل مقدم الخدمة على `/provider/register` ينشئ حساباً ويرسل طلب انضمام بحالة انتظار المراجعة.
+- صفحة دخول المدير متاحة على `/admin/login` وتستخدم Firebase Authentication بالبريد وكلمة المرور.
 - يتم التحقق من صلاحية المدير عبر `users/{uid}`، مع اشتراط `role: admin` و`active: true`.
 - مسارات لوحة الإدارة محمية بمكوّن تحقق، وقواعد Firestore تظل مسؤولة عن حماية البيانات على مستوى قاعدة البيانات.
 - أضف متغيرات `NEXT_PUBLIC_FIREBASE_*` إلى بيئة Render ثم أعد البناء والنشر قبل تجربة تسجيل الدخول.
 - الربط ما زال جزئياً: صفحة استكشاف الخدمات تقرأ الخدمات المنشورة من Firestore، بينما وحدات الإدارة والطلبات والمحادثات والاشتراكات والإشعارات لا تزال بحاجة إلى ترحيل.
-- رفع صور بلاغات الدعم يعتمد على Firebase Storage ويتطلب نشر `storage.rules`.\n- إنشاء حسابات المشرفين الإضافيين يعتمد على Firebase Admin SDK ومتغير `FIREBASE_SERVICE_ACCOUNT_JSON` في بيئة الخادم.\n- يتطلب تسجيل مقدم الخدمة نشر قواعد Firestore المحدثة الموجودة في `firestore.rules`.
+- رفع صور بلاغات الدعم يعتمد على Firebase Storage ويتطلب نشر `storage.rules`.
+- إنشاء حسابات المشرفين الإضافيين يعتمد على Firebase Admin SDK ومتغير `FIREBASE_SERVICE_ACCOUNT_JSON` في بيئة الخادم.
+- يتطلب تسجيل مقدم الخدمة نشر قواعد Firestore المحدثة الموجودة في `firestore.rules`.
 
 ## نظام التصميم
 راجع [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) لمعرفة الهوية البصرية والألوان والخطوط وقواعد الواجهة والمكونات المشتركة.
 
-## النشر على Render\n- التطبيق منشور كخدمة Next.js واحدة تجمع الواجهة ومسارات API؛ لا تفصل API في خدمة مستقلة.\n- إعداد Blueprint موجود في `render.yaml`، ودليل الخطوات ومتغيرات Firebase في [RENDER_DEPLOYMENT.md](./RENDER_DEPLOYMENT.md).\n- يجب ضبط متغيرات Firebase العامة والخاصة في Render قبل اختبار المصادقة وواجهات الخادم.\n\n## تشغيل المشروع محلياً
+## النشر على Render
+- التطبيق منشور كخدمة Next.js واحدة تجمع الواجهة ومسارات API؛ لا تفصل API في خدمة مستقلة.
+- إعداد Blueprint موجود في `render.yaml`، ودليل الخطوات ومتغيرات Firebase في [RENDER_DEPLOYMENT.md](./RENDER_DEPLOYMENT.md).
+- يجب ضبط متغيرات Firebase العامة والخاصة في Render قبل اختبار المصادقة وواجهات الخادم.
+
+## تشغيل المشروع محلياً
 يتطلب Node.js وnpm:
 
 ```bash
