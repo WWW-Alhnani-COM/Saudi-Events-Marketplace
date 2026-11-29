@@ -1,5 +1,12 @@
 ## [0.11.0] - 2026-11-30
 
+## 0.11.1 - 2026-11-30
+
+### Fixed
+- Defer the real customer/provider directory data load from the effect body to a scheduled task, avoiding the React ESLint `set-state-in-effect` violation while preserving cleanup on unmount.
+- Keep the production build and TypeScript validation behavior unchanged; rerun lint and build in CI before merging.
+
+
 ### Real customer and provider data
 - استبدال شاشتي إدارة مقدمي الخدمات والعملاء بواجهات تقرأ سجلات الحسابات الفعلية من Firestore بدلاً من بيانات العرض الثابتة وlocalStorage.
 - عرض طلبات انضمام مقدمي الخدمات والملفات المعتمدة والخدمات المرتبطة بها، مع إمكانية اعتماد الطلب أو رفضه وتحديث سجلات التطبيق والملف الشخصي ضمن دفعة Firestore واحدة.
