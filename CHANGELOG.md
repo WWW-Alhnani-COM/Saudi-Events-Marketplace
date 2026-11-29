@@ -1,3 +1,18 @@
+## [0.11.5] - 2026-11-30
+
+### Added
+- Add Firebase email-based password recovery to customer accounts and administrator sign-in.
+- Provide separate recovery states with accessible status feedback and safe, non-enumerating success messages.
+- Improve customer authentication error handling for common Firebase credential, email, password, throttling, and network errors.
+
+### Security
+- Password recovery uses Firebase Authentication's hosted reset-email flow; no password or reset token is stored by the application.
+- Administrator authorization remains enforced by the existing Firestore role and active-state check.
+
+### Validation
+- Automated lint, Firestore rules tests, and production build are delegated to the repository CI workflow for this branch.
+- No production Firebase data or credentials were changed.
+
 ## [0.11.4] - 2026-11-30
 
 ### Added
