@@ -1241,3 +1241,21 @@
  .customer-bottom-nav button small,.customer-bottom-nav .customer-mobile-nav-link>small{font-size:9px}
  .customer-bottom-nav .customer-mobile-nav-center>span{width:43px;height:43px}
 }
+
+/* Customer homepage discovery sections */
+.customer-discovery-panel .customer-panel-head>a{color:#176c58;text-decoration:none;font-size:13px;font-weight:800}
+.customer-discovery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.customer-discovery-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:16px;border:1px solid #e5ece8;border-radius:13px;background:linear-gradient(145deg,#fff,#f8fbf9)}
+.customer-discovery-tag{width:max-content;max-width:100%;padding:5px 9px;border-radius:20px;background:#edf5f1;color:#32725f;font-size:11px}
+.customer-discovery-card h3,.customer-provider-card h3{margin:0;color:#214c40;font-size:15px}
+.customer-discovery-card p,.customer-provider-card p{margin:0;color:#82918a;font-size:12px;line-height:1.7}
+.customer-discovery-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px}
+.customer-discovery-card-foot strong{color:#176c58;font-size:13px}
+.customer-discovery-card-foot a,.customer-provider-card>a{color:#176c58;text-decoration:none;font-size:12px;font-weight:800}
+.customer-provider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.customer-provider-card{display:flex;align-items:center;gap:12px;min-width:0;padding:14px;border:1px solid #e5ece8;border-radius:13px;background:#fff}
+.customer-provider-card>div{flex:1;min-width:0}
+.customer-provider-avatar{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:#e8f2ed;color:#176c58;font-size:18px;font-weight:800}
+.customer-discovery-empty{margin:16px 0 2px;color:#82918a;font-size:13px;line-height:1.8}
+@media(max-width:800px){.customer-discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.customer-discovery-card{padding:12px}.customer-provider-grid{grid-template-columns:1fr}}
+@media(max-width:420px){.customer-discovery-card h3{font-size:13px}.customer-discovery-card p{font-size:11px}.customer-provider-card{gap:9px;padding:11px}.customer-provider-card h3{font-size:13px}.customer-provider-card>a{font-size:11px}.customer-discovery-panel .customer-panel-head{align-items:flex-start;gap:10px}.customer-discovery-panel .customer-panel-head>a{font-size:11px}}
