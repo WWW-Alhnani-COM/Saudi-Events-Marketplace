@@ -40,7 +40,7 @@ export default function AccountPage() {
           throw new Error("هذا الحساب غير مسجل كعميل نشط. استخدم مسار مقدم الخدمة أو تواصل مع الإدارة.");
         }
       }
-      router.replace("/explore");
+      router.replace("/account/dashboard");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "تعذر إتمام العملية.");
     } finally { setBusy(false); }
