@@ -58,15 +58,26 @@ export default function CustomerDashboard() {
   const [loading, setLoading] = useState(true);
   const [discoveryServices, setDiscoveryServices] = useState<DiscoveryService[]>([]);
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
+  const [providerFilter, setProviderFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
 
   useEffect(() => {
-    if (pathname.endsWith("/services")) setActive("services");
-    else if (pathname.endsWith("/providers")) setActive("providers");
+    if (pathname.endsWith("/services")) {
+      setActive("services");
+      const params = new URLSearchParams(window.location.search);
+      setProviderFilter(params.get("provider") || "");
+      setCategoryFilter(params.get("category") || "");
+    } else if (pathname.endsWith("/providers")) { setActive("providers"); setProviderFilter(""); setCategoryFilter(""); }
     else {
       const section = new URLSearchParams(window.location.search).get("section");
       setActive(nav.some(([key]) => key === section) ? section || "overview" : "overview");
     }
   }, [pathname]);
+
+  const visibleDiscoveryServices = discoveryServices.filter((service) =>
+    (!providerFilter || service.provider === providerFilter) &&
+    (!categoryFilter || service.category === categoryFilter)
+  );
 
   function navigateCustomerSection(key: string) {
     setActive(key);
@@ -304,9 +315,9 @@ export default function CustomerDashboard() {
             </section>
           </>}
           {active === "services" && <section className="customer-panel customer-full-discovery">
-            <div className="customer-panel-head"><div><span className="customer-kicker">اكتشف ما يناسب مناسبتك</span><h2>الخدمات المتاحة</h2></div><span className="customer-count">{discoveryServices.length} خدمة</span></div>
-            {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل الخدمات المنشورة...</p> : discoveryServices.length ? <div className="customer-discovery-grid customer-discovery-grid-full">
-              {discoveryServices.map(service => <article className="customer-discovery-card" key={service.id}>
+            <div className="customer-panel-head"><div><span className="customer-kicker">اكتشف ما يناسب مناسبتك</span><h2>الخدمات المتاحة</h2>{providerFilter && <p className="customer-discovery-filter">عرض خدمات: {providerFilter} <button type="button" onClick={() => { setProviderFilter(""); router.replace("/account/dashboard/services"); }}>إزالة التصفية</button></p>}</div><span className="customer-count">{visibleDiscoveryServices.length} خدمة</span></div>
+            {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل الخدمات المنشورة...</p> : visibleDiscoveryServices.length ? <div className="customer-discovery-grid customer-discovery-grid-full">
+              {visibleDiscoveryServices.map(service => <article className="customer-discovery-card" key={service.id}>
                 <span className="customer-discovery-tag">{service.category || "خدمات المناسبات"}</span><h3>{service.title}</h3>
                 <p>{service.provider} · {service.city || "المملكة العربية السعودية"}</p>
                 <div className="customer-discovery-card-foot"><strong>{service.price > 0 ? service.price.toLocaleString("ar-SA") + " ر.س" : "حسب الطلب"}</strong><Link href={"/services/" + encodeURIComponent(service.slug)}>تفاصيل الخدمة</Link></div>
