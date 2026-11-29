@@ -81,7 +81,7 @@ export default function HomePage() {
 
         <section className="se-event-band">
           <div className="se-event-copy"><span className="se-overline">لكل مناسبة حكاية</span><h2>مهما كان نوع مناسبتك،<br />ابدأ من المكان الصحيح</h2><p>من حفلات الزواج والتخرج إلى المؤتمرات والمعارض، اكتشف الخدمات المناسبة لاحتياجك.</p><Link href="/account/dashboard/services" className="se-light-button">اكتشف الخدمات <span>←</span></Link></div>
-          <div className="se-event-list">{eventTypes.map((item, index) => <Link href={`/explore?event=${encodeURIComponent(item)}`} key={item}><span>0{index + 1}</span><strong>{item}</strong><b>↗</b></Link>)}</div>
+          <div className="se-event-list">{eventTypes.map((item, index) => <Link href={`/account/dashboard/services?event=${encodeURIComponent(item)}`} key={item}><span>0{index + 1}</span><strong>{item}</strong><b>↗</b></Link>)}</div>
         </section>
 
         <section className="se-section se-how" id="how-it-works">
