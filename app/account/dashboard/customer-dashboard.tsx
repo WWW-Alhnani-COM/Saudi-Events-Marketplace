@@ -96,7 +96,7 @@ function CustomerDashboardContent() {
         });
         setLoading(false);
       } catch {
-        setMessage("تعذر التحقق من بيانات الحساب. تحقق من اتصال الخدمة وقواعد قاعدة البيانات.");
+        setMessage("تعذر التحقق من بيانات الحساب. تحقق من اتصال الخدمة وإعدادات قاعدة البيانات.");
         setLoading(false);
       }
     });
@@ -122,7 +122,7 @@ function CustomerDashboardContent() {
     const db = firestore;
     const stops = [
       onSnapshot(query(collection(db, "orders"), where("customerUid", "==", uid), orderBy("createdAt", "desc")),
-        s => setOrders(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الطلبات. تحقق من فهارس وقواعد قاعدة البيانات.")),
+        s => setOrders(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الطلبات. تحقق من إعدادات قاعدة البيانات.")),
       onSnapshot(query(collection(db, "quotations"), where("customerUid", "==", uid), orderBy("createdAt", "desc")), s => setQuotations(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل عروض الأسعار.")),
       onSnapshot(query(collection(db, "notifications"), where("recipientUid", "==", uid), orderBy("createdAt", "desc")),
         s => setNotices(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الإشعارات.")),
