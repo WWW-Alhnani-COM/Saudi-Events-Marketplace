@@ -7,7 +7,8 @@
 - Add an administration workflow to seed, create, activate/deactivate, and delete service categories, subcategories, and event types in Firestore.
 - Let providers select a main service category and one or more subcategories during onboarding, and assign a main category, subcategory, and relevant event types to each service.
 - Expand customer discovery with category shortcuts, event-type browsing, and filters for keyword, category, subcategory, city, price range, event type, and rating.
-- Add administrator-controlled featured services and customer sections for featured providers, server-counted popular services, and published offers.\n- Route live customer order creation through a validated server endpoint that verifies the customer, published service, and verified provider, validates pricing and quantity, and atomically increments the service popularity counter.
+- Add administrator-controlled featured services and customer sections for featured providers, server-counted popular services, and published offers.
+- Route live customer order creation through a validated server endpoint that verifies the customer, published service, and verified provider, validates pricing and quantity, and atomically increments the service popularity counter.
 - Add responsive styling for the expanded customer discovery and taxonomy forms.
 
 ### Security and compatibility
