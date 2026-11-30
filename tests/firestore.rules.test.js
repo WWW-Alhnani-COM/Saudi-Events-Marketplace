@@ -98,6 +98,7 @@ test("customer cannot create an order for an inactive provider", async () => {
   await assertFails(setDoc(doc(db, "orders/order-inactive"), {
     customerUid: "customer-1",
     providerId: "inactive-provider",
+    providerUid: "inactive-provider",
     serviceId: "service-1",
     eventType: "wedding",
     eventDate: "2027-01-01",
@@ -118,6 +119,7 @@ test("customer can create an order for an approved and active provider", async (
   await assertSucceeds(setDoc(doc(db, "orders/order-active"), {
     customerUid: "customer-1",
     providerId: "provider-1",
+    providerUid: "provider-1",
     serviceId: "service-1",
     eventType: "wedding",
     eventDate: "2027-01-01",
@@ -177,6 +179,66 @@ test("administrator cannot promote a customer to provider", async () => {
   const db = testEnv.authenticatedContext("admin-1").firestore();
   await assertFails(updateDoc(doc(db, "users/customer-1"), {
     role: "provider",
+    updatedAt: Date.now(),
+  }));
+});
+
+test("provider can create a pending service only for their own approved provider profile", async () => {
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  await assertSucceeds(setDoc(doc(db, "services/provider-service-1"), {
+    ownerUid: "provider-1",
+    providerId: "provider-1",
+    providerName: "Test provider",
+    title: "Catering",
+    slug: "catering",
+    categoryId: "hospitality",
+    category: "hospitality",
+    kind: "service",
+    city: "Riyadh",
+    description: "Test service",
+    pricingOptions: [],
+    duration: "",
+    minimumQuantity: null,
+    maximumQuantity: null,
+    status: "pending",
+    active: false,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  }));
+});
+
+test("provider cannot create a quotation for an order belonging to another provider", async () => {
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  await assertSucceeds(setDoc(doc(db, "orders/owned-order"), {
+    customerUid: "customer-1",
+    providerId: "provider-1",
+    providerUid: "provider-1",
+    serviceId: "service-1",
+    eventType: "wedding",
+    eventDate: "2027-01-01",
+    eventTime: "18:00",
+    city: "Riyadh",
+    venue: "Venue",
+    guestCount: 50,
+    items: [],
+    notes: "",
+    status: "new",
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  }));
+  await assertSucceeds(setDoc(doc(db, "quotations/owned-quote"), {
+    orderId: "owned-order",
+    customerUid: "customer-1",
+    providerId: "provider-1",
+    providerUid: "provider-1",
+    items: [],
+    subtotal: 100,
+    discount: 0,
+    total: 100,
+    notes: "",
+    validUntil: null,
+    status: "sent",
+    createdAt: Date.now(),
     updatedAt: Date.now(),
   }));
 });

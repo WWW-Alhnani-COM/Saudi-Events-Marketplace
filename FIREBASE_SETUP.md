@@ -91,3 +91,8 @@ Add `FIREBASE_SERVICE_ACCOUNT_JSON` as a secret environment variable in the Rend
 ## Current implementation boundary
 
 The SDK initialization module is available at `app/lib/firebase/client.ts`. Administrator sign-in and the admin route guard are implemented in `app/admin/login/page.tsx`, `app/admin/admin-auth-guard.tsx`, and `app/admin/layout.tsx`. The remaining marketplace and dashboard data still use demo/localStorage behavior and have not been migrated to Firestore. The current administrator dashboard is therefore protected by Firebase sign-in but its displayed records and actions are still demonstration data. No lint/build or deployed sign-in test has been performed as part of this change.
+
+
+## 11. Operational integration scope
+
+The provider workspace, customer service requests, quotations, order conversations, admin operational lists, categories, banners, and notifications read and write Firestore records. Admin dashboard counts are based on existing Firestore collections rather than seeded browser data. Provider application documents remain private to the owner and active administrators. The GitHub Actions Firebase deployment workflow deploys Firestore rules, indexes, and Storage rules when changes reach `main`; a preview pull request does not deploy production Firebase configuration.
