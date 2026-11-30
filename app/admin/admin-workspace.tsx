@@ -128,7 +128,7 @@ export function AdminWorkspace({page}:{page:string}){
        const batch=writeBatch(firestore);
        batch.update(doc(firestore,"providerApplications",id),{status:storedStatus,updatedAt:serverTimestamp()});
        if(storedStatus==="approved"){
-         const providerRef=doc(collection(firestore,"providers"));
+         const providerRef=doc(firestore,"providers",item.ownerUid);
          batch.set(providerRef,{ownerUid:item.ownerUid,businessName:item.name,displayName:item.owner,accountType:item.type,city:item.city,categories:item.category.split("، ").filter(Boolean),status:"approved",active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
          batch.update(doc(firestore,"users",item.ownerUid),{role:"provider",updatedAt:serverTimestamp()});
        }
