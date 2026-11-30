@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { onAuthStateChanged, signOut, updateProfile } from "firebase/auth";
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, orderBy, setDoc,
+  addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, orderBy,
   query, serverTimestamp, updateDoc, where,
 } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
