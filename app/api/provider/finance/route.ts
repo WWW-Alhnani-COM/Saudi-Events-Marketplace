@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       const available = Math.round((earned - reserved) * 100) / 100;
       if (amount > available || available <= 0) throw new Error("INSUFFICIENT_BALANCE");
       tx.create(payoutRef, {
-        providerUid: caller.uid, amount, currency: "SAR", note,
+        providerUid: caller.uid, providerName: String(profile.data()?.displayName || caller.name || ""), amount, currency: "SAR", note,
         status: "pending_demo", createdAt: FieldValue.serverTimestamp(),
         demoMode: true, transferStatus: "not_connected",
         notice: "طلب سحب تجريبي للمراجعة فقط؛ لا يتم تحويل أموال حقيقية.",
