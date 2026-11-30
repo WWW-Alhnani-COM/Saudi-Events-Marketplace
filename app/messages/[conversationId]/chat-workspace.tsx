@@ -28,6 +28,12 @@ export function ChatWorkspace({ conversationId }: { conversationId: string }) {
     }, () => setError("تعذر التحقق من صلاحية المحادثة."));
   }, [uid, conversationId]);
   useEffect(() => {
+    if (!uid || !allowed) return;
+    const user = firebaseAuth?.currentUser;
+    if (!user) return;
+    void user.getIdToken().then(token => fetch("/api/conversations/" + encodeURIComponent(conversationId) + "/read", { method: "POST", headers: { Authorization: "Bearer " + token } }));
+  }, [uid, allowed, conversationId]);
+  useEffect(() => {
     if (!uid || !allowed || !firestore) return;
     return onSnapshot(query(collection(firestore, "conversations", conversationId, "messages"), orderBy("createdAt", "asc")), snap => setMessages(snap.docs.map(d => ({ id: d.id, ...d.data() } as Msg))), () => setError("تعذر تحميل الرسائل."));
   }, [uid, allowed, conversationId]);
