@@ -32,6 +32,11 @@ export async function POST(request: Request) {
     const caller = await auth.verifyIdToken(token);
     const profile = await db.doc("users/" + caller.uid).get();
     if (!profile.exists || profile.data()?.role !== "provider" || profile.data()?.active !== true) return NextResponse.json({ error: "الحساب غير نشط أو ليس حساب مقدم خدمة." }, { status: 403 });
+    const providerSnapshot = await db.collection("providers").where("ownerUid", "==", caller.uid).limit(1).get();
+    const provider = providerSnapshot.docs[0]?.data();
+    if (!provider || provider.status !== "approved" || provider.active !== true || provider.verificationStatus !== "verified" || provider.isVerified !== true) {
+      return NextResponse.json({ error: "يجب أن يكون حساب مقدم الخدمة معتمداً ونشطاً وموثقاً لطلب المستحقات." }, { status: 403 });
+    }
     const body = await request.json() as { amount?: number; note?: string };
     const amount = Math.round(Number(body.amount) * 100) / 100;
     const note = String(body.note || "").trim();
@@ -47,7 +52,7 @@ export async function POST(request: Request) {
       const available = Math.round((earned - reserved) * 100) / 100;
       if (amount > available || available <= 0) throw new Error("INSUFFICIENT_BALANCE");
       tx.create(payoutRef, {
-        providerUid: caller.uid, providerName: String(profile.data()?.displayName || caller.name || ""), amount, currency: "SAR", note,
+        providerUid: caller.uid, providerName: String(provider.businessName || provider.displayName || profile.data()?.displayName || caller.name || ""), amount, currency: "SAR", note,
         status: "pending_demo", createdAt: FieldValue.serverTimestamp(),
         demoMode: true, transferStatus: "not_connected",
         notice: "طلب سحب تجريبي للمراجعة فقط؛ لا يتم تحويل أموال حقيقية.",
