@@ -21,7 +21,7 @@ Providers can request a payout only up to their recorded net amount minus pendin
 Invoices are marked `draft_demo`, with `paymentStatus: not_connected` and `taxStatus: not_a_tax_invoice`. They are internal records only and must not be represented as tax invoices, receipts, or evidence of payment.
 
 ## Security
-Browser clients have read-only access to their own financial entries, invoices, and payout requests. All writes are performed by authenticated server APIs. Finance settings are administrator-readable and server-write-only.
+Browser clients have read-only access to their own financial entries, invoices, and payout requests. All writes are performed by authenticated server APIs. Finance settings are readable only by the primary administrator and staff accounts with finance.manage; settings are server-write-only.
 
 ## Explicit exclusions
 - No payment gateway or external API.
