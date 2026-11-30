@@ -217,6 +217,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.providerId == request.resource.data.providerId
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerUid == request.resource.data.customerUid
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status in ['new', 'pending']
         && request.resource.data.keys().hasOnly([
           'orderId', 'customerUid', 'providerId', 'providerUid',
           'items', 'subtotal', 'discount', 'total', 'notes',
