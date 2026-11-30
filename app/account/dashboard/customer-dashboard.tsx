@@ -234,12 +234,20 @@ function CustomerDashboardContent() {
   }
 
   async function cancelOrder(order: Row) {
-    if (!firestore || !uid || !["new", "pending"].includes(String(order.status || "new"))) return;
+    const user = firebaseAuth?.currentUser;
+    if (!user || !["new", "pending"].includes(String(order.status || "new"))) return;
     const confirmed = window.confirm("هل تريد إلغاء هذا الطلب؟");
     if (!confirmed) return;
     try {
-      await updateDoc(doc(firestore, "orders", order.id), { status: "cancelled", updatedAt: serverTimestamp() });
-      setMessage("تم إرسال طلب إلغاء الطلب.");
+      const token = await user.getIdToken();
+      const response = await fetch("/api/orders/" + encodeURIComponent(order.id) + "/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ status: "cancelled" }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "تعذر إلغاء الطلب.");
+      setMessage("تم إلغاء الطلب وتحرير الموعد.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "تعذر إلغاء الطلب. قد يكون مقدم الخدمة بدأ التنفيذ.");
     }
