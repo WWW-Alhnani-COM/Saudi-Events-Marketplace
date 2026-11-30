@@ -27,7 +27,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/providers/$(providerId)).data.ownerUid == request.auth.uid;
     }
 
-    function providerHasCategory(providerId, categoryId, subcategoryId) {\n      let providerRef = /databases/$(database)/documents/providers/$(providerId);\n      return !("categoryKeys" in get(providerRef).data)\n        || get(providerRef).data.categoryKeys.size() == 0\n        || (categoryId + ":" + subcategoryId) in get(providerRef).data.categoryKeys;\n    }\n\n    function isProviderApproved(providerId) {
+    function providerHasCategory(providerId, categoryId, subcategoryId) {
+      let providerRef = /databases/$(database)/documents/providers/$(providerId);
+      return !("categoryKeys" in get(providerRef).data)
+        || get(providerRef).data.categoryKeys.size() == 0
+        || (categoryId + ":" + subcategoryId) in get(providerRef).data.categoryKeys;
+    }
+
+    function isProviderApproved(providerId) {
       return exists(/databases/$(database)/documents/providers/$(providerId))
         && get(/databases/$(database)/documents/providers/$(providerId)).data.status == 'approved'
         && get(/databases/$(database)/documents/providers/$(providerId)).data.active == true
@@ -121,6 +128,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && ownsProvider(request.resource.data.providerId)
         && isProviderApproved(request.resource.data.providerId)
+        && providerHasCategory(request.resource.data.providerId, request.resource.data.categoryId, request.resource.data.subcategoryId)
         && request.resource.data.status == 'pending'
         && request.resource.data.active == false
         && request.resource.data.keys().hasOnly([
