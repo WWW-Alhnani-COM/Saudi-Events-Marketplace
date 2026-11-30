@@ -45,12 +45,11 @@ export async function POST(request: Request, context: { params: Promise<{ quotat
       const order = orderSnapshot.data()!;
       if (order.customerUid !== caller.uid || order.providerUid !== quotation.providerUid || order.providerId !== quotation.providerId) throw new Error("FORBIDDEN");
 
+      if (!["new", "pending"].includes(String(order.status || ""))) throw new Error("ORDER_NOT_READY");
       if (status === "revision_requested") {
         transaction.update(quotationRef, { status, customerNotes, updatedAt: FieldValue.serverTimestamp() });
         return;
       }
-
-      if (!["new", "pending"].includes(String(order.status || ""))) throw new Error("ORDER_NOT_READY");
       const lockIds = Array.isArray(order.bookingLockIds) ? order.bookingLockIds as string[] : [];
       if (lockIds.length > 200 || lockIds.some((id) => typeof id !== "string" || !id || id.includes("/"))) throw new Error("INVALID_BOOKING_LOCKS");
       const lockRefs = lockIds.map((id) => db.doc("bookingSlotLocks/" + id));
