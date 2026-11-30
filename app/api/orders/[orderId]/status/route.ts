@@ -32,12 +32,16 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
         const provider = await transaction.get(db.doc("providers/" + String(order.providerId || "")));
         if (!provider.exists || provider.data()?.ownerUid !== caller.uid || provider.data()?.status !== "approved" || provider.data()?.active !== true || provider.data()?.verificationStatus !== "verified" || provider.data()?.isVerified !== true) throw new Error("PROVIDER_NOT_VERIFIED");
       }
-      const lockIds = Array.isArray(order.bookingLockIds) ? order.bookingLockIds as string[] : [];\n      const lockRefs = lockIds.map((id) => db.doc("bookingSlotLocks/" + id));\n      const lockSnapshots = await Promise.all(lockRefs.map((ref) => transaction.get(ref)));\n      lockSnapshots.forEach((snap, index) => { if (snap.exists) transaction.update(lockRefs[index], { status: nextStatus, updatedAt: FieldValue.serverTimestamp() }); });\n      const slotId = String(order.bookingSlotId || "");
+      const lockIds = Array.isArray(order.bookingLockIds) ? order.bookingLockIds as string[] : [];
+      const lockRefs = lockIds.map((id) => db.doc("bookingSlotLocks/" + id));
+      const lockSnapshots = await Promise.all(lockRefs.map((ref) => transaction.get(ref)));
+      const slotId = String(order.bookingSlotId || "");
       if (slotId) {
         const slotRef = db.doc("bookingSlots/" + slotId);
         const slot = await transaction.get(slotRef);
         if (slot.exists) transaction.update(slotRef, { status: nextStatus, updatedAt: FieldValue.serverTimestamp() });
       }
+      lockSnapshots.forEach((snap, index) => { if (snap.exists) transaction.update(lockRefs[index], { status: nextStatus, updatedAt: FieldValue.serverTimestamp() }); });
       transaction.update(orderRef, { status: nextStatus, updatedAt: FieldValue.serverTimestamp() });
     });
     return NextResponse.json({ ok: true, status: nextStatus });
