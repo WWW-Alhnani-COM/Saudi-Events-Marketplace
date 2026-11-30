@@ -98,8 +98,9 @@ export async function POST(request: Request) {
     if (grouped.size > 10) return NextResponse.json({ error: "يمكن تقسيم السلة إلى 10 مقدمي خدمات كحد أقصى في الطلب الواحد." }, { status: 400 });
 
     const orderRefs = [...grouped.keys()].map(() => db.collection("orders").doc());
-    const lockIdsByProvider = [...grouped.entries()].map(([providerId, providerEntries]) => {
-      const durationMinutes = Math.max(5, ...providerEntries.map((entry) => Number(entry.service.durationMinutes || 60)));
+    const durationMinutesByProvider = [...grouped.values()].map((providerEntries) => Math.max(5, ...providerEntries.map((entry) => Number(entry.service.durationMinutes || 60))));
+    const lockIdsByProvider = [...grouped.entries()].map(([providerId], providerIndex) => {
+      const durationMinutes = durationMinutesByProvider[providerIndex];
       if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 720) throw new Error("INVALID_DURATION");
       const startMinute = Number(eventTime.slice(0, 2)) * 60 + Number(eventTime.slice(3, 5));
       const endMinute = startMinute + durationMinutes;
@@ -148,12 +149,15 @@ export async function POST(request: Request) {
           || Number(fresh.durationMinutes || 60) !== Number(entry.service.durationMinutes || 60);
       })) throw new Error("SERVICE_CHANGED");
 
-      availabilitySnapshots.forEach((snap) => {
+      availabilitySnapshots.forEach((snap, availabilityIndex) => {
         if (!snap.exists) return;
         const availability = snap.data()!;
         if (availability.isAvailable !== true) throw new Error("DATE_UNAVAILABLE");
         const slots = Array.isArray(availability.timeSlots) ? availability.timeSlots as { start?: string; end?: string }[] : [];
-        if (slots.length && !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") > eventTime)) throw new Error("TIME_UNAVAILABLE");
+        const startMinute = Number(eventTime.slice(0, 2)) * 60 + Number(eventTime.slice(3, 5));
+        const endMinute = startMinute + durationMinutesByProvider[availabilityIndex];
+        const endTime = String(Math.floor(endMinute / 60)).padStart(2, "0") + ":" + String(endMinute % 60).padStart(2, "0");
+        if (slots.length && !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") >= endTime)) throw new Error("TIME_UNAVAILABLE");
       });
       if (slotSnapshots.some((snap) => snap.exists && activeBookingStatuses.includes(String(snap.data()?.status || ""))) || lockSnapshots.some((snap) => snap.exists && activeBookingStatuses.includes(String(snap.data()?.status || "")))) throw new Error("SLOT_ALREADY_BOOKED");
 
@@ -178,7 +182,7 @@ export async function POST(request: Request) {
           providerName: String(first.service.providerName || first.provider.businessName || first.provider.displayName || "مقدم خدمة"),
           serviceId: first.serviceId, serviceTitle: items.map((item) => item.serviceTitle).join("، "),
           serviceIds: providerEntries.map((entry) => entry.serviceId), items,
-          bookingSlotId: slotRef.id, bookingLockIds: lockIdsByProvider[index], durationMinutes: Math.max(5, ...providerEntries.map((entry) => Number(entry.service.durationMinutes || 60))), eventType: String(first.service.category || "مناسبة"),
+          bookingSlotId: slotRef.id, bookingLockIds: lockIdsByProvider[index], durationMinutes: durationMinutesByProvider[index], eventType: String(first.service.category || "مناسبة"),
           eventDate, eventTime, city, venue, guestCount, notes, subtotal, estimatedTotal: subtotal,
           status: "new", source: "customer_cart", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
         });
