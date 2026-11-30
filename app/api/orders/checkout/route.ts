@@ -61,6 +61,22 @@ export async function POST(request: Request) {
       if (!providerSnap?.exists) throw new Error("PROVIDER_NOT_FOUND");
       const provider = providerSnap.data()!;
       if (provider.ownerUid !== service.ownerUid || provider.status !== "approved" || provider.active !== true || provider.verificationStatus !== "verified" || provider.isVerified !== true) throw new Error("PROVIDER_NOT_VERIFIED");
+      const customizations = cart.data.customizations && typeof cart.data.customizations === "object" ? cart.data.customizations as Record<string, unknown> : {};
+      const optionDefinitions = Array.isArray(service.options) ? service.options as { id?: string; type?: string; required?: boolean; choices?: string[]; min?: number; max?: number }[] : [];
+      const allowedOptionIds = new Set(optionDefinitions.map((option) => String(option.id || "")));
+      if (Object.keys(customizations).some((key) => !allowedOptionIds.has(key))) throw new Error("INVALID_CUSTOMIZATION");
+      for (const option of optionDefinitions) {
+        const key = String(option.id || "");
+        const value = customizations[key];
+        if (option.required === true && (value === undefined || value === null || String(value).trim() === "")) throw new Error("INVALID_CUSTOMIZATION");
+        if (value === undefined || value === null || String(value) === "") continue;
+        if (option.type === "select" && (!Array.isArray(option.choices) || !option.choices.includes(String(value)))) throw new Error("INVALID_CUSTOMIZATION");
+        if (option.type === "number") {
+          const numeric = Number(value);
+          if (!Number.isFinite(numeric) || (typeof option.min === "number" && numeric < option.min) || (typeof option.max === "number" && numeric > option.max)) throw new Error("INVALID_CUSTOMIZATION");
+        }
+        if (option.type === "text" && String(value).length > 500) throw new Error("INVALID_CUSTOMIZATION");
+      }
       const options = Array.isArray(service.pricingOptions) ? service.pricingOptions as { id?: string; label?: string; unit?: string; price?: number }[] : [];
       const optionId = String(cart.data.pricingOptionId || "");
       const optionIndex = /^\d+$/.test(optionId) ? Number(optionId) : options.findIndex((option) => String(option.id || "") === optionId);
@@ -132,7 +148,7 @@ export async function POST(request: Request) {
           quantity: entry.quantity,
           unitPrice: entry.unitPrice,
           total: entry.total,
-          customizationNotes: String(entry.cart.data.customizationNotes || ""),
+          customizationNotes: String(entry.cart.data.customizationNotes || ""), customizations: entry.cart.data.customizations || {},
         }));
         const subtotal = items.reduce((sum, item) => sum + item.total, 0);
         transaction.create(orderRef, {
@@ -156,7 +172,7 @@ export async function POST(request: Request) {
     const code = error instanceof Error ? error.message : "";
     const status = code === "SERVICE_NOT_FOUND" || code === "PROVIDER_NOT_FOUND" ? 404
       : ["SERVICE_NOT_PUBLISHED", "PROVIDER_NOT_VERIFIED", "CART_CHANGED", "SLOT_ALREADY_BOOKED", "DATE_UNAVAILABLE", "TIME_UNAVAILABLE"].includes(code) ? 409
-      : ["INVALID_PRICING", "INVALID_QUANTITY", "INVALID_TOTAL"].includes(code) ? 400
+      : ["INVALID_PRICING", "INVALID_QUANTITY", "INVALID_TOTAL", "INVALID_CUSTOMIZATION"].includes(code) ? 400
       : code.includes("not configured") ? 503 : 500;
     const message = code === "SERVICE_NOT_FOUND" ? "إحدى الخدمات لم تعد موجودة."
       : code === "SERVICE_NOT_PUBLISHED" ? "إحدى الخدمات لم تعد منشورة. حدّث السلة ثم حاول مجدداً."
@@ -164,6 +180,7 @@ export async function POST(request: Request) {
       : code === "INVALID_PRICING" ? "خيار تسعير إحدى الخدمات لم يعد صالحاً. أعد اختيار الخدمة."
       : code === "INVALID_QUANTITY" ? "كمية إحدى الخدمات خارج الحدود المسموح بها."
       : code === "INVALID_TOTAL" ? "تعذر التحقق من إجمالي إحدى الخدمات."
+      : code === "INVALID_CUSTOMIZATION" ? "تخصيصات إحدى الخدمات غير مكتملة أو تحتوي قيماً غير مسموحة."
       : code === "SLOT_ALREADY_BOOKED" ? "الموعد غير متاح لأحد مقدمي الخدمات. اختر وقتاً آخر."
       : code === "DATE_UNAVAILABLE" ? "أحد مقدمي الخدمات غير متاح في التاريخ المحدد."
       : code === "TIME_UNAVAILABLE" ? "الوقت المحدد خارج أوقات التوافر لأحد مقدمي الخدمات."
