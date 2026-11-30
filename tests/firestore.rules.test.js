@@ -251,6 +251,36 @@ test("unverified provider cannot create a service even when its account is activ
   }));
 });
 
+test("unverified provider cannot update conversations or send messages", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "orders/unverified-order"), {
+      customerUid: "customer-1",
+      providerId: "provider-unverified",
+      providerUid: "provider-unverified",
+    });
+    await setDoc(doc(db, "conversations/unverified-order"), {
+      participantUids: ["provider-unverified", "customer-1"],
+      orderId: "unverified-order",
+      lastMessage: "",
+      lastMessageAt: Date.now(),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+  });
+  const db = testEnv.authenticatedContext("provider-unverified").firestore();
+  await assertFails(updateDoc(doc(db, "conversations/unverified-order"), {
+    lastMessage: "غير مصرح",
+    updatedAt: Date.now(),
+  }));
+  await assertFails(setDoc(doc(db, "conversations/unverified-order/messages/message-1"), {
+    senderUid: "provider-unverified",
+    text: "غير مصرح",
+    type: "text",
+    createdAt: Date.now(),
+  }));
+});
+
 test("provider can create a quotation only for an order they own", async () => {
   const customerDb = testEnv.authenticatedContext("customer-1").firestore();
   await assertSucceeds(setDoc(doc(customerDb, "orders/owned-order"), {
