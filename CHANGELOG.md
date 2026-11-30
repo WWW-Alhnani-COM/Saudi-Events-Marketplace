@@ -1,3 +1,24 @@
+# Changelog
+
+## [0.16.0] - 2026-11-30
+
+### Added
+- Introduce a structured service taxonomy with 12 main marketplace categories and detailed subcategories, separate from the event-type taxonomy.
+- Add an administration workflow to seed, create, activate/deactivate, and delete service categories, subcategories, and event types in Firestore.
+- Let providers select a main service category and one or more subcategories during onboarding, and assign a main category, subcategory, and relevant event types to each service.
+- Expand customer discovery with category shortcuts, event-type browsing, and filters for keyword, category, subcategory, city, price range, event type, and rating.
+- Add administrator-controlled featured services and customer sections for featured providers, order-backed popular services, and published offers.
+- Add responsive styling for the expanded customer discovery and taxonomy forms.
+
+### Security and compatibility
+- Extend Firestore allow-lists only for the new structured category fields while preserving administrator-only category management and existing provider ownership/verification checks.
+- Keep legacy category labels readable while new taxonomy documents are seeded from the administration page.
+- Popular-service ordering uses recorded order-to-service relationships; no synthetic popularity data is introduced.
+
+### Validation
+- Automated lint, Firestore rules tests, and production build are required through GitHub Actions before merge.
+- The initial taxonomy seed is an explicit administrator action and is not executed automatically against production data.
+
 ## [0.15.1] - 2026-11-30
 
 ### Changed
