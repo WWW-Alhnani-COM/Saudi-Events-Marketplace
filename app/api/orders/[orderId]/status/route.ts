@@ -21,10 +21,13 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       const orderSnapshot = await transaction.get(orderRef);
       if (!orderSnapshot.exists) throw new Error("ORDER_NOT_FOUND");
       const order = orderSnapshot.data()!;
-      const role = String(profile.data()?.role || "");
+      const profileData = profile.data()!;
+      const role = String(profileData.role || "");
+      const staffPermissions = Array.isArray(profileData.permissions) ? profileData.permissions.map(String) : [];
+      const canManageOrders = role === "admin" || (role === "admin_staff" && staffPermissions.includes("orders.manage"));
       const isCustomer = order.customerUid === caller.uid && role === "customer";
       const isProvider = order.providerUid === caller.uid && role === "provider";
-      if (!isCustomer && !isProvider && !["admin", "admin_staff"].includes(role)) throw new Error("FORBIDDEN");
+      if (!isCustomer && !isProvider && !canManageOrders) throw new Error("FORBIDDEN");
       const actor = isCustomer ? "customer" : isProvider ? "provider" : "admin";
       if (!canTransitionOrderStatus(order.status, nextStatus, actor)) throw new Error("INVALID_TRANSITION");
       if (isProvider) {
