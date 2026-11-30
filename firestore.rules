@@ -295,11 +295,20 @@ service cloud.firestore {
           || (request.resource.data.attachmentUrl is string
             && request.resource.data.attachmentUrl.matches('https://firebasestorage.googleapis.com/.*')));
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
-      allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'assignedTo', 'internalNote', 'updatedAt'
-        ]);
+      // Status changes and replies must pass through the audited admin API.
+      allow update: if false;
       allow delete: if isAdmin();
+      match /replies/{replyId} {
+        allow read: if (signedIn()
+          && get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.ownerUid == request.auth.uid)
+          || isAdmin();
+        allow create, update, delete: if false;
+      }
+    }
+
+    match /supportTicketEvents/{eventId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
     }
 
     // Default deny for every collection not explicitly covered above.
