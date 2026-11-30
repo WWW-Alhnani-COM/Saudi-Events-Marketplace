@@ -65,7 +65,14 @@ export async function POST(request: Request) {
       const batch = db.batch();
       for (const orderDoc of completed.docs) {
         const order = orderDoc.data();
-        const gross = orderGross(order);
+        const acceptedQuotationId = String(order.acceptedQuotationId || "");
+        const acceptedQuotation = acceptedQuotationId && !acceptedQuotationId.includes("/")
+          ? await db.doc("quotations/" + acceptedQuotationId).get()
+          : null;
+        const quotedTotal = acceptedQuotation?.exists && acceptedQuotation.data()?.orderId === orderDoc.id
+          ? money(acceptedQuotation.data()?.total)
+          : 0;
+        const gross = quotedTotal > 0 ? quotedTotal : orderGross(order);
         if (gross <= 0 || !order.customerUid || !order.providerUid) { missingAmount++; continue; }
         const entryRef = db.doc("financialEntries/" + orderDoc.id);
         const existing = await entryRef.get();
