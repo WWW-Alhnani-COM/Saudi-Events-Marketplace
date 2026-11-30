@@ -60,7 +60,8 @@ function CustomerDashboardContent() {
   const [loading, setLoading] = useState(true);
   const [discoveryServices, setDiscoveryServices] = useState<DiscoveryService[]>([]);
   const [marketplaceCategories, setMarketplaceCategories] = useState<{id:string;name:string;type?:string;parentId?:string|null;level?:string;active?:boolean}[]>([]);
-  const [publishedOffers, setPublishedOffers] = useState<Row[]>([]);\n  const [showAllCategories, setShowAllCategories] = useState(false);
+  const [publishedOffers, setPublishedOffers] = useState<Row[]>([]);
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
   const active = pathname.endsWith("/services") ? "services"
     : pathname.endsWith("/providers") ? "providers"
