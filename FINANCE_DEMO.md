@@ -9,7 +9,7 @@ An administrator must set the commission percentage in Admin > Demo Finance befo
 ## Reconciliation
 The administrator can reconcile completed orders in requests of up to 1000. Each eligible order is represented by a deterministic `financialEntries/{orderId}` document and a draft `invoices/{orderId}` document. Re-running reconciliation skips existing ledger entries. Orders missing a valid positive total, customer UID, or provider UID are skipped and reported.
 
-The gross amount is calculated from the sum of the order's item totals. The commission is rounded to two decimal places. Provider net amount is gross less commission.
+The gross amount is calculated from the accepted quotation total when the order has a valid accepted quotation; otherwise it is calculated from the sum of the order's item totals. The commission is rounded to two decimal places. Provider net amount is gross less commission.
 
 ## Expenses and reporting
 Administrators with the finance permission can record internal demo expenses by category (operations, marketing, support, or other). The admin summary compares recorded commission revenue with demo expenses; it is an accounting indicator only, not a cash or bank balance.
