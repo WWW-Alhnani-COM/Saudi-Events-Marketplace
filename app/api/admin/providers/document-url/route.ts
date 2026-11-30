@@ -11,8 +11,8 @@ export async function POST(request: Request) {
     if (!uid || !storagePath || !storagePath.startsWith("provider-applications/" + uid + "/") || storagePath.includes("..")) {
       return NextResponse.json({ error: "مسار الوثيقة غير صالح." }, { status: 400 });
     }
-    const profile = await db.doc("providerApplications/" + uid).get();
-    if (!profile.exists) return NextResponse.json({ error: "ملف مقدم الخدمة غير موجود." }, { status: 404 });
+    const [profile, provider] = await Promise.all([db.doc("providerApplications/" + uid).get(), db.doc("providers/" + uid).get()]);
+    if (!profile.exists && !provider.exists) return NextResponse.json({ error: "ملف مقدم الخدمة غير موجود." }, { status: 404 });
     const bucketName = process.env.FIREBASE_STORAGE_BUCKET || process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
     if (!bucketName) return NextResponse.json({ error: "لم يتم إعداد مخزن الوثائق." }, { status: 503 });
     const file = getStorage(app).bucket(bucketName).file(storagePath);
