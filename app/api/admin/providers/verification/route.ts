@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       displayName: String(appData.displayName || ""),
       email: String(appData.email || user.data()?.email || ""),
       businessName: String(appData.businessName || provider.data()?.businessName || ""),
-      documents: docs,
+      documents: docs.map(document => ({ ...document, status: decision === "verified" ? (document.status === "pending" ? "approved" : document.status) : "rejected" })),
       documentUrl: String(appData.documentUrl || ""),
       verificationStatus: decision,
       documentStatus: decision === "verified" ? "approved" : "rejected",
