@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
-import { firebaseAuth } from "../lib/firebase/client";
+import { addDoc, collection, doc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from "firebase/firestore";
+import { firebaseAuth, firestore } from "../lib/firebase/client";
 
-type Provider = { id: string; name: string; owner: string; type: string; city: string; category: string; submitted: string; status: string; document: string; services: number };
+type Provider = { id: string; ownerUid?: string; source?: "provider" | "application"; name: string; owner: string; type: string; city: string; category: string; submitted: string; status: string; document: string; services: number };
 type AdminOrder = { id: string; customer: string; provider: string; event: string; date: string; city: string; amount: number; status: string };
 type AdminCustomer = { id: string; name: string; email: string; phone: string; city: string; joined: string; status: string };
 type AdminCategory = { id: number; name: string; parent: number | null; active: boolean };
@@ -55,14 +56,55 @@ function Status({value}:{value:string}){const cls=value.includes("بانتظار
 
 export function AdminWorkspace({page}:{page:string}){
  const router=useRouter();
- const [providers,setProviders]=useState(seedProviders),[orders,setOrders]=useState(seedOrders),[customers,setCustomers]=useState(seedCustomers),[categories,setCategories]=useState(seedCategories),[plans,setPlans]=useState(seedPlans),[banners,setBanners]=useState(seedBanners),[notices,setNotices]=useState(seedNotices),[roles,setRoles]=useState(seedRoles),[audit,setAudit]=useState<Audit[]>([{id:1,action:"تهيئة بيانات العرض التجريبي",actor:"مدير النظام",date:"2026-11-29 09:00"}]);
+ const [providers,setProviders]=useState<Provider[]>([]),[orders,setOrders]=useState<AdminOrder[]>([]),[customers,setCustomers]=useState<AdminCustomer[]>([]),[categories,setCategories]=useState<AdminCategory[]>([]),[plans,setPlans]=useState<Plan[]>([]),[banners,setBanners]=useState<Banner[]>([]),[notices,setNotices]=useState<Notice[]>([]),[roles,setRoles]=useState<Role[]>([]),[audit,setAudit]=useState<Audit[]>([]);
  const [loaded,setLoaded]=useState(false),[toast,setToast]=useState(""),[search,setSearch]=useState(""),[statusFilter,setStatusFilter]=useState("all"),[categoryName,setCategoryName]=useState(""),[parent,setParent]=useState("root"),[bannerTitle,setBannerTitle]=useState(""),[noticeTitle,setNoticeTitle]=useState(""),[roleName,setRoleName]=useState("");
  const [bannerOpen,setBannerOpen]=useState(false),[noticeOpen,setNoticeOpen]=useState(false),[roleOpen,setRoleOpen]=useState(false);
  const [mobileOpen,setMobileOpen]=useState(false),[collapsed,setCollapsed]=useState(false),[dark,setDark]=useState(false);
  useEffect(()=>{document.documentElement.classList.toggle("events-admin-dark",dark);return()=>document.documentElement.classList.remove("events-admin-dark")},[dark]);
- // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate the demo-only browser state once on mount.
- useEffect(()=>{try{const pairs:[string,(raw:string)=>void][]=[["admin-providers",raw=>setProviders(JSON.parse(raw) as Provider[])],["admin-orders",raw=>setOrders(JSON.parse(raw) as AdminOrder[])],["admin-customers",raw=>setCustomers(JSON.parse(raw) as AdminCustomer[])],["admin-categories",raw=>setCategories(JSON.parse(raw) as AdminCategory[])],["admin-plans",raw=>setPlans(JSON.parse(raw) as Plan[])],["admin-banners",raw=>setBanners(JSON.parse(raw) as Banner[])],["admin-notices",raw=>setNotices(JSON.parse(raw) as Notice[])],["admin-roles",raw=>setRoles(JSON.parse(raw) as Role[])],["admin-audit",raw=>setAudit(JSON.parse(raw) as Audit[])]];for(const [key,load] of pairs){const raw=localStorage.getItem(key);if(raw)load(raw);}}catch{}setLoaded(true)},[]);
- useEffect(()=>{if(!loaded)return;const pairs:[string,unknown][]=[["admin-providers",providers],["admin-orders",orders],["admin-customers",customers],["admin-categories",categories],["admin-plans",plans],["admin-banners",banners],["admin-notices",notices],["admin-roles",roles],["admin-audit",audit]];for(const [key,value] of pairs)localStorage.setItem(key,JSON.stringify(value));},[loaded,providers,orders,customers,categories,plans,banners,notices,roles,audit]);
+ // Load operational records from Firestore; never seed production dashboards with fictional records.
+ useEffect(() => {
+   let active = true;
+   async function loadWorkspace() {
+     if (!firestore) { setToast("Firebase غير مهيأ؛ تعذر تحميل بيانات الإدارة."); setLoaded(true); return; }
+     try {
+       const [providerDocs, applicationDocs, customerDocs, orderDocs, categoryDocs, subscriptionDocs, bannerDocs, noticeDocs, auditDocs] = await Promise.all([
+         getDocs(collection(firestore, "providers")),
+         getDocs(collection(firestore, "providerApplications")),
+         getDocs(query(collection(firestore, "users"), where("role", "==", "customer"))),
+         getDocs(collection(firestore, "orders")),
+         getDocs(collection(firestore, "categories")),
+         getDocs(collection(firestore, "subscriptions")),
+         getDocs(collection(firestore, "banners")),
+         getDocs(collection(firestore, "notifications")),
+         getDocs(collection(firestore, "adminLogs")),
+       ]);
+       if (!active) return;
+       const providersLive: Provider[] = providerDocs.docs.map((item) => {
+         const data = item.data();
+         return { id: item.id, ownerUid: String(data.ownerUid ?? ""), source: "provider", name: String(data.businessName ?? data.displayName ?? "مقدم خدمة"), owner: String(data.displayName ?? ""), type: String(data.accountType ?? "—"), city: String(data.city ?? "—"), category: Array.isArray(data.categories) ? data.categories.join("، ") : String(data.category ?? "—"), submitted: data.createdAt?.toDate?.()?.toISOString?.().slice(0,10) ?? "", status: data.status === "approved" ? "معتمد" : data.status === "rejected" ? "مرفوض" : "بانتظار المراجعة", document: String(data.documentStatus ?? "غير مرفق"), services: 0 };
+       });
+       const knownOwners = new Set(providersLive.map((item) => item.ownerUid));
+       const applicationsLive: Provider[] = applicationDocs.docs.filter((item) => !knownOwners.has(String(item.data().ownerUid ?? ""))).map((item) => {
+         const data = item.data();
+         return { id: item.id, ownerUid: String(data.ownerUid ?? ""), source: "application", name: String(data.businessName ?? data.displayName ?? "طلب انضمام"), owner: String(data.displayName ?? ""), type: String(data.accountType ?? "—"), city: String(data.city ?? "—"), category: Array.isArray(data.categories) ? data.categories.join("، ") : "—", submitted: data.createdAt?.toDate?.()?.toISOString?.().slice(0,10) ?? "", status: data.status === "approved" ? "معتمد" : data.status === "rejected" ? "مرفوض" : "بانتظار المراجعة", document: String(data.documentStatus ?? "غير مرفق"), services: 0 };
+       });
+       const customerMap = new Map(customerDocs.docs.map((item) => [item.id, item.data()]));
+       const providerMap = new Map([...providersLive, ...applicationsLive].map((item) => [item.id, item.name]));
+       setProviders([...providersLive, ...applicationsLive]);
+       setCustomers(customerDocs.docs.map((item) => { const data = item.data(); return { id: item.id, name: String(data.displayName ?? "عميل"), email: String(data.email ?? ""), phone: String(data.phone ?? ""), city: String(data.city ?? "—"), joined: data.createdAt?.toDate?.()?.toISOString?.().slice(0,10) ?? "", status: data.active === false ? "موقوف" : "نشط" }; }));
+       setOrders(orderDocs.docs.map((item) => { const data = item.data(); const customer = customerMap.get(String(data.customerUid ?? "")); return { id: item.id, customer: String(customer?.displayName ?? customer?.email ?? "عميل"), provider: providerMap.get(String(data.providerId ?? "")) ?? "مقدم خدمة", event: String(data.eventType ?? "مناسبة"), date: String(data.eventDate ?? ""), city: String(data.city ?? "—"), amount: Number(data.total ?? 0), status: ({new:"طلب جديد",pending:"قيد المراجعة",quoted:"تم إرسال العرض",negotiating:"قيد التفاوض",accepted:"تم الاتفاق",cancelled:"ملغي",rejected:"مرفوض"} as Record<string,string>)[String(data.status)] ?? String(data.status ?? "—") }; }));
+       setCategories(categoryDocs.docs.map((item) => { const data = item.data(); return { id: Number(data.sortOrder ?? item.id), name: String(data.name ?? ""), parent: data.parentId ? Number(data.parentId) : null, active: data.active !== false }; }));
+       setPlans(subscriptionDocs.docs.map((item) => { const data = item.data(); return { id: item.id, provider: String(data.providerName ?? data.ownerUid ?? "مقدم خدمة"), type: String(data.accountType ?? "—"), duration: String(data.plan ?? data.duration ?? "—"), price: Number(data.price ?? 0), status: String(data.status ?? "—"), start: String(data.startDate ?? "—"), end: String(data.endDate ?? "—") }; }));
+       setBanners(bannerDocs.docs.map((item) => { const data = item.data(); return { id: Number(data.sortOrder ?? item.id), title: String(data.title ?? ""), placement: String(data.placement ?? "الرئيسية"), status: String(data.status ?? "مسودة"), description: String(data.description ?? "") }; }));
+       setNotices(noticeDocs.docs.map((item) => { const data = item.data(); return { id: Number(item.id) || 0, title: String(data.title ?? data.message ?? ""), audience: String(data.audience ?? data.recipientUid ?? "مستخدمون"), date: data.createdAt?.toDate?.()?.toISOString?.().slice(0,10) ?? "", status: String(data.status ?? "مرسل") }; }));
+       setAudit(auditDocs.docs.map((item) => { const data = item.data(); return { id: Number(item.id) || 0, action: String(data.action ?? ""), actor: String(data.actorName ?? data.actorUid ?? "مدير النظام"), date: data.createdAt?.toDate?.()?.toLocaleString?.("ar-SA") ?? "" }; }));
+     } catch (error) {
+       if (active) setToast(error instanceof Error ? "تعذر تحميل بيانات الإدارة: " + error.message : "تعذر تحميل بيانات الإدارة من Firestore.");
+     } finally { if (active) setLoaded(true); }
+   }
+   void loadWorkspace();
+   return () => { active = false; };
+ }, []);
  const pending=providers.filter(x=>x.status==="بانتظار المراجعة").length;
  const active=page==="dashboard"?"/admin/dashboard":"/admin/"+page;
  const filteredProviders=useMemo(()=>providers.filter(x=>(x.name+" "+x.owner+" "+x.id+" "+x.city+" "+x.category).toLowerCase().includes(search.toLowerCase())&&(statusFilter==="all"||x.status===statusFilter)),[providers,search,statusFilter]);
