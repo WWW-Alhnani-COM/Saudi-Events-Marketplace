@@ -41,7 +41,7 @@ The maintained rules are in `firestore.rules`. They deny access by default and r
 
 Important:
 - A provider must have a `providers/{providerId}` document with `ownerUid` equal to their Auth UID before creating services or quotations.
-- Marketplace actions require an approved, active provider profile with both `verificationStatus: "verified"` and `isVerified: true`.
+- Marketplace actions require an approved, active provider profile with both `verificationStatus: "verified"` and `isVerified: true`. In the current demo workflow, administrators may grant this state manually without documents; such accounts carry `verificationMode: "manual_demo"` and this is not government identity or commercial-registration verification.
 - Public service reads require `status: "published"` and `active: true`.
 - Provider records are private: only the owning provider and active administrators can read `providers/{providerId}`. These documents contain contact and commercial-registration fields; public discovery must use a separately sanitized public-profile collection.
 - Provider applications are limited to one document whose ID matches the authenticated UID.
@@ -94,7 +94,7 @@ Add `FIREBASE_SERVICE_ACCOUNT_JSON` as a secret environment variable in the Rend
 
 ## Current implementation boundary
 
-The SDK initialization module is available at `app/lib/firebase/client.ts`. Administrator sign-in and the admin route guard are implemented in `app/admin/login/page.tsx`, `app/admin/admin-auth-guard.tsx`, and `app/admin/layout.tsx`. Provider account provisioning and verification are implemented by server routes under `app/api/admin/providers/`; the provider uploads documents from `/provider/profile`, and administrators review them at `/admin/verifications`. Verification is manual in the current version. No government identity or commercial-registration API is connected; such integration is a future production enhancement and must not be represented as active.
+The SDK initialization module is available at `app/lib/firebase/client.ts`. Administrator sign-in and the admin route guard are implemented in `app/admin/login/page.tsx`, `app/admin/admin-auth-guard.tsx`, and `app/admin/layout.tsx`. Provider account provisioning and verification are implemented by server routes under `app/api/admin/providers/`; the provider uploads documents from `/provider/profile`, and administrators review them at `/admin/verifications`. Verification is manual in the current version. Administrators may approve a provider in demo mode even when no documents have been uploaded. The record keeps `documentStatus: "not_uploaded"` and is marked `verificationMode: "manual_demo"` with an explicit note; this does not mean the commercial register or national identity has been checked. No government identity or commercial-registration API is connected; such integration is a future production enhancement and must not be represented as active.
 
 
 ## 11. Operational integration scope

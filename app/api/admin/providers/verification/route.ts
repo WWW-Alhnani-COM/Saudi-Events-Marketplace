@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
-import { getStorage } from "firebase-admin/storage";
 import { requireAdmin } from "../../../../lib/firebase/admin-server";
 
 export async function POST(request: Request) {
@@ -23,22 +22,6 @@ export async function POST(request: Request) {
     const appData = application.data() || provider.data() || {};
     const docs = Array.isArray(appData.documents) ? appData.documents as Array<Record<string, unknown>> : [];
     const legacyDocumentExists = typeof appData.documentUrl === "string" && appData.documentUrl.length > 0;
-    const initialDocumentPath = String(appData.documentStoragePath || "");
-    let storedDocumentExists = false;
-    if (decision === "verified" && (docs.length || initialDocumentPath)) {
-      const bucketName = process.env.FIREBASE_STORAGE_BUCKET || process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
-      if (!bucketName) return NextResponse.json({ error: "لم يتم إعداد مخزن الوثائق." }, { status: 503 });
-      const bucket = getStorage(app).bucket(bucketName);
-      for (const document of [...docs, ...(initialDocumentPath ? [{ storagePath: initialDocumentPath }] : [])]) {
-        const path = String(document.storagePath || "");
-        if (!path.startsWith("provider-applications/" + uid + "/") || path.includes("..")) continue;
-        const [exists] = await bucket.file(path).exists();
-        if (exists) { storedDocumentExists = true; break; }
-      }
-    }
-    if (decision === "verified" && !storedDocumentExists && !legacyDocumentExists) {
-      return NextResponse.json({ error: "لا يمكن توثيق الحساب قبل رفع وثيقة موجودة فعلياً في مخزن الملفات." }, { status: 400 });
-    }
     const now = FieldValue.serverTimestamp();
     const batch = db.batch();
     batch.set(applicationRef, {
@@ -49,7 +32,9 @@ export async function POST(request: Request) {
       documents: docs.map(document => ({ ...document, status: decision === "verified" ? (document.status === "pending" ? "approved" : document.status) : "rejected" })),
       documentUrl: String(appData.documentUrl || ""),
       verificationStatus: decision,
-      documentStatus: decision === "verified" ? "approved" : "rejected",
+      documentStatus: decision === "verified" ? (docs.length || legacyDocumentExists ? "approved" : "not_uploaded") : "rejected",
+      verificationMode: decision === "verified" ? "manual_demo" : "manual_review",
+      verificationNote: decision === "verified" ? "اعتماد تجريبي من إدارة المنصة؛ لم يتم التحقق من السجل التجاري أو الهوية عبر الجهات الحكومية." : "",
       verificationReason: decision === "rejected" ? reason : "",
       verifiedAt: decision === "verified" ? now : null,
       verifiedBy: caller.uid,
@@ -61,6 +46,9 @@ export async function POST(request: Request) {
       active: true,
       verificationStatus: decision,
       isVerified: decision === "verified",
+      verificationMode: decision === "verified" ? "manual_demo" : "manual_review",
+      verificationNote: decision === "verified" ? "اعتماد تجريبي من إدارة المنصة؛ لم يتم التحقق من السجل التجاري أو الهوية عبر الجهات الحكومية." : "",
+      documentStatus: decision === "verified" ? (docs.length || legacyDocumentExists ? "approved" : "not_uploaded") : "rejected",
       verificationReason: decision === "rejected" ? reason : "",
       verifiedAt: decision === "verified" ? now : null,
       verifiedBy: caller.uid,
@@ -69,8 +57,8 @@ export async function POST(request: Request) {
     if (decision === "verified") batch.update(userRef, { role: "provider", active: true, updatedAt: now });
     batch.set(db.collection("notifications").doc(), {
       recipientUid: uid,
-      title: decision === "verified" ? "تم توثيق حسابك" : "تحتاج وثائق حسابك إلى مراجعة",
-      message: decision === "verified" ? "تم اعتماد وثائقك وتفعيل إمكانات مقدم الخدمة." : (reason || "يرجى مراجعة الوثائق ورفع مستندات صحيحة ومقروءة ثم إعادة المحاولة."),
+      title: decision === "verified" ? "تم اعتماد حسابك تجريبياً" : "تحتاج وثائق حسابك إلى مراجعة",
+      message: decision === "verified" ? (docs.length || legacyDocumentExists ? "اعتمدت الإدارة حسابك يدوياً ضمن المرحلة التجريبية. هذا لا يمثل تحققاً حكومياً من السجل التجاري أو الهوية." : "اعتمدت الإدارة حسابك يدوياً دون مستندات ضمن المرحلة التجريبية. لم يتم التحقق حكومياً من السجل التجاري أو الهوية، وسيتم استكمال ذلك بعد ربط الخدمات الرسمية.") : (reason || "يرجى مراجعة الوثائق ورفع مستندات صحيحة ومقروءة ثم إعادة المحاولة."),
       type: "provider_verification",
       isRead: false,
       createdAt: now,
