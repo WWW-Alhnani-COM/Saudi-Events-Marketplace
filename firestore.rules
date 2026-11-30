@@ -87,8 +87,7 @@ service cloud.firestore {
       // Public discovery must use a separately sanitized public-profile document.
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid)
         || isAdmin();
-      allow create: if isAdmin() || (signedIn() && request.resource.data.type == 'quotation' && exists(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)) && get(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.providerUid == request.auth.uid && get(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.customerUid == request.resource.data.recipientUid);
-      allow delete: if isAdmin();
+      allow create, delete: if isAdmin();
       allow update: if isAdmin()
         || (signedIn()
           && resource.data.ownerUid == request.auth.uid
@@ -277,7 +276,8 @@ service cloud.firestore {
 
     match /notifications/{notificationId} {
       allow read: if (signedIn() && resource.data.recipientUid == request.auth.uid) || isAdmin();
-      allow create, delete: if isAdmin();
+      allow create: if isAdmin() || (signedIn() && request.resource.data.type == 'quotation' && exists(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)) && get(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.providerUid == request.auth.uid && get(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.customerUid == request.resource.data.recipientUid);
+      allow delete: if isAdmin();
       allow update: if signedIn()
         && resource.data.recipientUid == request.auth.uid
         && request.resource.data.recipientUid == resource.data.recipientUid

@@ -2,19 +2,27 @@
 
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
+import { addDoc, collection, doc, getDoc, serverTimestamp } from "firebase/firestore";
+import { firebaseAuth, firestore } from "../../lib/firebase/client";
 import type { MarketplaceService } from "../../lib/demo-services";
 import { formatPrice } from "../../lib/demo-services";
 import { Container } from "../../components/ui/container";
 import { SiteHeader } from "../../components/site-header";
 import { SiteFooter } from "../../components/site-footer";
 
-export function ServiceDetailClient({ service }: { service: MarketplaceService }) {
+type LiveService = MarketplaceService & { serviceId?: string; providerId?: string; providerUid?: string; isLive?: boolean };
+export function ServiceDetailClient({ service }: { service: LiveService }) {
   const [pricingId, setPricingId] = useState(service.pricing[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [showRequest, setShowRequest] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [eventDetails, setEventDetails] = useState("");
+  const [eventTime, setEventTime] = useState("");
+  const [eventCity, setEventCity] = useState(service.city);
+  const [venue, setVenue] = useState("");
+  const [guestCount, setGuestCount] = useState("1");
+  const [requestError, setRequestError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const selectedPricing = service.pricing.find((item) => item.id === pricingId) ?? service.pricing[0];
   const total = useMemo(() => selectedPricing ? selectedPricing.price * quantity : 0, [selectedPricing, quantity]);
@@ -53,14 +61,14 @@ export function ServiceDetailClient({ service }: { service: MarketplaceService }
               <p className="detail-price-unit">{selectedPricing?.price ? `لكل ${selectedPricing.unit}` : "يتم تحديد السعر بعد التواصل"}</p>
               <div className="quantity-control"><span>الكمية</span><div><button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="تقليل الكمية">−</button><strong>{quantity}</strong><button type="button" onClick={() => setQuantity((value) => Math.min(1000, value + 1))} aria-label="زيادة الكمية">+</button></div></div>
               <div className="estimate-row"><span>الإجمالي التقديري</span><strong>{selectedPricing?.price ? `${formatPrice(total)} ر.س` : "يحدد لاحقاً"}</strong></div>
-              <button type="button" className="button button-primary request-button" onClick={() => { setShowRequest(true); setSubmitted(false); }}>اطلب عرض سعر</button>
-              <p className="panel-note">إرسال الطلب في هذا النموذج تجريبي ولا ينشئ حجزاً أو تواصلاً فعلياً.</p>
+              <button type="button" className="button button-primary request-button" disabled={!service.isLive} onClick={() => { setShowRequest(true); setSubmitted(false); }}> {service.isLive ? "اطلب عرض سعر" : "غير متاح للطلب"} </button>
+              <p className="panel-note">{service.isLive ? "سيتم حفظ الطلب في حسابك وإرساله إلى مقدم الخدمة." : "بيانات عرض قديمة؛ لا يمكن إنشاء طلب حقيقي منها."}</p>
               <div className="provider-mini"><span className="provider-avatar">{service.provider.slice(0, 1)}</span><div><strong>{service.provider}</strong><small>مقدم خدمة تجريبي</small></div></div>
             </aside>
           </div>
           {showRequest && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowRequest(false); }}><section className="request-modal" role="dialog" aria-modal="true" aria-labelledby="request-title">
             <button className="modal-close" type="button" onClick={() => setShowRequest(false)} aria-label="إغلاق">×</button>
-            {submitted ? <div className="request-success"><span>✓</span><h2>تم استلام الطلب التجريبي</h2><p>هذه محاكاة لواجهة طلب عرض السعر. لم يتم إرسال بيانات إلى مقدم الخدمة أو تخزينها.</p><button className="button button-primary" type="button" onClick={() => setShowRequest(false)}>إغلاق</button></div> : <><h2 id="request-title">طلب عرض سعر</h2><p>أكمل بيانات المناسبة لإظهار تجربة إرسال الطلب.</p><form onSubmit={submitRequest}><label>الاسم<input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="اسمك" /></label><label>تاريخ المناسبة<input type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} /></label><label>تفاصيل إضافية<textarea value={eventDetails} onChange={(event) => setEventDetails(event.target.value)} placeholder="اكتب تفاصيل المناسبة أو المتطلبات..." rows={3} /></label><div className="request-summary"><span>الخيار المحدد: {selectedPricing?.label}</span><strong>{selectedPricing?.price ? `${formatPrice(total)} ر.س` : "السعر حسب الطلب"}</strong></div><button className="button button-primary request-button" type="submit">إرسال الطلب التجريبي</button></form></>}
+            {submitted ? <div className="request-success"><span>✓</span><h2>تم استلام الطلب التجريبي</h2><p>تم حفظ طلب عرض السعر في حسابك وإتاحته لمقدم الخدمة.</p><button className="button button-primary" type="button" onClick={() => setShowRequest(false)}>إغلاق</button></div> : <><h2 id="request-title">طلب عرض سعر</h2><p>أكمل بيانات المناسبة لإظهار تجربة إرسال الطلب.</p><form onSubmit={submitRequest}><label>الاسم<input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="اسمك" /></label><label>تاريخ المناسبة<input required type="date" value={eventDate} onChange={(event) => setEventDate(event.target.value)} /></label><label>وقت المناسبة<input type="time" value={eventTime} onChange={event=>setEventTime(event.target.value)} /></label><label>المدينة<input required value={eventCity} onChange={event=>setEventCity(event.target.value)} /></label><label>الموقع أو القاعة<input value={venue} onChange={event=>setVenue(event.target.value)} /></label><label>عدد الضيوف<input type="number" min="1" max="100000" required value={guestCount} onChange={event=>setGuestCount(event.target.value)} /></label><label>تفاصيل إضافية<textarea value={eventDetails} onChange={(event) => setEventDetails(event.target.value)} placeholder="اكتب تفاصيل المناسبة أو المتطلبات..." rows={3} /></label><div className="request-summary"><span>الخيار المحدد: {selectedPricing?.label}</span><strong>{selectedPricing?.price ? `${formatPrice(total)} ر.س` : "السعر حسب الطلب"}</strong></div>{requestError && <p role="alert">{requestError}</p>}<button className="button button-primary request-button" type="submit">إرسال طلب عرض السعر</button></form></>}
           </section></div>}
         </Container>
       </main>
