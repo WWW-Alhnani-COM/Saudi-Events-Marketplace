@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminServices } from "../../lib/firebase/admin-server";
-import { getBookingLockIds, isValidEventDate } from "../../lib/booking-rules.mjs";
+import { getBookingLockIds, isValidEventDate, isValidServiceOptions, isValidCustomizationValues } from "../../lib/booking-rules.mjs";
 
 export async function POST(request: Request) {
   try {
@@ -74,21 +74,8 @@ export async function POST(request: Request) {
         const endTime = String(Math.floor(endMinute / 60)).padStart(2, "0") + ":" + String(endMinute % 60).padStart(2, "0");
         if (!slots.length || !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") >= endTime)) throw new Error("TIME_UNAVAILABLE");
       }
-      const optionDefinitions = Array.isArray(service.options) ? service.options as {id?:string;label?:string;type?:string;required?:boolean;choices?:string[];min?:number;max?:number}[] : [];
-      const allowedOptionIds = new Set(optionDefinitions.map((option) => String(option.id || "")));
-      if (Object.keys(customizations).some((key) => !allowedOptionIds.has(key))) throw new Error("INVALID_CUSTOMIZATION");
-      for (const option of optionDefinitions) {
-        const value = customizations[String(option.id || "")];
-        if (option.required === true && (value === undefined || value === null || String(value).trim() === "")) throw new Error("INVALID_CUSTOMIZATION");
-        if (value === undefined || value === null || String(value) === "") continue;
-        if (option.type === "select" && (!Array.isArray(option.choices) || !option.choices.includes(String(value)))) throw new Error("INVALID_CUSTOMIZATION");
-        if (option.type === "boolean" && !["true", "false"].includes(String(value))) throw new Error("INVALID_CUSTOMIZATION");
-        if (option.type === "number") {
-          const numeric = Number(value);
-          if (!Number.isFinite(numeric) || (typeof option.min === "number" && numeric < option.min) || (typeof option.max === "number" && numeric > option.max)) throw new Error("INVALID_CUSTOMIZATION");
-        }
-        if (option.type === "text" && String(value).length > 500) throw new Error("INVALID_CUSTOMIZATION");
-      }
+      const optionDefinitions = Array.isArray(service.options) ? service.options as {id:string;label:string;type:"text"|"number"|"select"|"boolean";required?:boolean;choices?:string[];min?:number;max?:number}[] : [];
+      if (!isValidServiceOptions(optionDefinitions) || !isValidCustomizationValues(optionDefinitions, customizations)) throw new Error("INVALID_CUSTOMIZATION");
       const customizationLabels = Object.fromEntries(optionDefinitions.map((option) => [String(option.id || ""), String(option.label || option.id || "خيار")]));
       const pricingOptions = Array.isArray(service.pricingOptions) ? service.pricingOptions as {label?:string;unit?:string;price?:number}[] : [];
       const selected = pricingOptions[pricingIndex];
