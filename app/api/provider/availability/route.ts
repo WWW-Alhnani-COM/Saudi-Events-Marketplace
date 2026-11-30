@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminServices } from "../../../lib/firebase/admin-server";
+import { isValidEventDate } from "../../../lib/booking-rules.js";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const providerId = String(url.searchParams.get("providerId") || "").trim();
     const date = String(url.searchParams.get("date") || "").trim();
-    if (!providerId || providerId.includes("/") || !DATE_PATTERN.test(date)) return NextResponse.json({ error: "حدد مقدم الخدمة والتاريخ بصيغة صحيحة." }, { status: 400 });
+    if (!providerId || providerId.includes("/") || !isValidEventDate(date)) return NextResponse.json({ error: "حدد مقدم الخدمة والتاريخ بصيغة صحيحة." }, { status: 400 });
     const { db } = getAdminServices();
     const snapshot = await db.collection("providerAvailability").doc(providerId + "_" + date).get();
     if (!snapshot.exists) return NextResponse.json({ providerId, date, isAvailable: true, timeSlots: [], configured: false });
@@ -51,7 +52,7 @@ export async function PUT(request: Request) {
     const date = String(body.date || "").trim();
     const isAvailable = body.isAvailable === true;
     const note = String(body.note || "").trim();
-    if (!DATE_PATTERN.test(date) || typeof body.isAvailable !== "boolean" || !validSlots(body.timeSlots) || note.length > 300) {
+    if (!isValidEventDate(date) || typeof body.isAvailable !== "boolean" || !validSlots(body.timeSlots) || note.length > 300) {
       return NextResponse.json({ error: "تحقق من التاريخ وحالة التوافر والفترات الزمنية." }, { status: 400 });
     }
     const ref = db.collection("providerAvailability").doc(providerId + "_" + date);
