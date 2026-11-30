@@ -16,6 +16,7 @@ const items = [
   ["/admin/notifications","الإشعارات","♢"],
   ["/admin/team","إدارة المشرفين","♙"],
   ["/admin/operations","مركز الأداء والتتبع","◉"],
+  ["/admin/finance","الإدارة المالية التجريبية","ر.س"],
   ["/admin/support","الدعم والشكاوى","♡"],
   ["/admin/reviews","مراجعة التقييمات","★"],
   ["/admin/audit","سجل التدقيق","≡"],
