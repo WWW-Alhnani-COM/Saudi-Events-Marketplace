@@ -83,7 +83,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
             id: item.id, uid,
             name: text(data.businessName, text(approved?.businessName, text(data.displayName, "نشاط دون اسم"))),
             commercialRegisterNumber: text(data.commercialRegisterNumber, text(approved?.commercialRegisterNumber, "")), documentUrl: text(data.documentUrl, text(approved?.documentUrl, "")), hasDocuments: Boolean(data.documentUrl || data.documentStoragePath || (Array.isArray(data.documents) && data.documents.length) || approved?.documentUrl || approved?.documentStoragePath || (Array.isArray(approved?.documents) && approved.documents.length)), logoUrl: text(data.logoUrl, text(approved?.logoUrl, "")), owner: text(data.displayName), email: text(data.email), phone: text(data.phone),
-            city: text(data.city), categories: Array.isArray(data.categories) ? data.categories.filter((x): x is string => typeof x === "string") : [],
+            city: text(data.city), categories: Array.isArray(data.categories) ? data.categories.filter((x): x is string => typeof x === "string") : [], categoryAssignments: Array.isArray(data.categoryAssignments) ? data.categoryAssignments as ProviderRow["categoryAssignments"] : [],
             accountType: text(data.accountType) === "business" ? "شركة / مؤسسة" : "فرد مستقل",
             status: text(approved?.status, text(data.status, "pending")),
             createdAt: dateLabel(data.createdAt), serviceCount: serviceCounts.get(uid) || 0,
@@ -96,7 +96,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
           return {
             id: item.id, uid, name: text(data.businessName, text(data.displayName, "مقدم خدمة")),
             commercialRegisterNumber: text(data.commercialRegisterNumber, ""), documentUrl: text(data.documentUrl, ""), hasDocuments: Boolean(data.documentUrl || data.documentStoragePath || (Array.isArray(data.documents) && data.documents.length)), logoUrl: text(data.logoUrl, ""), owner: text(data.displayName), email: text(data.email), phone: text(data.phone),
-            city: text(data.city), categories: Array.isArray(data.categories) ? data.categories.filter((x): x is string => typeof x === "string") : [],
+            city: text(data.city), categories: Array.isArray(data.categories) ? data.categories.filter((x): x is string => typeof x === "string") : [], categoryAssignments: Array.isArray(data.categoryAssignments) ? data.categoryAssignments as ProviderRow["categoryAssignments"] : [],
             accountType: text(data.accountType) === "business" ? "شركة / مؤسسة" : "فرد مستقل",
             status: text(data.status, "approved"), createdAt: dateLabel(data.createdAt),
             serviceCount: serviceCounts.get(uid) || 0, source: "ملف مقدم خدمة معتمد",
