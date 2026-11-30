@@ -12,7 +12,7 @@
 
 ### Security
 - Keep financial entries, invoices, payout requests, and finance settings read-only to browser clients; all financial writes go through authenticated server APIs.
-- Restrict customer/provider financial reads to records owned by the authenticated account; administrators retain administrative access.
+- Restrict customer/provider financial reads to records owned by the authenticated account; the primary administrator and staff with finance.manage retain administrative access.
 - Validate commission percentage and payout amount on the server, and prevent provider payout requests from exceeding the unreserved demo balance.
 
 ### Demo and compliance boundaries
