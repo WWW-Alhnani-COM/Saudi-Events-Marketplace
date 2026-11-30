@@ -239,8 +239,7 @@ service cloud.firestore {
           'updatedAt', 'lastMessage', 'lastMessageAt'
         ]);
       allow read: if (signedIn() && request.auth.uid in resource.data.participantUids) || isAdmin();
-      allow update: if signedIn()
-        && request.auth.uid in resource.data.participantUids
+      allow update: if isConversationParticipant()
         && request.resource.data.participantUids == resource.data.participantUids
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'updatedAt', 'lastMessage', 'lastMessageAt'
