@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminServices } from "../../../lib/firebase/admin-server";
-import { getBookingLockIds, isValidEventDate } from "../../../lib/booking-rules.js";
+import { getBookingLockIds, isValidEventDate } from "../../../lib/booking-rules.mjs";
 
 type CartEntry = { id: string; data: Record<string, unknown> };
 type ServiceEntry = { cart: CartEntry; service: Record<string, unknown>; provider: Record<string, unknown>; providerId: string; serviceId: string; quantity: number; unitPrice: number; total: number; pricingLabel: string; unit: string };
