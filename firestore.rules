@@ -72,7 +72,7 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'accountType', 'businessName', 'commercialRegisterNumber', 'displayName',
-          'email', 'phone', 'city', 'categories', 'documentStatus', 'documentUrl', 'logoUrl',
+          'email', 'phone', 'city', 'categories', 'documentStatus', 'documentUrl', 'documentStoragePath', 'logoUrl',
           'businessType', 'description', 'status', 'createdAt', 'updatedAt'
         ]);
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
