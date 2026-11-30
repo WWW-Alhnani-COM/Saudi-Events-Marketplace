@@ -117,7 +117,7 @@ export async function POST(request: Request) {
     });
     const availabilityRefs = [...grouped.keys()].map((providerId) => db.collection("providerAvailability").doc(providerId + "_" + eventDate));
     const cartRefs = cartEntries.map((entry) => db.collection("customerCart").doc(entry.id));
-    const estimatedWriteCount = lockRefsByProvider.reduce((sum, refs) => sum + refs.length, 0) + orderRefs.length + cartRefs.length + serviceIds.length;
+    const estimatedWriteCount = lockRefsByProvider.reduce((sum, refs) => sum + refs.length, 0) + orderRefs.length + slotRefs.length + cartRefs.length + serviceIds.length;
     if (estimatedWriteCount > 450) throw new Error("CHECKOUT_TOO_LARGE");
     const serviceRefMap = new Map(serviceIds.map((id) => [id, db.doc("services/" + id)]));
 
