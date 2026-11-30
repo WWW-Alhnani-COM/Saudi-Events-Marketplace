@@ -1395,3 +1395,7 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
  .provider-verification-banner>a{width:100%}
  .provider-document-list>div{align-items:flex-start;flex-wrap:wrap}
 }
+
+.admin-verification-shortcut{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 16px;border:1px solid #d5e4dc;border-radius:12px;background:#edf5f0;color:#17634f;text-decoration:none;font-size:13px;font-weight:800;text-align:center}
+.ops-page .ops-refresh-button{background:#edf5f0;color:#17634f;border-color:#d5e4dc}
+.verification-documents button{justify-self:start;min-height:32px;padding:5px 8px;border:0;background:#f0f6f2;color:#176c58;font-size:12px}
