@@ -98,7 +98,7 @@ export async function POST(request: Request) {
     if (grouped.size > 10) return NextResponse.json({ error: "يمكن تقسيم السلة إلى 10 مقدمي خدمات كحد أقصى في الطلب الواحد." }, { status: 400 });
 
     const orderRefs = [...grouped.keys()].map(() => db.collection("orders").doc());
-    const slotRefs = [...grouped.keys()].map((providerId) => {
+    const lockIdsByProvider = [...grouped.entries()].map(([providerId, providerEntries]) => {\n      const durationMinutes = Math.max(60, ...providerEntries.map((entry) => Number(entry.service.durationMinutes || 60)));\n      if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 720) throw new Error("INVALID_DURATION");\n      const startMinute = Number(eventTime.slice(0, 2)) * 60 + Number(eventTime.slice(3, 5));\n      const endMinute = startMinute + durationMinutes;\n      if (endMinute > 1440) throw new Error("INVALID_EVENT_TIME");\n      return Array.from({ length: Math.ceil(endMinute / 5) - Math.floor(startMinute / 5) }, (_, index) => {\n        const minute = Math.floor(startMinute / 5) * 5 + index * 5;\n        return `${providerId}_${eventDate}_${String(Math.floor(minute / 60)).padStart(2, "0")}-${String(minute % 60).padStart(2, "0")}`;\n      });\n    });\n    const lockRefsByProvider = lockIdsByProvider.map((ids) => ids.map((id) => db.collection("bookingSlotLocks").doc(id)));\n    const slotRefs = [...grouped.keys()].map((providerId) => {
       const slotId = (providerId + "_" + eventDate + "_" + eventTime.replace(":", "-")).replace(/[^a-zA-Z0-9_-]/g, "_");
       return db.collection("bookingSlots").doc(slotId);
     });
@@ -112,14 +112,14 @@ export async function POST(request: Request) {
         ...[...serviceRefMap.values()].map((ref) => transaction.get(ref)),
         ...providerIds.map((id) => transaction.get(db.doc("providers/" + id))),
         ...availabilityRefs.map((ref) => transaction.get(ref)),
-        ...slotRefs.map((ref) => transaction.get(ref)),
+        ...slotRefs.map((ref) => transaction.get(ref)),\n        ...lockRefsByProvider.flat().map((ref) => transaction.get(ref)),
       ]);
       let cursor = 0;
       const currentCart = reads.slice(cursor, cursor += cartRefs.length);
       const currentServices = reads.slice(cursor, cursor += serviceRefMap.size);
       const currentProviders = reads.slice(cursor, cursor += providerIds.length);
       const availabilitySnapshots = reads.slice(cursor, cursor += availabilityRefs.length);
-      const slotSnapshots = reads.slice(cursor, cursor += slotRefs.length);
+      const slotSnapshots = reads.slice(cursor, cursor += slotRefs.length);\n      const lockSnapshots = reads.slice(cursor, cursor += lockRefsByProvider.reduce((sum, refs) => sum + refs.length, 0));
       if (currentCart.some((snap, index) => { const current = snap.data(); const previous = cartEntries[index].data; return !snap.exists || current?.ownerUid !== caller.uid || current?.serviceId !== previous.serviceId || current?.quantity !== previous.quantity || current?.pricingOptionId !== previous.pricingOptionId || JSON.stringify(current?.customizations || {}) !== JSON.stringify(previous.customizations || {}); })) throw new Error("CART_CHANGED");
       if (currentServices.some((snap) => !snap.exists || snap.data()?.status !== "published" || snap.data()?.active !== true)) throw new Error("SERVICE_NOT_PUBLISHED");
       if (currentProviders.some((snap) => !snap.exists || snap.data()?.status !== "approved" || snap.data()?.active !== true || snap.data()?.verificationStatus !== "verified" || snap.data()?.isVerified !== true)) throw new Error("PROVIDER_NOT_VERIFIED");
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
         const fresh = serviceById.get(entry.serviceId);
         return !fresh || fresh.providerId !== entry.providerId
           || JSON.stringify(fresh.pricingOptions || []) !== JSON.stringify(entry.service.pricingOptions || [])
-          || JSON.stringify(fresh.options || []) !== JSON.stringify(entry.service.options || []);
+          || JSON.stringify(fresh.options || []) !== JSON.stringify(entry.service.options || [])\n          || Number(fresh.durationMinutes || 60) !== Number(entry.service.durationMinutes || 60);
       })) throw new Error("SERVICE_CHANGED");
 
       availabilitySnapshots.forEach((snap) => {
@@ -140,7 +140,7 @@ export async function POST(request: Request) {
         const slots = Array.isArray(availability.timeSlots) ? availability.timeSlots as { start?: string; end?: string }[] : [];
         if (slots.length && !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") > eventTime)) throw new Error("TIME_UNAVAILABLE");
       });
-      if (slotSnapshots.some((snap) => snap.exists && activeBookingStatuses.includes(String(snap.data()?.status || "")))) throw new Error("SLOT_ALREADY_BOOKED");
+      if (slotSnapshots.some((snap) => snap.exists && activeBookingStatuses.includes(String(snap.data()?.status || ""))) || lockSnapshots.some((snap) => snap.exists && activeBookingStatuses.includes(String(snap.data()?.status || "")))) throw new Error("SLOT_ALREADY_BOOKED");
 
       let index = 0;
       for (const [providerId, providerEntries] of grouped) {
@@ -163,11 +163,11 @@ export async function POST(request: Request) {
           providerName: String(first.service.providerName || first.provider.businessName || first.provider.displayName || "مقدم خدمة"),
           serviceId: first.serviceId, serviceTitle: items.map((item) => item.serviceTitle).join("، "),
           serviceIds: providerEntries.map((entry) => entry.serviceId), items,
-          bookingSlotId: slotRef.id, eventType: String(first.service.category || "مناسبة"),
+          bookingSlotId: slotRef.id, bookingLockIds: lockIdsByProvider[index], durationMinutes: Math.max(60, ...providerEntries.map((entry) => Number(entry.service.durationMinutes || 60))), eventType: String(first.service.category || "مناسبة"),
           eventDate, eventTime, city, venue, guestCount, notes, subtotal, estimatedTotal: subtotal,
           status: "new", source: "customer_cart", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
         });
-        transaction.set(slotRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+        transaction.set(slotRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes: Math.max(60, ...providerEntries.map((entry) => Number(entry.service.durationMinutes || 60))), status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });\n        for (const lockRef of lockRefsByProvider[index]) transaction.create(lockRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes: Math.max(60, ...providerEntries.map((entry) => Number(entry.service.durationMinutes || 60))), status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
         index += 1;
       }
       for (const ref of cartRefs) transaction.delete(ref);
