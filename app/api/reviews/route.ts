@@ -15,6 +15,8 @@ export async function POST(request: Request) {
     const rating = Number(body.rating);
     const comment = String(body.comment || "").trim();
     if (!orderId || orderId.includes("/") || !Number.isInteger(rating) || rating < 1 || rating > 5 || comment.length > 2000) return NextResponse.json({ error: "بيانات التقييم غير صالحة." }, { status: 400 });
+    const priorReviews = await db.collection("reviews").where("orderId", "==", orderId).limit(1).get();
+    if (!priorReviews.empty) throw new Error("REVIEW_EXISTS");
     const orderRef = db.doc("orders/" + orderId);
     const reviewRef = db.doc("reviews/" + orderId);
     await db.runTransaction(async tx => {
