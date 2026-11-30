@@ -35,3 +35,48 @@ jobs:
       - name: Build production app
         if: always()
         run: npm run build
+
+  phase-2-e2e:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_FIREBASE_API_KEY: demo-key
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: localhost
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-saudi-events
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: demo-saudi-events.appspot.com
+      NEXT_PUBLIC_FIREBASE_APP_ID: demo-app-id
+      NEXT_PUBLIC_USE_FIREBASE_EMULATORS: 'true'
+      NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL: http://127.0.0.1:9099
+      NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST: 127.0.0.1
+      NEXT_PUBLIC_FIRESTORE_EMULATOR_PORT: '8080'
+      FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+      FIRESTORE_EMULATOR_HOST: 127.0.0.1:8080
+      GCLOUD_PROJECT: demo-saudi-events
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install dependencies
+        run: npm install
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build app against Firebase emulators
+        run: npm run build
+      - name: Seed and run phase 2 E2E suite against isolated emulators
+        run: npx firebase emulators:exec --only auth,firestore --project demo-saudi-events "node scripts/e2e/seed.mjs && npm run test:e2e"
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-2-playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
