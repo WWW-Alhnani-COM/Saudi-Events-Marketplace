@@ -17,34 +17,6 @@ type Notice = { id: number; title: string; audience: string; date: string; statu
 type Role = { id: number; name: string; permissions: string[]; active: boolean };
 type Audit = { id: number; action: string; actor: string; date: string };
 
-const seedProviders: Provider[] = [
- { id:"PR-1042",name:"مذاق للضيافة",owner:"عبدالله السبيعي",type:"مؤسسة",city:"الرياض",category:"الضيافة والبوفيهات",submitted:"2026-11-27",status:"بانتظار المراجعة",document:"مرفق تجريبي",services:4 },
- { id:"PR-1041",name:"فريم للتصوير",owner:"سارة القحطاني",type:"فرد مستقل",city:"جدة",category:"التصوير والإنتاج",submitted:"2026-11-26",status:"بانتظار المراجعة",document:"مرفق تجريبي",services:2 },
- { id:"PR-1038",name:"قاعة ليالي",owner:"شركة ليالي",type:"شركة",city:"الرياض",category:"القاعات والاستراحات",submitted:"2026-11-24",status:"معتمد",document:"تمت المراجعة",services:8 },
- { id:"PR-1033",name:"لمسات ورد",owner:"نوف الحربي",type:"فرد مستقل",city:"الدمام",category:"التنسيق والديكور",submitted:"2026-11-20",status:"مرفوض",document:"ناقص",services:1 },
-];
-const seedOrders: AdminOrder[] = [
- {id:"EV-2048",customer:"نورة العتيبي",provider:"مذاق للضيافة",event:"حفل زفاف",date:"2026-12-18",city:"الرياض",amount:8500,status:"طلب جديد"},
- {id:"EV-2041",customer:"شركة أفق",provider:"فريم للتصوير",event:"مؤتمر سنوي",date:"2026-12-09",city:"جدة",amount:12000,status:"تم إرسال العرض"},
- {id:"EV-2037",customer:"خالد الحربي",provider:"قاعة ليالي",event:"حفل تخرج",date:"2026-12-02",city:"الدمام",amount:3200,status:"قيد التفاوض"},
-];
-const seedCustomers: AdminCustomer[] = [
- {id:"CU-301",name:"نورة العتيبي",email:"noura@example.test",phone:"05•••••218",city:"الرياض",joined:"2026-11-18",status:"نشط"},
- {id:"CU-302",name:"شركة أفق",email:"info@example.test",phone:"05•••••910",city:"جدة",joined:"2026-11-20",status:"نشط"},
- {id:"CU-303",name:"خالد الحربي",email:"khaled@example.test",phone:"05•••••431",city:"الدمام",joined:"2026-11-23",status:"موقوف"},
-];
-const seedCategories: AdminCategory[] = [
- {id:1,name:"القاعات والاستراحات",parent:null,active:true},{id:2,name:"الضيافة والبوفيهات",parent:null,active:true},{id:3,name:"التنسيق والديكور",parent:null,active:true},{id:4,name:"التصوير والإنتاج",parent:null,active:true},{id:5,name:"الصوتيات والترفيه",parent:null,active:true},{id:6,name:"الهدايا والتوزيعات",parent:null,active:true},
- {id:7,name:"الوجبات والبوفيهات",parent:2,active:true},{id:8,name:"الحلويات والكيك",parent:2,active:true},{id:9,name:"العصائر والمشروبات",parent:2,active:true},{id:10,name:"الكوش والورد",parent:3,active:true},{id:11,name:"تصوير فوتوغرافي",parent:4,active:true},
-];
-const seedPlans: Plan[] = [
- {id:"SUB-201",provider:"قاعة ليالي",type:"شركة",duration:"سنوي",price:0,status:"بانتظار الدفع",start:"—",end:"—"},
- {id:"SUB-202",provider:"مذاق للضيافة",type:"مؤسسة",duration:"شهري",price:0,status:"بانتظار المراجعة",start:"—",end:"—"},
-];
-const seedBanners: Banner[] = [{id:1,title:"اكتشف خدمات مناسبتك",placement:"الرئيسية",status:"منشور",description:"بنر رئيسي تجريبي"},{id:2,title:"انضم كمقدم خدمة",placement:"صفحة الاستكشاف",status:"مسودة",description:"دعوة للانضمام"}];
-const seedNotices: Notice[] = [{id:1,title:"مرحباً بك في مناسبات",audience:"جميع المستخدمين",date:"2026-11-28",status:"مجدول"}];
-const seedRoles: Role[] = [{id:1,name:"مدير النظام",permissions:["لوحة التحكم","مقدمو الخدمات","العملاء","التصنيفات","الاشتراكات","الطلبات","المحتوى","الإشعارات","الصلاحيات","سجل التدقيق"],active:true},{id:2,name:"مراجع الحسابات",permissions:["لوحة التحكم","مقدمو الخدمات","التصنيفات"],active:true},{id:3,name:"خدمة العملاء",permissions:["لوحة التحكم","العملاء","الطلبات","الإشعارات"],active:true}];
-
 const menu = [
  ["/admin/dashboard","نظرة عامة","⌂"],["/admin/providers","مقدمو الخدمات","♙"],["/admin/customers","العملاء","♧"],["/admin/categories","التصنيفات","▦"],["/admin/subscriptions","الاشتراكات","◇"],["/admin/orders","الطلبات والحجوزات","▤"],["/admin/content","المحتوى والإعلانات","▣"],["/admin/notifications","الإشعارات","♢"],["/admin/team","إدارة المشرفين","♙"],["/admin/operations","مركز الأداء والتتبع","◉"],["/admin/support","الدعم والشكاوى","♡"],["/admin/audit","سجل التدقيق","≡"],
 ] as const;
@@ -57,7 +29,7 @@ function Status({value}:{value:string}){const cls=value.includes("بانتظار
 export function AdminWorkspace({page}:{page:string}){
  const router=useRouter();
  const [providers,setProviders]=useState<Provider[]>([]),[orders,setOrders]=useState<AdminOrder[]>([]),[customers,setCustomers]=useState<AdminCustomer[]>([]),[categories,setCategories]=useState<AdminCategory[]>([]),[plans,setPlans]=useState<Plan[]>([]),[banners,setBanners]=useState<Banner[]>([]),[notices,setNotices]=useState<Notice[]>([]),[roles,setRoles]=useState<Role[]>([]),[audit,setAudit]=useState<Audit[]>([]);
- const [loaded,setLoaded]=useState(false),[toast,setToast]=useState(""),[search,setSearch]=useState(""),[statusFilter,setStatusFilter]=useState("all"),[categoryName,setCategoryName]=useState(""),[parent,setParent]=useState("root"),[bannerTitle,setBannerTitle]=useState(""),[noticeTitle,setNoticeTitle]=useState(""),[roleName,setRoleName]=useState("");
+ const [toast,setToast]=useState(""),[search,setSearch]=useState(""),[statusFilter,setStatusFilter]=useState("all"),[categoryName,setCategoryName]=useState(""),[parent,setParent]=useState("root"),[bannerTitle,setBannerTitle]=useState(""),[noticeTitle,setNoticeTitle]=useState(""),[roleName,setRoleName]=useState("");
  const [bannerOpen,setBannerOpen]=useState(false),[noticeOpen,setNoticeOpen]=useState(false),[roleOpen,setRoleOpen]=useState(false);
  const [mobileOpen,setMobileOpen]=useState(false),[collapsed,setCollapsed]=useState(false),[dark,setDark]=useState(false);
  useEffect(()=>{document.documentElement.classList.toggle("events-admin-dark",dark);return()=>document.documentElement.classList.remove("events-admin-dark")},[dark]);
@@ -65,7 +37,7 @@ export function AdminWorkspace({page}:{page:string}){
  useEffect(() => {
    let active = true;
    async function loadWorkspace() {
-     if (!firestore) { setToast("Firebase غير مهيأ؛ تعذر تحميل بيانات الإدارة."); setLoaded(true); return; }
+     if (!firestore) { setToast("Firebase غير مهيأ؛ تعذر تحميل بيانات الإدارة."); return; }
      try {
        const [providerDocs, applicationDocs, customerDocs, orderDocs, categoryDocs, subscriptionDocs, bannerDocs, noticeDocs, auditDocs] = await Promise.all([
          getDocs(collection(firestore, "providers")),
@@ -93,14 +65,14 @@ export function AdminWorkspace({page}:{page:string}){
        setProviders([...providersLive, ...applicationsLive]);
        setCustomers(customerDocs.docs.map((item) => { const data = item.data(); return { id: item.id, name: String(data.displayName ?? "عميل"), email: String(data.email ?? ""), phone: String(data.phone ?? ""), city: String(data.city ?? "—"), joined: data.createdAt?.toDate?.()?.toISOString?.().slice(0,10) ?? "", status: data.active === false ? "موقوف" : "نشط" }; }));
        setOrders(orderDocs.docs.map((item) => { const data = item.data(); const customer = customerMap.get(String(data.customerUid ?? "")); return { id: item.id, customer: String(customer?.displayName ?? customer?.email ?? "عميل"), provider: providerMap.get(String(data.providerId ?? "")) ?? "مقدم خدمة", event: String(data.eventType ?? "مناسبة"), date: String(data.eventDate ?? ""), city: String(data.city ?? "—"), amount: Number(data.total ?? 0), status: ({new:"طلب جديد",pending:"قيد المراجعة",quoted:"تم إرسال العرض",negotiating:"قيد التفاوض",accepted:"تم الاتفاق",cancelled:"ملغي",rejected:"مرفوض"} as Record<string,string>)[String(data.status)] ?? String(data.status ?? "—") }; }));
-       setCategories(categoryDocs.docs.map((item) => { const data = item.data(); return { id: Number(data.sortOrder ?? item.id), name: String(data.name ?? ""), parent: data.parentId ? Number(data.parentId) : null, active: data.active !== false }; }));
+       setCategories(categoryDocs.docs.map((item, index) => { const data = item.data(); return { id: Number(data.sortOrder ?? index + 1), name: String(data.name ?? ""), parent: data.parentId ? Number(data.parentId) : null, active: data.active !== false }; }));
        setPlans(subscriptionDocs.docs.map((item) => { const data = item.data(); return { id: item.id, provider: String(data.providerName ?? data.ownerUid ?? "مقدم خدمة"), type: String(data.accountType ?? "—"), duration: String(data.plan ?? data.duration ?? "—"), price: Number(data.price ?? 0), status: String(data.status ?? "—"), start: String(data.startDate ?? "—"), end: String(data.endDate ?? "—") }; }));
-       setBanners(bannerDocs.docs.map((item) => { const data = item.data(); return { id: Number(data.sortOrder ?? item.id), title: String(data.title ?? ""), placement: String(data.placement ?? "الرئيسية"), status: String(data.status ?? "مسودة"), description: String(data.description ?? "") }; }));
+       setBanners(bannerDocs.docs.map((item, index) => { const data = item.data(); return { id: Number(data.sortOrder ?? index + 1), title: String(data.title ?? ""), placement: String(data.placement ?? "الرئيسية"), status: String(data.status ?? "مسودة"), description: String(data.description ?? "") }; }));
        setNotices(noticeDocs.docs.map((item) => { const data = item.data(); return { id: Number(item.id) || 0, title: String(data.title ?? data.message ?? ""), audience: String(data.audience ?? data.recipientUid ?? "مستخدمون"), date: data.createdAt?.toDate?.()?.toISOString?.().slice(0,10) ?? "", status: String(data.status ?? "مرسل") }; }));
        setAudit(auditDocs.docs.map((item) => { const data = item.data(); return { id: Number(item.id) || 0, action: String(data.action ?? ""), actor: String(data.actorName ?? data.actorUid ?? "مدير النظام"), date: data.createdAt?.toDate?.()?.toLocaleString?.("ar-SA") ?? "" }; }));
      } catch (error) {
        if (active) setToast(error instanceof Error ? "تعذر تحميل بيانات الإدارة: " + error.message : "تعذر تحميل بيانات الإدارة من Firestore.");
-     } finally { if (active) setLoaded(true); }
+     } finally { /* request completion is reflected by the loaded records and error toast */ }
    }
    void loadWorkspace();
    return () => { active = false; };
