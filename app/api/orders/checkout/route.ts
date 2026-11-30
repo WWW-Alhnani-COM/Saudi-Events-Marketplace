@@ -173,7 +173,7 @@ export async function POST(request: Request) {
           status: "new", source: "customer_cart", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
         });
         transaction.set(slotRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes: durationMinutesByProvider[index], status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
-        for (const lockRef of lockRefsByProvider[index]) transaction.set(lockRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes: Math.max(5, ...providerEntries.map((entry) => Number(entry.service.durationMinutes || 60))), status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+        for (const lockRef of lockRefsByProvider[index]) transaction.set(lockRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes: durationMinutesByProvider[index], status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
         index += 1;
       }
       for (const ref of cartRefs) transaction.delete(ref);
