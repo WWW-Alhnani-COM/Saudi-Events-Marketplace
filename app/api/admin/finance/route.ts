@@ -2,7 +2,17 @@ import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { requireAdmin } from "../../../lib/firebase/admin-server";
 
-async function requireFinanceAdmin(request: Request) {\n  const context = await requireAdmin(request);\n  const profile = await context.db.doc("users/" + context.caller.uid).get();\n  const data = profile.data();\n  if (data?.role === "admin_staff" && !(Array.isArray(data.permissions) && data.permissions.includes("finance.manage"))) {\n    throw new Error("FINANCE_PERMISSION_REQUIRED");\n  }\n  return context;\n}\n\nconst money = (value: unknown) => {
+async function requireFinanceAdmin(request: Request) {
+  const context = await requireAdmin(request);
+  const profile = await context.db.doc("users/" + context.caller.uid).get();
+  const data = profile.data();
+  if (data?.role === "admin_staff" && !(Array.isArray(data.permissions) && data.permissions.includes("finance.manage"))) {
+    throw new Error("FINANCE_PERMISSION_REQUIRED");
+  }
+  return context;
+}
+
+const money = (value: unknown) => {
   const number = Number(value);
   return Number.isFinite(number) && number >= 0 ? Math.round(number * 100) / 100 : 0;
 };
@@ -60,7 +70,7 @@ export async function POST(request: Request) {
       if (!settings.exists || !Number.isInteger(rateBps) || rateBps < 0 || rateBps > 5000) {
         return NextResponse.json({ error: "حدد نسبة عمولة المنصة أولاً من الإعدادات المالية." }, { status: 409 });
       }
-      const completed = await db.collection("orders").where("status", "==", "completed").limit(500).get();
+      const completed = await db.collection("orders").where("status", "==", "completed").limit(200).get();
       let created = 0, skipped = 0, missingAmount = 0;
       const batch = db.batch();
       for (const orderDoc of completed.docs) {
