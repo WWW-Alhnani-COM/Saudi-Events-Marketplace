@@ -1399,3 +1399,12 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
 .admin-verification-shortcut{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 16px;border:1px solid #d5e4dc;border-radius:12px;background:#edf5f0;color:#17634f;text-decoration:none;font-size:13px;font-weight:800;text-align:center}
 .ops-page .ops-refresh-button{background:#edf5f0;color:#17634f;border-color:#d5e4dc}
 .verification-documents button{justify-self:start;min-height:32px;padding:5px 8px;border:0;background:#f0f6f2;color:#176c58;font-size:12px}
+
+.ops-metrics.admin-overview-metrics .ops-metric{position:relative;overflow:hidden;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:12px;min-height:132px;padding:18px 17px;border-radius:18px;background:linear-gradient(145deg,#fff 0%,#f8fbf9 100%);box-shadow:0 8px 26px rgba(21,58,48,.055)}
+.ops-metrics.admin-overview-metrics .ops-metric:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#176c58,#8dbba7)}
+.ops-metrics.admin-overview-metrics .ops-metric .dashboard-stat-icon{display:grid;place-items:center;width:44px;height:44px;border:1px solid #dcebe3;border-radius:14px;background:#edf6f1;color:#176c58;font-size:21px;font-weight:800}
+.ops-metrics.admin-overview-metrics .ops-metric .dashboard-stat-copy{display:grid;gap:5px;min-width:0}
+.ops-metrics.admin-overview-metrics .ops-metric .dashboard-stat-copy small{color:#667a70;font-size:12px;font-weight:750}
+.ops-metrics.admin-overview-metrics .ops-metric .dashboard-stat-value{margin:0;color:#174f41;font-size:clamp(25px,2.7vw,33px);font-weight:850;line-height:1.15;letter-spacing:-.03em}
+.ops-metrics.admin-overview-metrics .ops-metric .dashboard-stat-caption{font-size:10px;color:#99a79f;font-weight:600}
+@media(max-width:640px){.ops-metrics.admin-overview-metrics .ops-metric{min-height:112px;grid-template-columns:38px minmax(0,1fr);gap:9px;padding:13px}.ops-metrics.admin-overview-metrics .ops-metric .dashboard-stat-icon{width:36px;height:36px;border-radius:11px;font-size:17px}.ops-metrics.admin-overview-metrics .ops-metric .dashboard-stat-value{font-size:25px}}
