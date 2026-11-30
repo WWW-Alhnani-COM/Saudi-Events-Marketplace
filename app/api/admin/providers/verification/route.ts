@@ -23,12 +23,13 @@ export async function POST(request: Request) {
     const appData = application.data() || provider.data() || {};
     const docs = Array.isArray(appData.documents) ? appData.documents as Array<Record<string, unknown>> : [];
     const legacyDocumentExists = typeof appData.documentUrl === "string" && appData.documentUrl.length > 0;
+    const initialDocumentPath = String(appData.documentStoragePath || "");
     let storedDocumentExists = false;
-    if (decision === "verified" && docs.length) {
+    if (decision === "verified" && (docs.length || initialDocumentPath)) {
       const bucketName = process.env.FIREBASE_STORAGE_BUCKET || process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
       if (!bucketName) return NextResponse.json({ error: "لم يتم إعداد مخزن الوثائق." }, { status: 503 });
       const bucket = getStorage(app).bucket(bucketName);
-      for (const document of docs) {
+      for (const document of [...docs, ...(initialDocumentPath ? [{ storagePath: initialDocumentPath }] : [])]) {
         const path = String(document.storagePath || "");
         if (!path.startsWith("provider-applications/" + uid + "/") || path.includes("..")) continue;
         const [exists] = await bucket.file(path).exists();
