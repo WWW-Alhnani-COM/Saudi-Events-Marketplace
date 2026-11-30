@@ -189,7 +189,7 @@ test("provider can upload verification documents but cannot self-approve", async
   await setDoc(doc(db, "providerApplications/provider-pending-1"), {
     ownerUid: "provider-pending-1", status: "pending", documentStatus: "not_uploaded",
     displayName: "Pending provider", email: "pending@example.test",
-    documents: [], createdAt: Date.now(), updatedAt: Date.now(),
+    createdAt: Date.now(), updatedAt: Date.now(),
   });
   await assertSucceeds(updateDoc(doc(db, "providerApplications/provider-pending-1"), {
     documents: [{ type: "commercial_register", storagePath: "provider-applications/provider-pending-1/file.pdf", status: "pending" }],
