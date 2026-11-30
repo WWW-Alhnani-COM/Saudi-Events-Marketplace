@@ -60,15 +60,15 @@ export async function POST(request: Request, context: { params: Promise<{ quotat
 
       transaction.update(quotationRef, { status, updatedAt: FieldValue.serverTimestamp() });
       if (status === "accepted") {
-        transaction.update(orderRef, { status: "accepted", acceptedQuotationId: quotationId, updatedAt: FieldValue.serverTimestamp() });
-        if (slotRef && slotSnapshot?.exists) transaction.update(slotRef, { status: "accepted", updatedAt: FieldValue.serverTimestamp() });
+        transaction.update(orderRef, { status: "confirmed", acceptedQuotationId: quotationId, updatedAt: FieldValue.serverTimestamp() });
+        if (slotRef && slotSnapshot?.exists) transaction.update(slotRef, { status: "confirmed", updatedAt: FieldValue.serverTimestamp() });
         lockSnapshots.forEach((snapshot, index) => {
-          if (snapshot.exists) transaction.update(lockRefs[index], { status: "accepted", updatedAt: FieldValue.serverTimestamp() });
+          if (snapshot.exists) transaction.update(lockRefs[index], { status: "confirmed", updatedAt: FieldValue.serverTimestamp() });
         });
       }
     });
 
-    return NextResponse.json({ ok: true, status, orderStatus: status === "accepted" ? "accepted" : undefined });
+    return NextResponse.json({ ok: true, status, orderStatus: status === "accepted" ? "confirmed" : undefined });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     const status = code === "QUOTATION_NOT_FOUND" || code === "ORDER_NOT_FOUND" ? 404
