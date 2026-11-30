@@ -9,7 +9,7 @@ const items = [
   ["/admin/customers","العملاء","♧"],
   ["/admin/categories","التصنيفات","▦"],
   ["/admin/subscriptions","الاشتراكات","◇"],
-  ["/admin/orders","الطلبات والحجوزات","▤"],
+  ["/admin/orders","الطلبات والحجوزات","▤"],\n  ["/admin/services","مراجعة الخدمات","▦"],
   ["/admin/content","المحتوى والإعلانات","▣"],
   ["/admin/notifications","الإشعارات","♢"],
   ["/admin/team","إدارة المشرفين","♙"],
