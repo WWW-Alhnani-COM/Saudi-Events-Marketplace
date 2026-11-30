@@ -65,6 +65,10 @@ export async function POST(request: Request, context: { params: Promise<{ ticket
       tx.create(replyRef, { ticketId, senderUid: caller.uid, senderRole: "admin", text, createdAt: FieldValue.serverTimestamp() });
       tx.update(ticketRef, { status: nextStatus, lastReplyAt: FieldValue.serverTimestamp(), lastReplyPreview: text.slice(0, 180), updatedAt: FieldValue.serverTimestamp() });
       tx.create(eventRef, { ticketId, actorUid: caller.uid, actorRole: "admin", type: "reply_added", replyId: replyRef.id, createdAt: FieldValue.serverTimestamp() });
+      if (ticket.status === "new") {
+        const statusEventRef = db.collection("supportTicketEvents").doc();
+        tx.create(statusEventRef, { ticketId, actorUid: caller.uid, actorRole: "admin", type: "status_changed", fromStatus: "new", toStatus: "in_progress", reason: "first_admin_reply", createdAt: FieldValue.serverTimestamp() });
+      }
       tx.create(noticeRef, { recipientUid: String(ticket.ownerUid), title: "رد جديد من فريق الدعم", message: text.slice(0, 180), type: "complaint_reply", supportTicketId: ticketId, isRead: false, createdAt: FieldValue.serverTimestamp() });
     });
     return NextResponse.json({ ok: true, replyId: replyRef.id }, { status: 201 });
