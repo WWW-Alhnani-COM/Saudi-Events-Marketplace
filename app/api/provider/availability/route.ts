@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     if (!providerId || providerId.includes("/") || !isValidEventDate(date)) return NextResponse.json({ error: "حدد مقدم الخدمة والتاريخ بصيغة صحيحة." }, { status: 400 });
     const { db } = getAdminServices();
     const snapshot = await db.collection("providerAvailability").doc(providerId + "_" + date).get();
-    if (!snapshot.exists) return NextResponse.json({ providerId, date, isAvailable: true, timeSlots: [], configured: false });
+    if (!snapshot.exists) return NextResponse.json({ providerId, date, isAvailable: false, timeSlots: [], configured: false });
     const data = snapshot.data()!;
     return NextResponse.json({ providerId, date, isAvailable: data.isAvailable === true, timeSlots: Array.isArray(data.timeSlots) ? data.timeSlots : [], configured: true });
   } catch {
