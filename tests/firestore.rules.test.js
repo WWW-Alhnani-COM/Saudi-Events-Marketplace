@@ -51,11 +51,15 @@ beforeEach(async () => {
       ownerUid: "provider-1",
       status: "approved",
       active: true,
+      verificationStatus: "verified",
+      isVerified: true,
       email: "private@example.test",
       phone: "+966500000001",
       commercialRegisterNumber: "1010000000",
     });
-    await setDoc(doc(db, "providers/other-provider"), { ownerUid: "other-provider", status: "approved", active: true });
+    await setDoc(doc(db, "providers/other-provider"), { ownerUid: "other-provider", status: "approved", active: true, verificationStatus: "verified", isVerified: true });
+    await setDoc(doc(db, "users/provider-unverified"), { uid: "provider-unverified", role: "provider", active: true });
+    await setDoc(doc(db, "providers/provider-unverified"), { ownerUid: "provider-unverified", status: "approved", active: true, verificationStatus: "pending", isVerified: false });
     await setDoc(doc(db, "providers/inactive-provider"), {
       ownerUid: "inactive-provider",
       status: "approved",
@@ -115,7 +119,7 @@ test("customer cannot create an order for an inactive provider", async () => {
   }));
 });
 
-test("customer can create an order for an approved and active provider", async () => {
+test("customer can create an order for an approved, active, verified provider", async () => {
   const db = testEnv.authenticatedContext("customer-1").firestore();
   await assertSucceeds(setDoc(doc(db, "orders/order-active"), {
     customerUid: "customer-1",
@@ -133,6 +137,16 @@ test("customer can create an order for an approved and active provider", async (
     status: "new",
     createdAt: Date.now(),
     updatedAt: Date.now(),
+  }));
+});
+
+test("customer cannot create an order for an unverified provider", async () => {
+  const db = testEnv.authenticatedContext("customer-1").firestore();
+  await assertFails(setDoc(doc(db, "orders/order-unverified"), {
+    customerUid: "customer-1", providerId: "provider-unverified", providerUid: "provider-unverified",
+    serviceId: "service-1", eventType: "wedding", eventDate: "2027-01-01", eventTime: "18:00",
+    city: "Riyadh", venue: "Venue", guestCount: 100, items: [], notes: "", status: "new",
+    createdAt: Date.now(), updatedAt: Date.now(),
   }));
 });
 
