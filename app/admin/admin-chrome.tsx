@@ -6,6 +6,7 @@ import Link from "next/link";
 const items = [
   ["/admin/dashboard","نظرة عامة","⌂"],
   ["/admin/providers","مقدمو الخدمات","♙"],
+  ["/admin/verifications","توثيق مقدمي الخدمات","✓"],
   ["/admin/customers","العملاء","♧"],
   ["/admin/categories","التصنيفات","▦"],
   ["/admin/subscriptions","الاشتراكات","◇"],
