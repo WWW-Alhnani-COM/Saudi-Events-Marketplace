@@ -61,7 +61,7 @@ export function ProviderVerificationWorkspace() {
           uid: String(data.ownerUid || item.id), name: String(data.displayName || "مقدم خدمة"),
           email: String(data.email || ""), phone: String(data.phone || ""), city: String(data.city || ""),
           businessName: String(data.businessName || ""), accountType: String(data.accountType || "individual"),
-          status: String(data.verificationStatus || "pending"),
+          status: (() => { const docs = Array.isArray(data.documents) ? data.documents as VerificationDocument[] : (typeof data.documentStoragePath === "string" && data.documentStoragePath ? [{ type: "commercial_register", label: "وثيقة النشاط", storagePath: data.documentStoragePath }] : []); const current = String(data.verificationStatus || "pending"); return current === "pending" && !docs.length && !data.documentUrl ? "not_uploaded" : current; })(),
           documents: Array.isArray(data.documents) ? data.documents as VerificationDocument[] : (typeof data.documentStoragePath === "string" && data.documentStoragePath ? [{ type: "commercial_register", label: "وثيقة النشاط", storagePath: data.documentStoragePath }] : []),
           legacyDocumentUrl: String(data.documentUrl || ""), reason: String(data.verificationReason || ""),
         } satisfies ProviderVerification;
