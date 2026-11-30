@@ -127,9 +127,9 @@ test("customer cannot create an order for an inactive provider", async () => {
   }));
 });
 
-test("customer can create an order for an approved, active, verified provider", async () => {
+test("customer cannot create an order directly even for an approved provider", async () => {
   const db = testEnv.authenticatedContext("customer-1").firestore();
-  await assertSucceeds(setDoc(doc(db, "orders/order-active"), {
+  await assertFails(setDoc(doc(db, "orders/order-active"), {
     customerUid: "customer-1",
     providerId: "provider-1",
     providerUid: "provider-1",
@@ -156,6 +156,19 @@ test("customer cannot create an order for an unverified provider", async () => {
     city: "Riyadh", venue: "Venue", guestCount: 100, items: [], notes: "", status: "new",
     createdAt: Date.now(), updatedAt: Date.now(),
   }));
+});
+
+test("customers and providers cannot directly change order lifecycle states", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "orders/locked-order"), {
+      customerUid: "customer-1", providerId: "provider-1", providerUid: "provider-1",
+      status: "new", createdAt: Date.now(), updatedAt: Date.now(),
+    });
+  });
+  const customerDb = testEnv.authenticatedContext("customer-1").firestore();
+  const providerDb = testEnv.authenticatedContext("provider-1").firestore();
+  await assertFails(updateDoc(doc(customerDb, "orders/locked-order"), { status: "cancelled", updatedAt: Date.now() }));
+  await assertFails(updateDoc(doc(providerDb, "orders/locked-order"), { status: "accepted", updatedAt: Date.now() }));
 });
 
 test("provider application must use the authenticated UID as document ID", async () => {
@@ -321,12 +334,14 @@ test("unverified provider cannot update conversations or send messages", async (
 
 test("provider can create a quotation only for an order they own", async () => {
   const customerDb = testEnv.authenticatedContext("customer-1").firestore();
-  await assertSucceeds(setDoc(doc(customerDb, "orders/owned-order"), {
-    customerUid: "customer-1", providerId: "provider-1", providerUid: "provider-1",
-    serviceId: "service-1", eventType: "wedding", eventDate: "2027-01-01",
-    eventTime: "18:00", city: "Riyadh", venue: "Venue", guestCount: 50,
-    items: [], notes: "", status: "new", createdAt: Date.now(), updatedAt: Date.now(),
-  }));
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "orders/owned-order"), {
+      customerUid: "customer-1", providerId: "provider-1", providerUid: "provider-1",
+      serviceId: "service-1", eventType: "wedding", eventDate: "2027-01-01",
+      eventTime: "18:00", city: "Riyadh", venue: "Venue", guestCount: 50,
+      items: [], notes: "", status: "new", createdAt: Date.now(), updatedAt: Date.now(),
+    });
+  });
   const providerDb = testEnv.authenticatedContext("provider-1").firestore();
   await assertSucceeds(setDoc(doc(providerDb, "quotations/owned-quote"), {
     orderId: "owned-order", customerUid: "customer-1", providerId: "provider-1",
