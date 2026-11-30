@@ -29,9 +29,19 @@ service cloud.firestore {
 
     function providerHasCategory(providerId, categoryId, subcategoryId) {
       let providerRef = /databases/$(database)/documents/providers/$(providerId);
+      let categoryRef = /databases/$(database)/documents/categories/$(categoryId);
+      let subcategoryRef = /databases/$(database)/documents/categories/$(subcategoryId);
       return !("categoryKeys" in get(providerRef).data)
         || get(providerRef).data.categoryKeys.size() == 0
-        || (categoryId + ":" + subcategoryId) in get(providerRef).data.categoryKeys;
+        || ((categoryId + ":" + subcategoryId) in get(providerRef).data.categoryKeys
+          && exists(categoryRef)
+          && get(categoryRef).data.type == "service"
+          && get(categoryRef).data.active == true
+          && (get(categoryRef).data.level == "category" || !("parentId" in get(categoryRef).data))
+          && exists(subcategoryRef)
+          && get(subcategoryRef).data.type == "service"
+          && get(subcategoryRef).data.parentId == categoryId
+          && get(subcategoryRef).data.active == true);
     }
 
     function isProviderApproved(providerId) {
