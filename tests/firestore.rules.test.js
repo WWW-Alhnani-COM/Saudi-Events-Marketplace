@@ -355,4 +355,23 @@ test("providers cannot directly modify server-managed availability records", asy
     providerId: "provider-1", ownerUid: "provider-1", date: "2027-01-01",
     isAvailable: true, timeSlots: [{ start: "09:00", end: "12:00" }],
   }));
+});\n  await assertSucceeds(updateDoc(doc(customerDb, "quotations/owned-quote"), {
+    status: "revision_requested", customerNotes: "يرجى توضيح تفاصيل التجهيز", updatedAt: Date.now(),
+  }));
+
+
+test("customers can save and update their own service customizations in the cart", async () => {
+  const db = testEnv.authenticatedContext("customer-1").firestore();
+  const entry = doc(db, "customerCart/customized-service");
+  await assertSucceeds(setDoc(entry, {
+    ownerUid: "customer-1", serviceId: "service-1", serviceSlug: "service-one",
+    serviceTitle: "خدمة مناسبة", providerUid: "provider-1", providerName: "مقدم الخدمة",
+    city: "Riyadh", pricingOptionId: "0", pricingLabel: "الباقة الأساسية",
+    unit: "طلب", unitPrice: 500, quantity: 1, estimatedTotal: 500,
+    eventDate: "2027-01-01", guestCount: 30, customizationNotes: "",
+    customizations: { color: "gold" }, createdAt: Date.now(), updatedAt: Date.now(),
+  }));
+  await assertSucceeds(updateDoc(entry, {
+    customizations: { color: "white" }, quantity: 2, estimatedTotal: 1000, updatedAt: Date.now(),
+  }));
 });
