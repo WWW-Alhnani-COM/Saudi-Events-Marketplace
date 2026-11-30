@@ -38,7 +38,7 @@ export function ProviderVerificationWorkspace() {
         getDocs(query(collection(firestore,"providers"),limit(500))),
       ]);
       const providerMap = new Map(providers.docs.map(item => [String(item.data().ownerUid || item.id),item.data()]));
-      const mapped = applications.docs.map(item => {
+      const mapped = applications.docs.filter(item => { const app = item.data(); const uid = String(app.ownerUid || item.id); const provider = providerMap.get(uid); return app.status === "approved" || provider?.status === "approved"; }).map(item => {
         const app = item.data();
         const uid = String(app.ownerUid || item.id);
         const provider: Record<string, unknown> = providerMap.get(uid) || {};
