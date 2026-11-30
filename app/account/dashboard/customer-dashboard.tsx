@@ -311,7 +311,7 @@ function CustomerDashboardContent() {
     <section className="customer-main">
       <header className="customer-topbar">
         <div><small>SAUDI EVENTS / مساحة العميل</small><h1>{active === "overview" ? "مرحباً، " + profile.displayName : nav.find(item => item[0] === active)?.[1]}</h1></div>
-        <div className="customer-top-actions"><span className="customer-secure-label">حسابك الشخصي</span><button className="customer-notifications" onClick={() => router.push("/account/dashboard?section=notifications")} aria-label="فتح الإشعارات">♢{unread > 0 && <i>{unread}</i>}</button></div>
+        <div className="customer-top-actions"><span className="customer-secure-label">حسابك الشخصي</span><button className="customer-favorites-shortcut" onClick={() => router.push("/account/dashboard?section=favorites")} aria-label="فتح المفضلة">♥{favorites.length > 0 && <i>{favorites.length}</i>}</button><button className="customer-notifications" onClick={() => router.push("/account/dashboard?section=notifications")} aria-label="فتح الإشعارات">♢{unread > 0 && <i>{unread}</i>}</button></div>
       </header>
       <div className="customer-content">
         {loading ? <section className="customer-panel customer-loading"><span className="customer-spinner" /> جارٍ تحميل مساحة العميل والتحقق من الحساب...</section> : <>
