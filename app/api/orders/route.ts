@@ -18,7 +18,7 @@ export async function POST(request: Request) {
 
     const body = await request.json() as {
       serviceId?: string; pricingIndex?: number; quantity?: number; eventDate?: string;
-      eventTime?: string; city?: string; venue?: string; guestCount?: number; notes?: string; customizations?: Record<string, unknown>;
+      eventTime?: string; city?: string; venue?: string; guestCount?: number; notes?: string; customerName?: string; customizations?: Record<string, unknown>;
     };
     const serviceId = String(body.serviceId || "").trim();
     const pricingIndex = Number(body.pricingIndex);
@@ -27,11 +27,12 @@ export async function POST(request: Request) {
     const eventDate = String(body.eventDate || "").trim();
     const eventTime = String(body.eventTime || "").trim();
     const venue = String(body.venue || "").trim();
+    const customerName = String(body.customerName || "").trim();
     const notes = String(body.notes || "").trim();
     const guestCount = Number(body.guestCount || 1);
     const customizations = body.customizations && typeof body.customizations === "object" ? body.customizations : {};
-    if (!serviceId || serviceId.length > 180 || serviceId.includes("/") || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000 || !city || city.length > 100 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventTime) || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
-      return NextResponse.json({ error: "تحقق من بيانات الطلب والكمية والمدينة." }, { status: 400 });
+    if (!serviceId || serviceId.length > 180 || serviceId.includes("/") || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000 || !city || city.length > 100 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventTime) || !customerName || customerName.length > 120 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
+      return NextResponse.json({ error: "تحقق من اسم العميل وبيانات الطلب والكمية والمدينة." }, { status: 400 });
     }
 
     const serviceRef = db.doc("services/" + serviceId);
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
         bookingLockIds: lockIds,
         durationMinutes,
         customerUid: caller.uid,
+        customerName,
         providerId,
         providerUid: String(service.ownerUid),
         serviceId,
