@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminServices } from "../../lib/firebase/admin-server";
+import { getBookingLockIds, isValidEventDate } from "../../lib/booking-rules.js";
 
 export async function POST(request: Request) {
   try {
@@ -54,13 +55,7 @@ export async function POST(request: Request) {
       const slotRef = db.collection("bookingSlots").doc(slotId);
       const durationMinutes = service.durationMinutes == null ? 60 : Number(service.durationMinutes);
       if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 720) throw new Error("INVALID_DURATION");
-      const startMinute = Number(eventTime.slice(0, 2)) * 60 + Number(eventTime.slice(3, 5));
-      const endMinute = startMinute + durationMinutes;
-      if (endMinute > 1440) throw new Error("INVALID_EVENT_TIME");
-      const lockIds = Array.from({ length: Math.ceil(endMinute / 5) - Math.floor(startMinute / 5) }, (_, index) => {
-        const minute = Math.floor(startMinute / 5) * 5 + index * 5;
-        return providerId + "_" + eventDate + "_" + String(Math.floor(minute / 60)).padStart(2, "0") + "-" + String(minute % 60).padStart(2, "0");
-      });
+      const lockIds = getBookingLockIds(providerId, eventDate, eventTime, durationMinutes);
       const lockRefs = lockIds.map((id) => db.collection("bookingSlotLocks").doc(id));
       const availabilityRef = db.collection("providerAvailability").doc(providerId + "_" + eventDate);
       const slotSnapshot = await transaction.get(slotRef);
