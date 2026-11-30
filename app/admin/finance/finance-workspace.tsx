@@ -34,20 +34,24 @@ export function FinanceWorkspace() {
     if (!response.ok) throw new Error(result.error || "تعذر تنفيذ العملية.");
     return result;
   },[]);
-  const refresh = useCallback(async () => {
-    try {
-      const result = await request("GET") as FinanceData;
+  useEffect(() => {
+    let active = true;
+    request("GET").then(raw => {
+      if (!active) return;
+      const result = raw as FinanceData;
       setData(result);
       setRate(String(result.config?.commissionRatePercent ?? 0));
-    } catch(e) { setError(e instanceof Error?e.message:"تعذر تحميل البيانات المالية."); }
-  },[request]);
-  useEffect(()=>{void refresh();},[refresh]);
+    }).catch(e => {
+      if (active) setError(e instanceof Error ? e.message : "تعذر تحميل البيانات المالية.");
+    });
+    return () => { active = false; };
+  }, [request]);
   const grossTotal = data.entries.reduce((sum,row)=>sum+Number(row.grossAmount||0),0);
   const commissionTotal = data.entries.reduce((sum,row)=>sum+Number(row.commissionAmount||0),0);
   const expenseTotal = data.expenses.reduce((sum,row)=>sum+Number(row.amount||0),0);
   async function act(body:Record<string,unknown>,success:string) {
     setBusy(true);setError("");setNotice("");
-    try { await request("POST",body);setNotice(success);await refresh(); }
+    try { await request("POST",body);setNotice(success);const result=await request("GET") as FinanceData;setData(result);setRate(String(result.config?.commissionRatePercent ?? 0)); }
     catch(e) { setError(e instanceof Error?e.message:"تعذر تنفيذ العملية."); }
     finally { setBusy(false); }
   }
