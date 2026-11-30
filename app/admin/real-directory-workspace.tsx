@@ -154,10 +154,16 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
           createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
         }, { merge: true });
         batch.update(doc(db, "users", provider.uid), { role: "provider", updatedAt: serverTimestamp() });
-        batch.set(doc(collection(db, "notifications")), { recipientUid: provider.uid, title: "تم اعتماد حساب مقدم الخدمة", message: "تم اعتماد طلب انضمامك. يمكنك الآن إضافة خدماتك وإدارتها.", type: "provider_approval", isRead: false, createdAt: serverTimestamp() });
       }
       await batch.commit();
-      setNotice(nextStatus === "approved" ? "تم اعتماد حساب مقدم الخدمة وإنشاء ملفه في قاعدة البيانات. حالة التحقق التجاري تبقى بحاجة إلى مراجعة مستقلة." : "تم رفض طلب الانضمام وتحديث حالته في قاعدة البيانات.");
+      if (nextStatus === "approved" && firebaseAuth.currentUser) {
+        const token = await firebaseAuth.currentUser.getIdToken();
+        const response = await fetch("/api/admin/notifications", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ recipientUid: provider.uid, title: "تم اعتماد حساب مقدم الخدمة", message: "تم اعتماد طلب انضمامك. يمكنك الآن إضافة خدماتك وإدارتها." }) });
+        if (!response.ok) setNotice("تم اعتماد حساب مقدم الخدمة، لكن تعذر إرسال إشعار الاعتماد.");
+        else setNotice("تم اعتماد حساب مقدم الخدمة وإنشاء ملفه في قاعدة البيانات. حالة التحقق التجاري تبقى بحاجة إلى مراجعة مستقلة.");
+      } else {
+        setNotice("تم رفض طلب الانضمام وتحديث حالته في قاعدة البيانات.");
+      }
       await loadData();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تحديث طلب مقدم الخدمة.");
