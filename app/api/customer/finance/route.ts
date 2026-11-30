@@ -10,8 +10,8 @@ export async function GET(request: Request) {
     const profile = await db.doc("users/" + caller.uid).get();
     if (!profile.exists || profile.data()?.role !== "customer" || profile.data()?.active !== true) return NextResponse.json({ error: "حساب العميل غير نشط." }, { status: 403 });
     const [invoices, entries] = await Promise.all([
-      db.collection("invoices").where("customerUid", "==", caller.uid).limit(300).get(),
-      db.collection("financialEntries").where("customerUid", "==", caller.uid).limit(300).get(),
+      db.collection("invoices").where("customerUid", "==", caller.uid).get(),
+      db.collection("financialEntries").where("customerUid", "==", caller.uid).get(),
     ]);
     return NextResponse.json({
       invoices: invoices.docs.map(d => ({ id: d.id, ...d.data() })),
