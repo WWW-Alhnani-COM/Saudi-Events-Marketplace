@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     let targets: string[] = [];
     let capped = false;
     if (body.all === true) {
-      const users = await db.collection("users").orderBy("__name__").limit(301).get();
+      const users = await db.collection("users").limit(301).get();
       capped = users.size > 300;
       targets = users.docs.slice(0, 300).map(user => user.id);
     } else {
