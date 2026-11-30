@@ -115,7 +115,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
         }));
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "تعذر تحميل البيانات من Firestore. تحقق من صلاحيات الإدارة وقواعد Firestore.");
+      setError(cause instanceof Error ? cause.message : "تعذر تحميل البيانات من قاعدة البيانات. تحقق من صلاحيات الإدارة وقواعد قاعدة البيانات.");
     } finally { setLoading(false); }
   }, [page]);
 
@@ -157,7 +157,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
         batch.set(doc(collection(db, "notifications")), { recipientUid: provider.uid, title: "تم اعتماد حساب مقدم الخدمة", message: "تم اعتماد طلب انضمامك. يمكنك الآن إضافة خدماتك وإدارتها.", type: "provider_approval", isRead: false, createdAt: serverTimestamp() });
       }
       await batch.commit();
-      setNotice(nextStatus === "approved" ? "تم اعتماد حساب مقدم الخدمة وإنشاء ملفه في Firestore. حالة التحقق التجاري تبقى بحاجة إلى مراجعة مستقلة." : "تم رفض طلب الانضمام وتحديث حالته في Firestore.");
+      setNotice(nextStatus === "approved" ? "تم اعتماد حساب مقدم الخدمة وإنشاء ملفه في قاعدة البيانات. حالة التحقق التجاري تبقى بحاجة إلى مراجعة مستقلة." : "تم رفض طلب الانضمام وتحديث حالته في قاعدة البيانات.");
       await loadData();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تحديث طلب مقدم الخدمة.");
@@ -212,7 +212,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
     </> : <>
       <div className="dashboard-stat-grid"><Stat label="إجمالي العملاء" value={customers.length}/><Stat label="حسابات نشطة" value={customers.filter(x=>x.active).length}/><Stat label="حسابات غير نشطة" value={customers.filter(x=>!x.active).length}/><Stat label="المدن المسجلة" value={new Set(customers.map(x=>x.city).filter(x=>x!=="—")).size}/></div>
       <div className="admin-toolbar admin-filter-bar"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="ابحث باسم العميل أو البريد أو الجوال أو المدينة..." aria-label="بحث العملاء"/><select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">كل الحالات</option><option value="active">نشط</option><option value="inactive">غير نشط</option></select><span>النتائج: {filteredCustomers.length}</span></div>
-      {loading?<section className="admin-panel"><p>جارٍ تحميل حسابات العملاء...</p></section>:<section className="admin-panel"><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>العميل / UID</th><th>البريد الإلكتروني</th><th>رقم الجوال</th><th>المدينة</th><th>تاريخ التسجيل</th><th>الحالة</th></tr></thead><tbody>{filteredCustomers.map(c=><tr key={c.id}><td><b>{c.name}</b><small>{c.id}</small></td><td>{c.email}</td><td>{c.phone}</td><td>{c.city}</td><td>{c.createdAt}</td><td><Status value={c.active?"approved":"suspended"}/></td></tr>)}{filteredCustomers.length===0&&<tr><td colSpan={6} className="admin-empty-state">لا توجد حسابات عملاء فعلية تطابق البحث. لن تظهر حسابات العرض التجريبي هنا.</td></tr>}</tbody></table></div><p className="admin-footnote">تُعرض الحسابات التي أنشأها المستخدمون فعلياً. لا نعرض بيانات تواصل أو أسماء افتراضية، ولا نعدّل حالة حساب العميل من هذه الشاشة قبل إضافة آلية تعليق آمنة عبر Firebase Admin.</p></section>}
+      {loading?<section className="admin-panel"><p>جارٍ تحميل حسابات العملاء...</p></section>:<section className="admin-panel"><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>العميل / UID</th><th>البريد الإلكتروني</th><th>رقم الجوال</th><th>المدينة</th><th>تاريخ التسجيل</th><th>الحالة</th></tr></thead><tbody>{filteredCustomers.map(c=><tr key={c.id}><td><b>{c.name}</b><small>{c.id}</small></td><td>{c.email}</td><td>{c.phone}</td><td>{c.city}</td><td>{c.createdAt}</td><td><Status value={c.active?"approved":"suspended"}/></td></tr>)}{filteredCustomers.length===0&&<tr><td colSpan={6} className="admin-empty-state">لا توجد حسابات عملاء فعلية تطابق البحث. لن تظهر حسابات العرض التجريبي هنا.</td></tr>}</tbody></table></div><p className="admin-footnote">تُعرض الحسابات التي أنشأها المستخدمون فعلياً. لا نعرض بيانات تواصل أو أسماء افتراضية، ولا نعدّل حالة حساب العميل من هذه الشاشة قبل إضافة آلية تعليق آمنة عبر خدمة الإدارة.</p></section>}
     </>}
   </AdminChrome>;
 }
