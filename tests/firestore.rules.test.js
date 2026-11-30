@@ -240,6 +240,17 @@ test("provider can create a pending service only for their own approved provider
   }));
 });
 
+test("unverified provider cannot create a service even when its account is active", async () => {
+  const db = testEnv.authenticatedContext("provider-unverified").firestore();
+  await assertFails(setDoc(doc(db, "services/unverified-service"), {
+    ownerUid: "provider-unverified", providerId: "provider-unverified",
+    providerName: "Unverified provider", title: "Catering", slug: "catering-unverified",
+    categoryId: "hospitality", category: "hospitality", kind: "service", city: "Riyadh",
+    description: "Test service", pricingOptions: [], duration: "", minimumQuantity: null,
+    maximumQuantity: null, status: "pending", active: false, createdAt: Date.now(), updatedAt: Date.now(),
+  }));
+});
+
 test("provider can create a quotation only for an order they own", async () => {
   const customerDb = testEnv.authenticatedContext("customer-1").firestore();
   await assertSucceeds(setDoc(doc(customerDb, "orders/owned-order"), {
