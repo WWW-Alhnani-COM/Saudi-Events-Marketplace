@@ -42,7 +42,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       const slotRef = slotId && !slotId.includes("/") ? db.doc("bookingSlots/" + slotId) : null;
       const slotSnapshot = slotRef ? await transaction.get(slotRef) : null;
       if (["accepted", "confirmed", "in_progress"].includes(nextStatus)) {
-        if (!slotRef || !slotSnapshot?.exists || slotSnapshot.data()?.orderId !== orderId || slotSnapshot.data()?.providerId !== order.providerId || lockIds.length < 1) throw new Error("BOOKING_NOT_ACTIVE");
+        if (!slotRef || !slotSnapshot?.exists || slotSnapshot.data()?.orderId !== orderId || slotSnapshot.data()?.providerId !== order.providerId || !["new", "pending", "accepted", "confirmed", "in_progress"].includes(String(slotSnapshot.data()?.status || "")) || lockIds.length < 1) throw new Error("BOOKING_NOT_ACTIVE");
         if (lockSnapshots.some((snap) => !snap.exists || snap.data()?.orderId !== orderId || snap.data()?.providerId !== order.providerId || !["new", "pending", "accepted", "confirmed", "in_progress"].includes(String(snap.data()?.status || "")))) throw new Error("BOOKING_NOT_ACTIVE");
       }
       if (slotRef && slotSnapshot?.exists) transaction.update(slotRef, { status: nextStatus, updatedAt: FieldValue.serverTimestamp() });
