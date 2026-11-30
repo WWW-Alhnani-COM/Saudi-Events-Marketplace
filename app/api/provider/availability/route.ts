@@ -57,7 +57,7 @@ export async function PUT(request: Request) {
     const ref = db.collection("providerAvailability").doc(providerId + "_" + date);
     await ref.set({
       providerId, ownerUid: uid, date, isAvailable, timeSlots: body.timeSlots,
-      note, updatedAt: FieldValue.serverTimestamp(), createdAt: FieldValue.serverTimestamp(),
+      note, updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
     return NextResponse.json({ ok: true, providerId, date });
   } catch (error) {
