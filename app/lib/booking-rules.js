@@ -56,3 +56,7 @@ export function canTransitionOrderStatus(currentStatus, nextStatus, actor) {
   const allowed = TRANSITIONS[actor][String(currentStatus || "")] || [];
   return allowed.includes(String(nextStatus || ""));
 }
+
+export function getOrderNextStatuses(currentStatus, actor) {
+  return [...(TRANSITIONS[actor]?.[String(currentStatus || "")] || [])];
+}
