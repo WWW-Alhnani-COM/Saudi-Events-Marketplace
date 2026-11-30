@@ -60,6 +60,7 @@ const baseOrder = {
 };
 await db.doc("orders/e2e-order-pending").set({ ...baseOrder, status: "confirmed" }, { merge: true });
 await db.doc("orders/e2e-order-completed").set({ ...baseOrder, status: "completed" }, { merge: true });
+await db.doc("orders/e2e-order-ui-completed").set({ ...baseOrder, status: "completed" }, { merge: true });
 await db.doc("services/e2e-service").set({
   ownerUid: "e2e-provider",
   providerId: "e2e-provider-record",
