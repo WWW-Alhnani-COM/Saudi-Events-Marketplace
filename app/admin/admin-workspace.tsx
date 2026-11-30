@@ -4,15 +4,15 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
-import { collection, doc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from "firebase/firestore";
+import { addDoc, collection, doc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../lib/firebase/client";
 
 type Provider = { id: string; ownerUid?: string; source?: "provider" | "application"; name: string; owner: string; type: string; city: string; category: string; submitted: string; status: string; document: string; services: number };
 type AdminOrder = { id: string; customer: string; provider: string; event: string; date: string; city: string; amount: number; status: string };
 type AdminCustomer = { id: string; name: string; email: string; phone: string; city: string; joined: string; status: string };
-type AdminCategory = { id: number; name: string; parent: number | null; active: boolean };
+type AdminCategory = { id: number; firestoreId?: string; name: string; parent: number | null; active: boolean };
 type Plan = { id: string; provider: string; type: string; duration: string; price: number; status: string; start: string; end: string };
-type Banner = { id: number; title: string; placement: string; status: string; description: string };
+type Banner = { id: number; firestoreId?: string; title: string; placement: string; status: string; description: string };
 type Notice = { id: number; title: string; audience: string; date: string; status: string };
 type Role = { id: number; name: string; permissions: string[]; active: boolean };
 type Audit = { id: number; action: string; actor: string; date: string };
@@ -65,9 +65,9 @@ export function AdminWorkspace({page}:{page:string}){
        setProviders([...providersLive, ...applicationsLive]);
        setCustomers(customerDocs.docs.map((item) => { const data = item.data(); return { id: item.id, name: String(data.displayName ?? "عميل"), email: String(data.email ?? ""), phone: String(data.phone ?? ""), city: String(data.city ?? "—"), joined: data.createdAt?.toDate?.()?.toISOString?.().slice(0,10) ?? "", status: data.active === false ? "موقوف" : "نشط" }; }));
        setOrders(orderDocs.docs.map((item) => { const data = item.data(); const customer = customerMap.get(String(data.customerUid ?? "")); return { id: item.id, customer: String(customer?.displayName ?? customer?.email ?? "عميل"), provider: providerMap.get(String(data.providerId ?? "")) ?? "مقدم خدمة", event: String(data.eventType ?? "مناسبة"), date: String(data.eventDate ?? ""), city: String(data.city ?? "—"), amount: Number(data.total ?? 0), status: ({new:"طلب جديد",pending:"قيد المراجعة",quoted:"تم إرسال العرض",negotiating:"قيد التفاوض",accepted:"تم الاتفاق",cancelled:"ملغي",rejected:"مرفوض"} as Record<string,string>)[String(data.status)] ?? String(data.status ?? "—") }; }));
-       setCategories(categoryDocs.docs.map((item, index) => { const data = item.data(); return { id: Number(data.sortOrder ?? index + 1), name: String(data.name ?? ""), parent: data.parentId ? Number(data.parentId) : null, active: data.active !== false }; }));
+       setCategories(categoryDocs.docs.map((item, index) => { const data = item.data(); return { id: Number(data.sortOrder ?? index + 1), firestoreId: item.id, name: String(data.name ?? ""), parent: data.parentId ? Number(data.parentId) : null, active: data.active !== false }; }));
        setPlans(subscriptionDocs.docs.map((item) => { const data = item.data(); return { id: item.id, provider: String(data.providerName ?? data.ownerUid ?? "مقدم خدمة"), type: String(data.accountType ?? "—"), duration: String(data.plan ?? data.duration ?? "—"), price: Number(data.price ?? 0), status: String(data.status ?? "—"), start: String(data.startDate ?? "—"), end: String(data.endDate ?? "—") }; }));
-       setBanners(bannerDocs.docs.map((item, index) => { const data = item.data(); return { id: Number(data.sortOrder ?? index + 1), title: String(data.title ?? ""), placement: String(data.placement ?? "الرئيسية"), status: String(data.status ?? "مسودة"), description: String(data.description ?? "") }; }));
+       setBanners(bannerDocs.docs.map((item, index) => { const data = item.data(); return { id: Number(data.sortOrder ?? index + 1), firestoreId: item.id, title: String(data.title ?? ""), placement: String(data.placement ?? "الرئيسية"), status: String(data.status ?? "مسودة"), description: String(data.description ?? "") }; }));
        setNotices(noticeDocs.docs.map((item) => { const data = item.data(); return { id: Number(item.id) || 0, title: String(data.title ?? data.message ?? ""), audience: String(data.audience ?? data.recipientUid ?? "مستخدمون"), date: data.createdAt?.toDate?.()?.toISOString?.().slice(0,10) ?? "", status: String(data.status ?? "مرسل") }; }));
        setAudit(auditDocs.docs.map((item) => { const data = item.data(); return { id: Number(item.id) || 0, action: String(data.action ?? ""), actor: String(data.actorName ?? data.actorUid ?? "مدير النظام"), date: data.createdAt?.toDate?.()?.toLocaleString?.("ar-SA") ?? "" }; }));
      } catch (error) {
@@ -89,7 +89,7 @@ export function AdminWorkspace({page}:{page:string}){
  const filteredRoles=useMemo(()=>roles.filter(x=>(x.name+" "+x.permissions.join(" ")).toLowerCase().includes(search.toLowerCase())&&(statusFilter==="all"||(statusFilter==="نشط"?x.active:!x.active))),[roles,search,statusFilter]);
  const filteredAudit=useMemo(()=>audit.filter(x=>(x.action+" "+x.actor+" "+x.date).toLowerCase().includes(search.toLowerCase())),[audit,search]);
  async function logout(){if(!firebaseAuth)return;await signOut(firebaseAuth);router.replace("/admin/login")}
- function log(action:string){setAudit(old=>[{id:Date.now(),action,actor:"مدير النظام (تجريبي)",date:new Date().toLocaleString("ar-SA")},...old]);setToast(action);window.setTimeout(()=>setToast(""),3000)}
+ function log(action:string){setToast(action);window.setTimeout(()=>setToast(""),3000)}
  async function providerStatus(id:string,status:string){
    if(!firestore){setToast("Firebase غير مهيأ؛ لم يتم حفظ التغيير.");return;}
    const item=providers.find((provider)=>provider.id===id);
@@ -114,9 +114,9 @@ export function AdminWorkspace({page}:{page:string}){
      log("تم حفظ حالة مقدم الخدمة "+id+" في Firestore: "+status);
    }catch(error){setToast(error instanceof Error?"تعذر حفظ القرار: "+error.message:"تعذر حفظ قرار مراجعة مقدم الخدمة.");}
  }
- function submitCategory(e:FormEvent){e.preventDefault();if(!categoryName.trim())return;setCategories(old=>[...old,{id:Date.now(),name:categoryName.trim(),parent:parent==="root"?null:Number(parent),active:true}]);setCategoryName("");log("إضافة تصنيف: "+categoryName)}
- function toggleCategory(id:number){setCategories(old=>old.map(x=>x.id===id?{...x,active:!x.active}:x));log("تغيير حالة التصنيف رقم "+id)}
- function submitBanner(e:FormEvent){e.preventDefault();setBanners(old=>[{id:Date.now(),title:bannerTitle,placement:"الرئيسية",status:"مسودة",description:"عنصر محتوى تجريبي"},...old]);setBannerTitle("");setBannerOpen(false);log("إضافة بنر: "+bannerTitle)}
+ async function submitCategory(e:FormEvent){e.preventDefault();if(!categoryName.trim()||!firestore)return;try{const ref=await addDoc(collection(firestore,"categories"),{name:categoryName.trim(),parentId:parent==="root"?null:Number(parent),active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});setCategories(old=>[...old,{id:Date.now(),firestoreId:ref.id,name:categoryName.trim(),parent:parent==="root"?null:Number(parent),active:true}]);setCategoryName("");log("تم حفظ التصنيف في Firestore");}catch(error){setToast(error instanceof Error?error.message:"تعذر حفظ التصنيف.");}}
+ async function toggleCategory(id:number){const item=categories.find(x=>x.id===id);if(!item||!item.firestoreId||!firestore)return;try{await updateDoc(doc(firestore,"categories",item.firestoreId),{active:!item.active,updatedAt:serverTimestamp()});setCategories(old=>old.map(x=>x.id===id?{...x,active:!x.active}:x));log("تم تحديث حالة التصنيف في Firestore");}catch(error){setToast(error instanceof Error?error.message:"تعذر تحديث التصنيف.");}}
+ async function submitBanner(e:FormEvent){e.preventDefault();if(!bannerTitle.trim()||!firestore)return;try{const payload={title:bannerTitle.trim(),placement:"الرئيسية",status:"draft",description:"",createdAt:serverTimestamp(),updatedAt:serverTimestamp()};const ref=await addDoc(collection(firestore,"banners"),payload);setBanners(old=>[{id:Date.now(),firestoreId:ref.id,title:payload.title,placement:payload.placement,status:"مسودة",description:payload.description},...old]);setBannerTitle("");setBannerOpen(false);log("تم حفظ البنر كمسودة في Firestore");}catch(error){setToast(error instanceof Error?error.message:"تعذر حفظ البنر.");}}
  function submitNotice(e:FormEvent){e.preventDefault();setNotices(old=>[{id:Date.now(),title:noticeTitle,audience:"جميع المستخدمين",date:new Date().toISOString().slice(0,10),status:"مسودة"},...old]);setNoticeTitle("");setNoticeOpen(false);log("إنشاء إشعار: "+noticeTitle)}
  function submitRole(e:FormEvent){e.preventDefault();setRoles(old=>[...old,{id:Date.now(),name:roleName,permissions:["لوحة التحكم"],active:true}]);setRoleName("");setRoleOpen(false);log("إضافة دور: "+roleName)}
  const csv=()=>{const content=["رقم الطلب,العميل,مقدم الخدمة,المناسبة,التاريخ,المدينة,القيمة,الحالة",...orders.map(o=>[o.id,o.customer,o.provider,o.event,o.date,o.city,o.amount,o.status].join(","))].join("\n");const blob=new Blob(["\uFEFF"+content],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="events-orders-demo.csv";a.click();URL.revokeObjectURL(url);log("تصدير تقرير الطلبات CSV")};
