@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test:rules": "node --test tests/firestore.rules.test.js",
-    "test:booking": "node --test tests/booking-rules.test.mjs"
+    "test:booking": "node --test tests/booking-rules.test.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "next": "latest",
@@ -26,6 +27,7 @@
     "eslint-config-next": "latest",
     "typescript": "latest",
     "@firebase/rules-unit-testing": "^5.0.0",
-    "firebase-tools": "^14.0.0"
+    "firebase-tools": "^14.0.0",
+    "@playwright/test": "^1.56.1"
   }
 }

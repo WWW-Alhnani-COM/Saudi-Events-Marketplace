@@ -2,16 +2,32 @@ import { cert, getApps, initializeApp, type ServiceAccount } from "firebase-admi
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 
-export function getAdminServices() {
+function getAdminApp() {
+  const existing = getApps()[0];
+  if (existing) return existing;
+
+  // Emulator mode deliberately avoids production service-account credentials.
+  // The Firebase Admin SDK routes requests to local emulators via the standard
+  // FIRESTORE_EMULATOR_HOST and FIREBASE_AUTH_EMULATOR_HOST variables.
+  if (process.env.FIRESTORE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+    return initializeApp({
+      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || process.env.GCLOUD_PROJECT || "demo-saudi-events",
+    });
+  }
+
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
   const serviceAccount = JSON.parse(raw) as ServiceAccount;
-  const app = getApps()[0] ?? initializeApp({
+  return initializeApp({
     credential: cert({
       ...serviceAccount,
-      privateKey:  serviceAccount.privateKey?.replace(/\\n/g, "\n"),
+      privateKey: serviceAccount.privateKey?.replace(/\\n/g, "\n"),
     }),
   });
+}
+
+export function getAdminServices() {
+  const app = getAdminApp();
   return { app, auth: getAuth(app), db: getFirestore(app) };
 }
 
