@@ -54,7 +54,7 @@ export function AdminSupportWorkspace() {
  }
  async function sendReply(event:FormEvent){
   event.preventDefault();if(!replyText.trim()||busy)return;setBusy(true);setError("");
-  try{await adminRequest("POST",{text:replyText.trim()});setReplyText("");}
+  try{await adminRequest("POST",{text:replyText.trim()});setReplyText("");if(selected.status==="new")setSelected({...selected,status:"in_progress"});}
   catch(e){setError(e instanceof Error?e.message:"تعذر إرسال الرد.");}
   finally{setBusy(false);}
  }
