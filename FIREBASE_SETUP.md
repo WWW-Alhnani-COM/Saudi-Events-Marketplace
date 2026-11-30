@@ -41,16 +41,18 @@ The maintained rules are in `firestore.rules`. They deny access by default and r
 
 Important:
 - A provider must have a `providers/{providerId}` document with `ownerUid` equal to their Auth UID before creating services or quotations.
-- A provider must have `status: "approved"` before a customer can create an order for them.
+- Marketplace actions require an approved, active provider profile with both `verificationStatus: "verified"` and `isVerified: true`.
 - Public service reads require `status: "published"` and `active: true`.
 - Provider records are private: only the owning provider and active administrators can read `providers/{providerId}`. These documents contain contact and commercial-registration fields; public discovery must use a separately sanitized public-profile collection.
 - Provider applications are limited to one document whose ID matches the authenticated UID.
-- Orders can only target providers whose profile is both `approved` and `active`.
+- Customers can only create orders for providers whose profile is approved, active, and manually verified.
+- Providers can upload documents to their own private application path, but cannot change their own verification status or approve themselves.
+- Creating services, quotations, provider order actions, and provider-side conversations is blocked by rules until the provider is verified.
 - Conversation creation currently supports exactly two participants.
 - Admin audit events are server-only; browser clients cannot create them.
 - Firestore rules are not filters. Queries must constrain results so every returned document satisfies its read rule.
 
-These rules are a security baseline, not a production certification. The app's current dashboards and marketplace screens still use demo/localStorage behavior; they have not yet been migrated to Firestore. Do not assume the UI is database-connected.
+These rules are a security baseline, not a production certification. Review the automated Emulator tests and CI result before deploying any rules changes.
 
 ## 6. Test before publishing
 
@@ -61,16 +63,18 @@ Before using real customer data, test both allowed and denied operations with th
 - customers cannot create orders for providers that are inactive, even if their status is `approved`
 - a user cannot read another user's private profile
 - a provider cannot change `ownerUid`, approval status, or publish a service
-- a customer cannot create an order for an unapproved provider
+- a customer cannot create an order for an unverified provider
+- an unverified provider cannot create a service or send a quotation
+- a provider can append verification documents to their own application but cannot set its status to verified
 - a non-participant cannot read a conversation or its messages
 - a conversation participant cannot add or remove participants
 - a browser client cannot create admin audit records
 
 Do not describe the rules as tested unless these checks have actually been run.
 
-## 7. Free-plan and file-storage boundary
+## 7. Provider document storage
 
-This integration does not upload files. Firebase Storage is not initialized. Do not enable Blaze or attach a payment method without explicit project-owner approval. Until a separately approved storage option is selected, provider documents and media are not uploaded or stored.
+Provider verification documents are uploaded to `provider-applications/{AUTH_UID}/...` using Firebase Storage. The owner can upload PDF or image files up to 10 MB; read access is limited by Storage Rules to the owner and active administrators. New verification uploads store their Storage path rather than a public download token. The admin verification screen requests a short-lived, five-minute signed URL from the server after checking the administrator session. Configure `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` (or `FIREBASE_STORAGE_BUCKET`) for the correct project bucket. Do not expose service-account credentials in browser variables.
 
 ## 8. Render environment variables
 
@@ -78,7 +82,7 @@ Add the `NEXT_PUBLIC_FIREBASE_*` values from `.env.example` in the Render servic
 
 ## 9. Firebase Admin SDK on Render
 
-Add `FIREBASE_SERVICE_ACCOUNT_JSON` as a secret environment variable in the Render service. Paste the complete service-account JSON from the correct Firebase project. Never add it to Git, `render.yaml`, or any `NEXT_PUBLIC_*` variable. This credential is used by the server-side route that provisions additional administrator accounts.
+Add `FIREBASE_SERVICE_ACCOUNT_JSON` as a secret environment variable in the Render service. Paste the complete service-account JSON from the correct Firebase project. Never add it to Git, `render.yaml`, or any `NEXT_PUBLIC_*` variable. This credential is used by server-side routes that provision provider accounts and pending-payment subscriptions, execute manual verification decisions, and create short-lived document-viewing URLs. Ensure the secret belongs to the same Firebase project as the web app. Never send this credential to the browser.
 
 ## 10. Administrator login
 
@@ -90,7 +94,7 @@ Add `FIREBASE_SERVICE_ACCOUNT_JSON` as a secret environment variable in the Rend
 
 ## Current implementation boundary
 
-The SDK initialization module is available at `app/lib/firebase/client.ts`. Administrator sign-in and the admin route guard are implemented in `app/admin/login/page.tsx`, `app/admin/admin-auth-guard.tsx`, and `app/admin/layout.tsx`. The remaining marketplace and dashboard data still use demo/localStorage behavior and have not been migrated to Firestore. The current administrator dashboard is therefore protected by Firebase sign-in but its displayed records and actions are still demonstration data. No lint/build or deployed sign-in test has been performed as part of this change.
+The SDK initialization module is available at `app/lib/firebase/client.ts`. Administrator sign-in and the admin route guard are implemented in `app/admin/login/page.tsx`, `app/admin/admin-auth-guard.tsx`, and `app/admin/layout.tsx`. Provider account provisioning and verification are implemented by server routes under `app/api/admin/providers/`; the provider uploads documents from `/provider/profile`, and administrators review them at `/admin/verifications`. Verification is manual in the current version. No government identity or commercial-registration API is connected; such integration is a future production enhancement and must not be represented as active.
 
 
 ## 11. Operational integration scope
