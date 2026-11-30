@@ -22,15 +22,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "يجب استخدام حساب عميل نشط لإرسال الطلب." }, { status: 403 });
     }
 
-    const body = await request.json() as { eventDate?: string; eventTime?: string; city?: string; venue?: string; guestCount?: number; notes?: string };
+    const body = await request.json() as { customerName?: string; eventDate?: string; eventTime?: string; city?: string; venue?: string; guestCount?: number; notes?: string };
+    const customerName = String(body.customerName || "").trim();
     const eventDate = String(body.eventDate || "").trim();
     const eventTime = String(body.eventTime || "").trim();
     const city = String(body.city || "").trim();
     const venue = String(body.venue || "").trim();
     const notes = String(body.notes || "").trim();
     const guestCount = Number(body.guestCount || 1);
-    if (!isValidEventDate(eventDate) || !timePattern.test(eventTime) || !city || city.length > 100 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
-      return NextResponse.json({ error: "تحقق من تاريخ ووقت المناسبة والمدينة وبقية البيانات." }, { status: 400 });
+    if (!customerName || customerName.length > 120 || !isValidEventDate(eventDate) || !timePattern.test(eventTime) || !city || city.length > 100 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
+      return NextResponse.json({ error: "تحقق من اسم العميل وتاريخ ووقت المناسبة والمدينة وبقية البيانات." }, { status: 400 });
     }
 
     const cartSnapshot = await db.collection("customerCart").where("ownerUid", "==", caller.uid).get();
@@ -176,7 +177,7 @@ export async function POST(request: Request) {
         }));
         const subtotal = items.reduce((sum, item) => sum + item.total, 0);
         transaction.create(orderRef, {
-          customerUid: caller.uid, providerId, providerUid: String(first.service.ownerUid),
+          customerUid: caller.uid, customerName, providerId, providerUid: String(first.service.ownerUid),
           providerName: String(first.service.providerName || first.provider.businessName || first.provider.displayName || "مقدم خدمة"),
           serviceId: first.serviceId, serviceTitle: items.map((item) => item.serviceTitle).join("، "),
           serviceIds: providerEntries.map((entry) => entry.serviceId), items,
