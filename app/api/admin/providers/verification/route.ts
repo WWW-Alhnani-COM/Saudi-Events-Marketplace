@@ -1,0 +1,66 @@
+import { NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
+import { requireAdmin } from "../../../../lib/firebase/admin-server";
+
+export async function POST(request: Request) {
+  try {
+    const { db, caller } = await requireAdmin(request);
+    const body = await request.json() as { uid?: string; decision?: string; reason?: string };
+    const uid = String(body.uid || "").trim();
+    const decision = String(body.decision || "");
+    const reason = String(body.reason || "").trim();
+    if (!uid || !["verified", "rejected"].includes(decision)) {
+      return NextResponse.json({ error: "بيانات إجراء التوثيق غير مكتملة." }, { status: 400 });
+    }
+    const applicationRef = db.doc("providerApplications/" + uid);
+    const providerRef = db.doc("providers/" + uid);
+    const userRef = db.doc("users/" + uid);
+    const [application, provider, user] = await Promise.all([applicationRef.get(), providerRef.get(), userRef.get()]);
+    if (!application.exists || !user.exists || user.data()?.role !== "provider") {
+      return NextResponse.json({ error: "لم يتم العثور على حساب مقدم الخدمة المطلوب." }, { status: 404 });
+    }
+    const appData = application.data() || {};
+    const docs = Array.isArray(appData.documents) ? appData.documents : [];
+    const hasDocuments = docs.length > 0 || (typeof appData.documentUrl === "string" && appData.documentUrl.length > 0);
+    if (decision === "verified" && !hasDocuments) {
+      return NextResponse.json({ error: "لا يمكن توثيق الحساب قبل رفع وثيقة واحدة على الأقل." }, { status: 400 });
+    }
+    const now = FieldValue.serverTimestamp();
+    const batch = db.batch();
+    batch.set(applicationRef, {
+      verificationStatus: decision,
+      documentStatus: decision === "verified" ? "approved" : "rejected",
+      verificationReason: decision === "rejected" ? reason : "",
+      verifiedAt: decision === "verified" ? now : null,
+      verifiedBy: caller.uid,
+      updatedAt: now,
+    }, { merge: true });
+    batch.set(providerRef, {
+      ownerUid: uid,
+      status: "approved",
+      active: true,
+      verificationStatus: decision,
+      isVerified: decision === "verified",
+      verificationReason: decision === "rejected" ? reason : "",
+      verifiedAt: decision === "verified" ? now : null,
+      verifiedBy: caller.uid,
+      updatedAt: now,
+    }, { merge: true });
+    if (decision === "verified") batch.update(userRef, { role: "provider", active: true, updatedAt: now });
+    batch.set(db.collection("notifications").doc(), {
+      recipientUid: uid,
+      title: decision === "verified" ? "تم توثيق حسابك" : "تحتاج وثائق حسابك إلى مراجعة",
+      message: decision === "verified" ? "تم اعتماد وثائقك وتفعيل إمكانات مقدم الخدمة." : (reason || "يرجى مراجعة الوثائق ورفع مستندات صحيحة ومقروءة ثم إعادة المحاولة."),
+      type: "provider_verification",
+      isRead: false,
+      createdAt: now,
+    });
+    await batch.commit();
+    return NextResponse.json({ ok: true, uid, verificationStatus: decision });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    const status = code === "AUTH_REQUIRED" ? 401 : code === "ADMIN_REQUIRED" ? 403 : code.includes("not configured") ? 503 : 400;
+    const message = code === "AUTH_REQUIRED" ? "يلزم تسجيل الدخول." : code === "ADMIN_REQUIRED" ? "لا تملك صلاحية تنفيذ التوثيق." : error instanceof Error ? error.message : "تعذر تنفيذ إجراء التوثيق.";
+    return NextResponse.json({ error: message }, { status });
+  }
+}
