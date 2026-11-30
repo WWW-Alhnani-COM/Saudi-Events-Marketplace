@@ -71,7 +71,7 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
       };
       if (found.empty) await addDoc(collection(db, "customerCart"), { ...payload, createdAt: serverTimestamp() });
       else {
-        await updateDoc(doc(db, "customerCart", found.docs[0].id), { quantity, estimatedTotal: total, updatedAt: serverTimestamp() });
+        await updateDoc(doc(db, "customerCart", found.docs[0].id), { quantity, estimatedTotal: total, customizations, eventDate, guestCount: Math.max(1, Number(guestCount) || 1), customizationNotes: eventDetails.trim(), city: eventCity || service.city, updatedAt: serverTimestamp() });
       }
       setCartMessage("تم حفظ الخدمة في سلة التسوق بحسابك.");
     } catch (error) { setCartMessage(error instanceof Error ? error.message : "تعذرت إضافة الخدمة إلى السلة."); }
