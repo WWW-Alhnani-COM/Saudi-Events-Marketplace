@@ -126,6 +126,12 @@ export async function POST(request: Request) {
       const serviceById = new Map(currentServices.map((snap) => [snap.id, snap.data()!]));
       const providerById = new Map(currentProviders.map((snap) => [snap.id, snap.data()!]));
       if (entries.some((entry) => providerById.get(entry.providerId)?.ownerUid !== serviceById.get(entry.serviceId)?.ownerUid)) throw new Error("PROVIDER_NOT_VERIFIED");
+      if (entries.some((entry) => {
+        const fresh = serviceById.get(entry.serviceId);
+        return !fresh || fresh.providerId !== entry.providerId
+          || JSON.stringify(fresh.pricingOptions || []) !== JSON.stringify(entry.service.pricingOptions || [])
+          || JSON.stringify(fresh.options || []) !== JSON.stringify(entry.service.options || []);
+      })) throw new Error("SERVICE_CHANGED");
 
       availabilitySnapshots.forEach((snap) => {
         if (!snap.exists) return;
@@ -172,7 +178,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     const status = code === "SERVICE_NOT_FOUND" || code === "PROVIDER_NOT_FOUND" ? 404
-      : ["SERVICE_NOT_PUBLISHED", "PROVIDER_NOT_VERIFIED", "CART_CHANGED", "SLOT_ALREADY_BOOKED", "DATE_UNAVAILABLE", "TIME_UNAVAILABLE"].includes(code) ? 409
+      : ["SERVICE_NOT_PUBLISHED", "PROVIDER_NOT_VERIFIED", "CART_CHANGED", "SERVICE_CHANGED", "SLOT_ALREADY_BOOKED", "DATE_UNAVAILABLE", "TIME_UNAVAILABLE"].includes(code) ? 409
       : ["INVALID_PRICING", "INVALID_QUANTITY", "INVALID_TOTAL", "INVALID_CUSTOMIZATION"].includes(code) ? 400
       : code.includes("not configured") ? 503 : 500;
     const message = code === "SERVICE_NOT_FOUND" ? "إحدى الخدمات لم تعد موجودة."
@@ -186,6 +192,7 @@ export async function POST(request: Request) {
       : code === "DATE_UNAVAILABLE" ? "أحد مقدمي الخدمات غير متاح في التاريخ المحدد."
       : code === "TIME_UNAVAILABLE" ? "الوقت المحدد خارج أوقات التوافر لأحد مقدمي الخدمات."
       : code === "CART_CHANGED" ? "تغيرت السلة أثناء إرسال الطلب. حدّث الصفحة ثم حاول مجدداً."
+      : code === "SERVICE_CHANGED" ? "تغيرت بيانات الخدمة أو تسعيرها أثناء الإرسال. أعد تحميل الصفحة وحاول مجدداً."
       : "تعذر إرسال الطلبات حالياً.";
     return NextResponse.json({ error: message }, { status });
   }
