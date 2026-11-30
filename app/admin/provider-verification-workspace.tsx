@@ -43,13 +43,14 @@ export function ProviderVerificationWorkspace() {
         const uid = String(app.ownerUid || item.id);
         const provider = providerMap.get(uid) || {};
         const rawDocs = Array.isArray(app.documents) ? app.documents as VerificationDocument[] : [];
+        const applicationDocs = rawDocs.length ? rawDocs : (typeof app.documentStoragePath === "string" && app.documentStoragePath ? [{ type: "commercial_register", label: "وثيقة النشاط", storagePath: app.documentStoragePath }] : []);
         return {
           uid, name: String(app.displayName || provider.displayName || "مقدم خدمة"),
           email: String(app.email || provider.email || ""), phone: String(app.phone || provider.phone || ""),
           city: String(app.city || provider.city || ""), businessName: String(app.businessName || provider.businessName || ""),
           accountType: String(app.accountType || provider.accountType || "individual"),
           status: String(app.verificationStatus || provider.verificationStatus || (app.documentStatus === "uploaded" ? "pending" : "not_uploaded")),
-          documents: rawDocs, legacyDocumentUrl: String(app.documentUrl || provider.documentUrl || ""),
+          documents: applicationDocs, legacyDocumentUrl: String(app.documentUrl || provider.documentUrl || ""),
           reason: String(app.verificationReason || provider.verificationReason || ""),
         } satisfies ProviderVerification;
       });
@@ -61,7 +62,7 @@ export function ProviderVerificationWorkspace() {
           email: String(data.email || ""), phone: String(data.phone || ""), city: String(data.city || ""),
           businessName: String(data.businessName || ""), accountType: String(data.accountType || "individual"),
           status: String(data.verificationStatus || "pending"),
-          documents: Array.isArray(data.documents) ? data.documents as VerificationDocument[] : [],
+          documents: Array.isArray(data.documents) ? data.documents as VerificationDocument[] : (typeof data.documentStoragePath === "string" && data.documentStoragePath ? [{ type: "commercial_register", label: "وثيقة النشاط", storagePath: data.documentStoragePath }] : []),
           legacyDocumentUrl: String(data.documentUrl || ""), reason: String(data.verificationReason || ""),
         } satisfies ProviderVerification;
       });
