@@ -51,11 +51,15 @@ beforeEach(async () => {
       ownerUid: "provider-1",
       status: "approved",
       active: true,
+      verificationStatus: "verified",
+      isVerified: true,
       email: "private@example.test",
       phone: "+966500000001",
       commercialRegisterNumber: "1010000000",
     });
-    await setDoc(doc(db, "providers/other-provider"), { ownerUid: "other-provider", status: "approved", active: true });
+    await setDoc(doc(db, "providers/other-provider"), { ownerUid: "other-provider", status: "approved", active: true, verificationStatus: "verified", isVerified: true });
+    await setDoc(doc(db, "users/provider-unverified"), { uid: "provider-unverified", role: "provider", active: true });
+    await setDoc(doc(db, "providers/provider-unverified"), { ownerUid: "provider-unverified", status: "approved", active: true, verificationStatus: "pending", isVerified: false });
     await setDoc(doc(db, "providers/inactive-provider"), {
       ownerUid: "inactive-provider",
       status: "approved",
@@ -115,7 +119,7 @@ test("customer cannot create an order for an inactive provider", async () => {
   }));
 });
 
-test("customer can create an order for an approved and active provider", async () => {
+test("customer can create an order for an approved, active, verified provider", async () => {
   const db = testEnv.authenticatedContext("customer-1").firestore();
   await assertSucceeds(setDoc(doc(db, "orders/order-active"), {
     customerUid: "customer-1",
@@ -133,6 +137,16 @@ test("customer can create an order for an approved and active provider", async (
     status: "new",
     createdAt: Date.now(),
     updatedAt: Date.now(),
+  }));
+});
+
+test("customer cannot create an order for an unverified provider", async () => {
+  const db = testEnv.authenticatedContext("customer-1").firestore();
+  await assertFails(setDoc(doc(db, "orders/order-unverified"), {
+    customerUid: "customer-1", providerId: "provider-unverified", providerUid: "provider-unverified",
+    serviceId: "service-1", eventType: "wedding", eventDate: "2027-01-01", eventTime: "18:00",
+    city: "Riyadh", venue: "Venue", guestCount: 100, items: [], notes: "", status: "new",
+    createdAt: Date.now(), updatedAt: Date.now(),
   }));
 });
 
@@ -166,6 +180,24 @@ test("provider application must use the authenticated UID as document ID", async
     doc(db, "providerApplications/random-document-id"),
     application,
   ));
+});
+
+test("provider can upload verification documents but cannot self-approve", async () => {
+  const db = testEnv.authenticatedContext("provider-pending-1", {
+    email: "pending@example.test",
+  }).firestore();
+  await setDoc(doc(db, "providerApplications/provider-pending-1"), {
+    ownerUid: "provider-pending-1", status: "pending", documentStatus: "not_uploaded",
+    displayName: "Pending provider", email: "pending@example.test",
+    createdAt: Date.now(), updatedAt: Date.now(),
+  });
+  await assertSucceeds(updateDoc(doc(db, "providerApplications/provider-pending-1"), {
+    documents: [{ type: "commercial_register", storagePath: "provider-applications/provider-pending-1/file.pdf", status: "pending" }],
+    documentStatus: "uploaded", verificationStatus: "pending", updatedAt: Date.now(),
+  }));
+  await assertFails(updateDoc(doc(db, "providerApplications/provider-pending-1"), {
+    verificationStatus: "verified", updatedAt: Date.now(),
+  }));
 });
 
 test("administrator can approve a pending provider account", async () => {
@@ -205,6 +237,55 @@ test("provider can create a pending service only for their own approved provider
     active: false,
     createdAt: Date.now(),
     updatedAt: Date.now(),
+  }));
+});
+
+test("unverified provider cannot create a service even when its account is active", async () => {
+  const db = testEnv.authenticatedContext("provider-unverified").firestore();
+  await assertFails(setDoc(doc(db, "services/unverified-service"), {
+    ownerUid: "provider-unverified", providerId: "provider-unverified",
+    providerName: "Unverified provider", title: "Catering", slug: "catering-unverified",
+    categoryId: "hospitality", category: "hospitality", kind: "service", city: "Riyadh",
+    description: "Test service", pricingOptions: [], duration: "", minimumQuantity: null,
+    maximumQuantity: null, status: "pending", active: false, createdAt: Date.now(), updatedAt: Date.now(),
+  }));
+});
+
+test("unverified provider cannot update conversations or send messages", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "orders/unverified-order"), {
+      customerUid: "customer-1",
+      providerId: "provider-unverified",
+      providerUid: "provider-unverified",
+    });
+    await setDoc(doc(db, "conversations/unverified-order"), {
+      participantUids: ["provider-unverified", "customer-1"],
+      orderId: "unverified-order",
+      lastMessage: "",
+      lastMessageAt: Date.now(),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+  });
+  const db = testEnv.authenticatedContext("provider-unverified").firestore();
+  await assertFails(setDoc(doc(db, "conversations/new-unverified-order"), {
+    participantUids: ["provider-unverified", "customer-1"],
+    orderId: "unverified-order",
+    lastMessage: "",
+    lastMessageAt: Date.now(),
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  }));
+  await assertFails(updateDoc(doc(db, "conversations/unverified-order"), {
+    lastMessage: "غير مصرح",
+    updatedAt: Date.now(),
+  }));
+  await assertFails(setDoc(doc(db, "conversations/unverified-order/messages/message-1"), {
+    senderUid: "provider-unverified",
+    text: "غير مصرح",
+    type: "text",
+    createdAt: Date.now(),
   }));
 });
 

@@ -30,7 +30,9 @@ service cloud.firestore {
     function isProviderApproved(providerId) {
       return exists(/databases/$(database)/documents/providers/$(providerId))
         && get(/databases/$(database)/documents/providers/$(providerId)).data.status == 'approved'
-        && get(/databases/$(database)/documents/providers/$(providerId)).data.active == true;
+        && get(/databases/$(database)/documents/providers/$(providerId)).data.active == true
+        && get(/databases/$(database)/documents/providers/$(providerId)).data.verificationStatus == 'verified'
+        && get(/databases/$(database)/documents/providers/$(providerId)).data.isVerified == true;
     }
 
     match /users/{uid} {
@@ -68,13 +70,24 @@ service cloud.firestore {
         && applicationId == request.auth.uid
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.status == 'pending'
+        && (!('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus == 'pending')
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'accountType', 'businessName', 'commercialRegisterNumber', 'displayName',
-          'email', 'phone', 'city', 'categories', 'documentStatus', 'documentUrl', 'logoUrl',
-          'businessType', 'description', 'status', 'createdAt', 'updatedAt'
+          'email', 'phone', 'city', 'categories', 'documentStatus', 'documentUrl', 'documentStoragePath', 'logoUrl',
+          'businessType', 'description', 'status', 'documents', 'verificationStatus', 'createdAt', 'updatedAt'
         ]);
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['documents', 'documentStatus', 'updatedAt', 'verificationStatus'])
+          && request.resource.data.documents is list
+          && request.resource.data.documentStatus == 'uploaded'
+          && (request.resource.data.verificationStatus == resource.data.verificationStatus
+            || (!('verificationStatus' in resource.data) && request.resource.data.verificationStatus == 'pending')
+            || (resource.data.verificationStatus == 'rejected' && request.resource.data.verificationStatus == 'pending')));
+      allow delete: if isAdmin();
     }
 
     // Public-business prospect records are private to administrators until ownership is claimed and verified.
@@ -107,6 +120,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && ownsProvider(request.resource.data.providerId)
+        && isProviderApproved(request.resource.data.providerId)
         && request.resource.data.status == 'pending'
         && request.resource.data.active == false
         && request.resource.data.keys().hasOnly([
@@ -117,6 +131,7 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (signedIn()
           && resource.data.ownerUid == request.auth.uid
+          && isProviderApproved(resource.data.providerId)
           && request.resource.data.ownerUid == resource.data.ownerUid
           && request.resource.data.providerId == resource.data.providerId
           && request.resource.data.status == resource.data.status
@@ -128,6 +143,7 @@ service cloud.firestore {
           ]));
       allow delete: if isAdmin()
         || (signedIn() && resource.data.ownerUid == request.auth.uid
+          && isProviderApproved(resource.data.providerId)
           && resource.data.status != 'published');
     }
 
@@ -164,6 +180,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
         || (signedIn()
           && ownsProvider(resource.data.providerId)
+          && isProviderApproved(resource.data.providerId)
           && request.resource.data.customerUid == resource.data.customerUid
           && request.resource.data.providerId == resource.data.providerId
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -177,6 +194,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.providerUid == request.auth.uid
         && ownsProvider(request.resource.data.providerId)
+        && isProviderApproved(request.resource.data.providerId)
         && request.resource.data.status == 'sent'
         && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.providerId == request.resource.data.providerId
@@ -215,6 +233,8 @@ service cloud.firestore {
         && request.auth.uid in request.resource.data.participantUids
         && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
         && request.resource.data.participantUids.hasAll([get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerUid, get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.providerUid])
+        && (request.auth.uid != get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.providerUid
+          || isProviderApproved(get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.providerId))
         && request.resource.data.keys().hasOnly([
           'participantUids', 'orderId', 'createdAt',
           'updatedAt', 'lastMessage', 'lastMessageAt'
@@ -222,6 +242,8 @@ service cloud.firestore {
       allow read: if (signedIn() && request.auth.uid in resource.data.participantUids) || isAdmin();
       allow update: if signedIn()
         && request.auth.uid in resource.data.participantUids
+        && (request.auth.uid != get(/databases/$(database)/documents/orders/$(resource.data.orderId)).data.providerUid
+          || isProviderApproved(get(/databases/$(database)/documents/orders/$(resource.data.orderId)).data.providerId))
         && request.resource.data.participantUids == resource.data.participantUids
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'updatedAt', 'lastMessage', 'lastMessageAt'
@@ -237,6 +259,8 @@ service cloud.firestore {
         allow read: if isConversationParticipant() || isAdmin();
         allow create: if isConversationParticipant()
           && request.resource.data.senderUid == request.auth.uid
+          && (request.auth.uid != get(/databases/$(database)/documents/orders/$(get(/databases/$(database)/documents/conversations/$(conversationId)).data.orderId)).data.providerUid
+            || isProviderApproved(get(/databases/$(database)/documents/orders/$(get(/databases/$(database)/documents/conversations/$(conversationId)).data.orderId)).data.providerId))
           && request.resource.data.keys().hasOnly([
             'senderUid', 'text', 'type', 'attachmentUrl', 'createdAt'
           ])
