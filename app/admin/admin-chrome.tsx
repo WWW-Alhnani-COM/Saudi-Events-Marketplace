@@ -10,6 +10,7 @@ const items = [
   ["/admin/categories","التصنيفات","▦"],
   ["/admin/subscriptions","الاشتراكات","◇"],
   ["/admin/orders","الطلبات والحجوزات","▤"],
+  ["/admin/services","مراجعة الخدمات","▦"],
   ["/admin/content","المحتوى والإعلانات","▣"],
   ["/admin/notifications","الإشعارات","♢"],
   ["/admin/team","إدارة المشرفين","♙"],
@@ -42,7 +43,7 @@ export function AdminChrome({ page, children }: { page: string; children: ReactN
       <header className="admin-topbar">
         <div className="admin-topbar-heading"><button type="button" className="admin-menu-trigger" onClick={()=>{setCollapsed(false);setMobileOpen(true)}} aria-label="فتح القائمة">☰</button></div>
         <Link href="/admin/dashboard" className="admin-header-brand" aria-label="Saudi Events Dashboard"><span className="brand-mark">✳</span><span><strong>DASHBOARD</strong><small>SAUDI EVENTS</small></span></Link>
-        <div className="admin-topbar-actions"><span className="admin-topbar-status"><i/>النظام متصل</span><span className="admin-demo-label">بيئة تجريبية</span></div>
+        <div className="admin-topbar-actions"><span className="admin-topbar-status"><i/>Firebase</span><span className="admin-demo-label">بيانات تشغيلية</span></div>
       </header>
       <div className="admin-content admin-shared-content">{children}</div>
     </section>

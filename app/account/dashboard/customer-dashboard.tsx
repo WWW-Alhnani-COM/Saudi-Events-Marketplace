@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { onAuthStateChanged, signOut, updateProfile } from "firebase/auth";
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, orderBy,
+  addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, orderBy, setDoc,
   query, serverTimestamp, updateDoc, where,
 } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
@@ -44,6 +44,7 @@ function CustomerDashboardContent() {
   const [uid, setUid] = useState("");
   const [profile, setProfile] = useState<Profile>({ displayName: "العميل", email: "", phone: "", city: "" });
   const [orders, setOrders] = useState<Row[]>([]);
+  const [quotations, setQuotations] = useState<Row[]>([]);
   const [notices, setNotices] = useState<Row[]>([]);
   const [favorites, setFavorites] = useState<Row[]>([]);
   const [cart, setCart] = useState<Row[]>([]);
@@ -122,6 +123,7 @@ function CustomerDashboardContent() {
     const stops = [
       onSnapshot(query(collection(db, "orders"), where("customerUid", "==", uid), orderBy("createdAt", "desc")),
         s => setOrders(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الطلبات. تحقق من فهارس وقواعد Firestore.")),
+      onSnapshot(query(collection(db, "quotations"), where("customerUid", "==", uid), orderBy("createdAt", "desc")), s => setQuotations(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل عروض الأسعار.")),
       onSnapshot(query(collection(db, "notifications"), where("recipientUid", "==", uid), orderBy("createdAt", "desc")),
         s => setNotices(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الإشعارات.")),
       onSnapshot(query(collection(db, "customerFavorites"), where("ownerUid", "==", uid), orderBy("createdAt", "desc")),
@@ -186,6 +188,22 @@ function CustomerDashboardContent() {
     if (!firestore || item.isRead === true) return;
     try { await updateDoc(doc(firestore, "notifications", item.id), { isRead: true, readAt: serverTimestamp() }); }
     catch { setMessage("تعذر تحديث حالة الإشعار."); }
+  }
+
+  async function respondQuotation(item: Row, status: "accepted" | "rejected") {
+    if (!firestore) return;
+    try { await updateDoc(doc(firestore, "quotations", item.id), { status, updatedAt: serverTimestamp() }); setMessage(status === "accepted" ? "تم قبول عرض السعر." : "تم رفض عرض السعر."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "تعذر تحديث عرض السعر."); }
+  }
+
+  async function openOrderConversation(order: Row) {
+    if (!firestore || !uid || typeof order.providerUid !== "string" || !order.providerUid) { setMessage("لا تتوفر بيانات مقدم الخدمة لهذا الطلب."); return; }
+    try {
+      const conversation = doc(firestore, "conversations", order.id);
+      const existing = await getDoc(conversation);
+      if (!existing.exists()) await setDoc(conversation, { participantUids: [uid, order.providerUid], orderId: order.id, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), lastMessage: "", lastMessageAt: serverTimestamp() });
+      router.push("/messages/" + order.id);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "تعذر فتح المحادثة."); }
   }
 
   async function cancelOrder(order: Row) {
@@ -323,8 +341,9 @@ function CustomerDashboardContent() {
             </div> : <div className="customer-empty-state"><b>لا يوجد مقدمو خدمات منشورون حالياً</b><p>سيظهر مقدمو الخدمات هنا عند نشر خدماتهم واعتمادها.</p></div>}
           </section>}
           {active === "orders" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">متابعة التعاملات</span><h2>طلباتي</h2></div><span className="customer-count">{orders.length} طلب</span></div>
-            {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{Boolean(o.eventDate) && <small>تاريخ المناسبة: {String(o.eventDate)}</small>}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/account/dashboard/services">تصفح الخدمات</Link></div>}
+            {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{Boolean(o.eventDate) && <small>تاريخ المناسبة: {String(o.eventDate)}</small>}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span><button onClick={() => void openOrderConversation(o)}>مراسلة مقدم الخدمة</button>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/account/dashboard/services">تصفح الخدمات</Link></div>}
           </section>}
+          {active === "orders" && quotations.length > 0 && <section className="customer-panel"><div className="customer-panel-head"><h2>عروض الأسعار الواردة</h2><span className="customer-count">{quotations.length} عرض</span></div>{quotations.map(q=><article className="customer-row" key={q.id}><div><b>{String(q.total || 0)} ر.س</b><small>الطلب: {String(q.orderId || "—")} · {dateLabel(q.createdAt)}</small><p>{String(q.notes || "")}</p></div>{q.status === "sent" ? <div className="customer-order-actions"><button onClick={() => void respondQuotation(q,"accepted")}>قبول العرض</button><button className="customer-remove" onClick={() => void respondQuotation(q,"rejected")}>رفض العرض</button></div> : <span>{statusLabel(q.status)}</span>}</article>)}</section>}
           {active === "cart" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">قائمة الاختيارات</span><h2>سلة الخدمات</h2></div><span className="customer-count">{cart.length} عنصر</span></div>
             {cart.length ? cart.map(item => <div className="customer-row" key={item.id}><div><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>معرّف الخدمة: {String(item.serviceSlug || "—")}</small><Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>عرض تفاصيل الخدمة</Link></div><button className="customer-remove" onClick={() => removeSavedItem("customerCart", item.id)}>إزالة</button></div>) : <div className="customer-empty-state"><span>🛒</span><b>سلتك فارغة حالياً</b><p>أضف الخدمات التي ترغب في مراجعتها قبل إرسال طلبك.</p><Link href="/account/dashboard/services">اكتشف الخدمات</Link></div>}
           </section>}
