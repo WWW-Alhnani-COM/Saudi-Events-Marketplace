@@ -1,3 +1,28 @@
+## [0.21.0] - 2026-11-30
+
+### Added — Operational and demo financial workflows
+- Add a dedicated admin finance workspace to configure the platform commission rate, reconcile completed orders into an internal ledger, create draft demo invoices, and review demo payout requests.
+- Add provider financial history with a calculated demo balance and a server-validated payout-request workflow.
+- Add customer invoice and financial-history page, clearly separating internal records from actual payment collection.
+- Add server-only APIs for finance configuration, ledger reconciliation, invoice listing, payout requests, and administrative payout decisions.
+- Generate one idempotent financial ledger entry and one draft demo invoice per eligible completed order; skip orders with missing amount or ownership data.
+- Add audit records for financial reconciliation and keep payout decisions explicitly demo-only.
+
+### Security
+- Keep financial entries, invoices, payout requests, and finance settings read-only to browser clients; all financial writes go through authenticated server APIs.
+- Restrict customer/provider financial reads to records owned by the authenticated account; administrators retain administrative access.
+- Validate commission percentage and payout amount on the server, and prevent provider payout requests from exceeding the unreserved demo balance.
+
+### Demo and compliance boundaries
+- No payment gateway, bank, wallet, tax authority, or external service is connected.
+- Invoice records are internal draft documents, not tax invoices, payment receipts, or proof of settlement.
+- Payout requests and approvals are internal workflow statuses only; no real money is transferred.
+- Commission rate is intentionally unset until configured by an administrator; reconciliation is blocked until then.
+- Completed orders are reconciled in batches of up to 200 to stay within Firestore batch-write limits.
+
+### Validation
+- Per user instruction, no tests, lint, build, emulator run, or production smoke checks have been executed during implementation. All validation is deferred until the complete implementation is assembled.
+
 ## [0.20.1] - 2026-11-30
 
 ### Changed
