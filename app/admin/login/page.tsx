@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { firebaseAuth, firestore, isFirebaseConfigured } from "../../lib/firebase/client";
+import { firebaseAuth, firestore, isالخدمةConfigured } from "../../lib/firebase/client";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -12,8 +12,8 @@ export default function AdminLoginPage() {
     if (typeof window === "undefined") return "";
     const reason = new URLSearchParams(window.location.search).get("reason");
     return reason === "forbidden" ? "الحساب المسجل لا يملك صلاحية المدير."
-      : reason === "configuration" ? "يلزم إكمال إعداد متغيرات Firebase قبل تسجيل الدخول."
-      : reason === "verification" ? "تعذر التحقق من ملف المدير في Firestore." : "";
+      : reason === "configuration" ? "يلزم إكمال إعداد متغيرات الخدمة قبل تسجيل الدخول."
+      : reason === "verification" ? "تعذر التحقق من ملف المدير في قاعدة البيانات." : "";
   });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,8 +27,8 @@ export default function AdminLoginPage() {
     setError("");
     setSuccess("");
 
-    if (!isFirebaseConfigured || !firebaseAuth || !firestore) {
-      setError("إعداد Firebase غير مكتمل. أضف متغيرات NEXT_PUBLIC_FIREBASE في إعدادات بيئة النشر ثم أعد النشر.");
+    if (!isالخدمةConfigured || !firebaseAuth || !firestore) {
+      setError("إعداد الخدمة غير مكتمل. أضف متغيرات NEXT_PUBLIC_FIREBASE في إعدادات بيئة النشر ثم أعد النشر.");
       return;
     }
 
@@ -63,7 +63,7 @@ export default function AdminLoginPage() {
       } else if (code === "auth/invalid-email") {
         setError("صيغة البريد الإلكتروني غير صحيحة.");
       } else {
-        setError("تعذر إتمام العملية. تحقق من إعداد Firebase وقواعد Firestore.");
+        setError("تعذر إتمام العملية. تحقق من إعداد الخدمة وقواعد قاعدة البيانات.");
       }
     } finally {
       setLoading(false);
@@ -76,7 +76,7 @@ export default function AdminLoginPage() {
         <div style={{ width: 48, height: 48, display: "grid", placeItems: "center", borderRadius: 14, background: "#123C35", color: "#D5B982", fontSize: 24, fontWeight: 700, marginBottom: 18 }}>م</div>
         <p style={{ margin: "0 0 8px", color: "#8A7650", fontSize: 13 }}>مناسبات · الإدارة</p>
         <h1 style={{ margin: "0 0 8px", fontSize: 25 }}>{resetMode ? "استعادة كلمة مرور الإدارة" : "تسجيل دخول المدير"}</h1>
-        <p style={{ margin: "0 0 24px", color: "#68716D", lineHeight: 1.8, fontSize: 14 }}>{resetMode ? "أدخل بريد حساب الإدارة لإرسال رابط إعادة تعيين كلمة المرور." : "سجّل الدخول بحساب المدير المعتمد في Firebase."}</p>
+        <p style={{ margin: "0 0 24px", color: "#68716D", lineHeight: 1.8, fontSize: 14 }}>{resetMode ? "أدخل بريد حساب الإدارة لإرسال رابط إعادة تعيين كلمة المرور." : "سجّل الدخول بحساب المدير المعتمد في الخدمة."}</p>
 
         {notice ? <p role="status" style={{ padding: 12, borderRadius: 10, background: "#F8F6F0", color: "#765B27", fontSize: 13, lineHeight: 1.7 }}>{notice}</p> : null}
         {error ? <p role="alert" style={{ padding: 12, borderRadius: 10, background: "#FFF1EF", color: "#A33427", fontSize: 13, lineHeight: 1.7 }}>{error}</p> : null}
@@ -98,7 +98,7 @@ export default function AdminLoginPage() {
         <button type="button" onClick={() => { setResetMode((value) => !value); setError(""); setSuccess(""); }} style={{ marginTop: 16, padding: 0, border: 0, background: "transparent", color: "#123C35", fontSize: 13, cursor: "pointer" }}>
           {resetMode ? "العودة إلى تسجيل الدخول" : "نسيت كلمة المرور؟"}
         </button>
-        {!resetMode && <p style={{ margin: "18px 0 0", color: "#858D89", fontSize: 12, lineHeight: 1.7 }}>الوصول محصور بالحساب الذي يحمل role = admin أو admin_staff و active = true في Firestore.</p>}
+        {!resetMode && <p style={{ margin: "18px 0 0", color: "#858D89", fontSize: 12, lineHeight: 1.7 }}>الوصول محصور بالحساب الذي يحمل role = admin أو admin_staff و active = true في قاعدة البيانات.</p>}
       </section>
     </main>
   );
