@@ -5,7 +5,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../../lib/firebase/client";
 
-type Row = { id: string; status?: string; customerUid?: string; eventType?: string; serviceTitle?: string; providerName?: string; providerId?: string; providerUid?: string; items?: { serviceId?: string; serviceTitle?: string }[]; createdAt?: unknown };
+type Row = { id: string; orderId?: string; status?: string; customerUid?: string; eventType?: string; serviceTitle?: string; providerName?: string; providerId?: string; providerUid?: string; items?: { serviceId?: string; serviceTitle?: string }[]; createdAt?: unknown };
 export default function CustomerReviewsPage() {
   const [uid,setUid]=useState(""); const [orders,setOrders]=useState<Row[]>([]); const [reviews,setReviews]=useState<Row[]>([]);
   const [ratings,setRatings]=useState<Record<string,string>>({}); const [comments,setComments]=useState<Record<string,string>>({});
