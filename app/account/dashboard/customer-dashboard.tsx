@@ -122,7 +122,7 @@ function CustomerDashboardContent() {
   useEffect(() => {
     if (!firestore) return;
     const stopCategories = onSnapshot(collection(firestore, "categories"), snapshot => setMarketplaceCategories(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as {id:string;name:string;type?:string;parentId?:string|null;level?:string;active?:boolean})).filter(x => x.active !== false)));
-    const stopOffers = onSnapshot(collection(firestore, "banners"), snapshot => setPublishedOffers(snapshot.docs.map(d => ({id:d.id,...d.data()} as Row)).filter(x => x.status === "published" && (x.placement === "home" || !x.placement))));
+    const stopOffers = onSnapshot(query(collection(firestore, "banners"), where("status", "==", "published")), snapshot => setPublishedOffers(snapshot.docs.map(d => ({id:d.id,...d.data()} as Row)).filter(x => x.status === "published" && (x.placement === "home" || !x.placement))));
     return () => { stopCategories(); stopOffers(); };
   }, []);
 
