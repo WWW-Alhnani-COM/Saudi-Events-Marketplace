@@ -48,6 +48,8 @@ export async function POST(request: Request, context: { params: Promise<{ quotat
       if (!["new", "pending"].includes(String(order.status || ""))) throw new Error("ORDER_NOT_READY");
       if (status === "revision_requested") {
         transaction.update(quotationRef, { status, customerNotes, updatedAt: FieldValue.serverTimestamp() });
+        const noticeRef = db.collection("notifications").doc();
+        transaction.create(noticeRef, { recipientUid: String(quotation.providerUid), title: "طلب تعديل عرض السعر", message: "طلب العميل تعديلاً على عرض السعر: " + customerNotes.slice(0, 160), type: "quotation_response", quotationId, orderId: String(quotation.orderId || ""), isRead: false, createdAt: FieldValue.serverTimestamp() });
         return;
       }
       const lockIds = Array.isArray(order.bookingLockIds) ? order.bookingLockIds as string[] : [];
