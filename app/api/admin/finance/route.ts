@@ -44,7 +44,8 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    return NextResponse.json({ error: code === "AUTH_REQUIRED" ? "يلزم تسجيل الدخول." : code === "FINANCE_PERMISSION_REQUIRED" ? "لا تملك صلاحية إدارة الشؤون المالية." : "غير مصرح أو تعذر تحميل البيانات المالية." }, { status: code === "AUTH_REQUIRED" ? 401 : 403 });
+    const status = code === "AUTH_REQUIRED" ? 401 : code === "ADMIN_REQUIRED" || code === "FINANCE_PERMISSION_REQUIRED" ? 403 : code.includes("not configured") ? 503 : 500;
+    return NextResponse.json({ error: code === "AUTH_REQUIRED" ? "يلزم تسجيل الدخول." : code === "FINANCE_PERMISSION_REQUIRED" ? "لا تملك صلاحية إدارة الشؤون المالية." : "تعذر تحميل البيانات المالية." }, { status });
   }
 }
 
@@ -178,7 +179,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "الإجراء المالي غير معروف." }, { status: 400 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    const status = code === "PAYOUT_NOT_FOUND" ? 404 : code === "PAYOUT_ALREADY_DECIDED" ? 409 : code === "AUTH_REQUIRED" ? 401 : 403;
+    const status = code === "PAYOUT_NOT_FOUND" ? 404 : code === "PAYOUT_ALREADY_DECIDED" ? 409 : code === "AUTH_REQUIRED" ? 401 : code === "ADMIN_REQUIRED" || code === "FINANCE_PERMISSION_REQUIRED" ? 403 : code.includes("not configured") ? 503 : 500;
     return NextResponse.json({ error: code === "PAYOUT_NOT_FOUND" ? "طلب السحب غير موجود." : code === "PAYOUT_ALREADY_DECIDED" ? "تمت معالجة طلب السحب مسبقاً." : code === "FINANCE_PERMISSION_REQUIRED" ? "لا تملك صلاحية إدارة الشؤون المالية." : "تعذر تنفيذ الإجراء المالي." }, { status });
   }
 }
