@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, where } from "firebase/firestore";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../../lib/firebase/client";
 import type { MarketplaceService } from "../../lib/demo-services";
 import { formatPrice } from "../../lib/demo-services";
@@ -31,6 +31,20 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
   const [savingCart, setSavingCart] = useState(false);
   const selectedPricing = service.pricing.find((item) => item.id === pricingId) ?? service.pricing[0];
   const total = useMemo(() => selectedPricing ? selectedPricing.price * quantity : 0, [selectedPricing, quantity]);
+  useEffect(() => {
+    let cancelled = false;
+    async function loadFavoriteState() {
+      const user = firebaseAuth?.currentUser;
+      if (!user || !firestore || !service.slug) return;
+      try {
+        const saved = await getDocs(query(collection(firestore, "customerFavorites"), where("ownerUid", "==", user.uid), where("serviceSlug", "==", service.slug)));
+        if (!cancelled) setFavorite(!saved.empty);
+      } catch { /* The action will report any permission or connectivity issue. */ }
+    }
+    void loadFavoriteState();
+    return () => { cancelled = true; };
+  }, [service.slug]);
+
   async function requireCustomer() {
     const user = firebaseAuth?.currentUser;
     if (!user) { router.push("/account?mode=login&type=customer"); throw new Error("سجّل الدخول أولاً للمتابعة."); }
@@ -56,8 +70,7 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
       };
       if (found.empty) await addDoc(collection(db, "customerCart"), { ...payload, createdAt: serverTimestamp() });
       else {
-        const { updateDoc } = await import("firebase/firestore");
-        await updateDoc(doc(db, "customerCart", found.docs[0].id), payload);
+        await updateDoc(doc(db, "customerCart", found.docs[0].id), { quantity, estimatedTotal: total, updatedAt: serverTimestamp() });
       }
       setCartMessage("تم حفظ الخدمة في سلة التسوق بحسابك.");
     } catch (error) { setCartMessage(error instanceof Error ? error.message : "تعذرت إضافة الخدمة إلى السلة."); }
