@@ -11,6 +11,9 @@ The administrator can reconcile completed orders in batches of up to 200. Each e
 
 The gross amount is calculated from the sum of the order's item totals. The commission is rounded to two decimal places. Provider net amount is gross less commission.
 
+## Expenses and reporting
+Administrators with the finance permission can record internal demo expenses by category (operations, marketing, support, or other). The admin summary compares recorded commission revenue with demo expenses; it is an accounting indicator only, not a cash or bank balance.
+
 ## Provider payout requests
 Providers can request a payout only up to their recorded net amount minus pending or approved demo requests. A request is marked `pending_demo`. An administrator can mark it `approved_demo` or `rejected_demo`. Approval is not a bank transfer and does not indicate payment.
 
