@@ -87,7 +87,9 @@ export async function POST(request: Request) {
       const total = unitPrice * quantity;
       if (!Number.isFinite(total) || total > 1000000000) throw new Error("INVALID_TOTAL");
       transaction.create(orderRef, {
-        bookingSlotId: slotId,\n        bookingLockIds: lockIds,\n        durationMinutes,
+        bookingSlotId: slotId,
+        bookingLockIds: lockIds,
+        durationMinutes,
         customerUid: caller.uid,
         providerId,
         providerUid: String(service.ownerUid),
@@ -107,7 +109,7 @@ export async function POST(request: Request) {
         updatedAt: FieldValue.serverTimestamp(),
       });
       transaction.set(slotRef, { serviceId, providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes, status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
-      for (const lockRef of lockRefs) transaction.create(lockRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes, status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+      for (const lockRef of lockRefs) transaction.set(lockRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes, status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
       transaction.update(serviceRef, {
         popularityCount: FieldValue.increment(1),
         updatedAt: FieldValue.serverTimestamp(),
