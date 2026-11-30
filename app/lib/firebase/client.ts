@@ -34,7 +34,7 @@ export const firestore = firebaseApp ? getFirestore(firebaseApp) : null;
 export const firebaseStorage = firebaseApp ? getStorage(firebaseApp) : null;
 export const isFirebaseConfigured = firebaseApp !== null;
 
-if (firebaseApp && process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true") {
+if (typeof window !== "undefined" && firebaseApp && process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true") {
   const auth = firebaseAuth!;
   const db = firestore!;
   connectAuthEmulator(auth, process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL || "http://127.0.0.1:9099", {
