@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const password = String(body.password || "");
     if (!email || !name || password.length < 12) return NextResponse.json({ error: "Provide a valid name, email, and password of at least 12 characters." }, { status: 400 });
     const requestedPermissions = Array.isArray(body.permissions) ? body.permissions.map(String) : [];
-    const allowedPermissions = new Set(["orders.manage"]);
+    const allowedPermissions = new Set(["orders.manage", "finance.manage"]);
     if (requestedPermissions.some((permission) => !allowedPermissions.has(permission))) return NextResponse.json({ error: "One or more staff permissions are not supported." }, { status: 400 });
     const permissions = [...new Set(requestedPermissions)];
     const user = await auth.createUser({ email, displayName: name, password, emailVerified: false, disabled: false });
