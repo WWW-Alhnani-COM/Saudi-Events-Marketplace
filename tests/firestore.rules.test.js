@@ -243,7 +243,26 @@ test("provider can create a pending service only for their own approved provider
   }));
 });
 
-test("provider cannot create a service outside its assigned category and subcategory", async () => {\n  await testEnv.withSecurityRulesDisabled(async (context) => {\n    await setDoc(doc(context.firestore(), "providers/provider-scoped"), {\n      ownerUid: "provider-scoped", status: "approved", active: true,\n      verificationStatus: "verified", isVerified: true,\n      categoryKeys: ["venues:wedding-halls"],\n    });\n  });\n  const db = testEnv.authenticatedContext("provider-scoped").firestore();\n  await assertFails(setDoc(doc(db, "services/out-of-scope-service"), {\n    ownerUid: "provider-scoped", providerId: "provider-scoped", providerName: "Scoped provider",\n    title: "Buffet", slug: "buffet", categoryId: "hospitality", category: "Hospitality",\n    subcategoryId: "catering-buffets", subcategory: "Catering", eventTypes: ["weddings"],\n    kind: "service", city: "Riyadh", description: "Test", pricingOptions: [], duration: "",\n    minimumQuantity: null, maximumQuantity: null, status: "pending", active: false,\n    createdAt: Date.now(), updatedAt: Date.now(),\n  }));\n});\n\ntest("unverified provider cannot create a service even when its account is active", async () => {
+test("provider cannot create a service outside its assigned category and subcategory", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "providers/provider-scoped"), {
+      ownerUid: "provider-scoped", status: "approved", active: true,
+      verificationStatus: "verified", isVerified: true,
+      categoryKeys: ["venues:wedding-halls"],
+    });
+  });
+  const db = testEnv.authenticatedContext("provider-scoped").firestore();
+  await assertFails(setDoc(doc(db, "services/out-of-scope-service"), {
+    ownerUid: "provider-scoped", providerId: "provider-scoped", providerName: "Scoped provider",
+    title: "Buffet", slug: "buffet", categoryId: "hospitality", category: "Hospitality",
+    subcategoryId: "catering-buffets", subcategory: "Catering", eventTypes: ["weddings"],
+    kind: "service", city: "Riyadh", description: "Test", pricingOptions: [], duration: "",
+    minimumQuantity: null, maximumQuantity: null, status: "pending", active: false,
+    createdAt: Date.now(), updatedAt: Date.now(),
+  }));
+});
+
+test("unverified provider cannot create a service even when its account is active", async () => {
   const db = testEnv.authenticatedContext("provider-unverified").firestore();
   await assertFails(setDoc(doc(db, "services/unverified-service"), {
     ownerUid: "provider-unverified", providerId: "provider-unverified",
