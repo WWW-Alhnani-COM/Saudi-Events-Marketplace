@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
 import { requireAdmin } from "../../../../lib/firebase/admin-server";
 
 export async function POST(request: Request) {
   try {
-    const { db, caller } = await requireAdmin(request);
+    const { app, db, caller } = await requireAdmin(request);
     const body = await request.json() as { uid?: string; decision?: string; reason?: string };
     const uid = String(body.uid || "").trim();
     const decision = String(body.decision || "");
@@ -20,10 +21,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "لم يتم العثور على حساب مقدم الخدمة المطلوب." }, { status: 404 });
     }
     const appData = application.data() || provider.data() || {};
-    const docs = Array.isArray(appData.documents) ? appData.documents : [];
-    const hasDocuments = docs.length > 0 || (typeof appData.documentUrl === "string" && appData.documentUrl.length > 0);
-    if (decision === "verified" && !hasDocuments) {
-      return NextResponse.json({ error: "لا يمكن توثيق الحساب قبل رفع وثيقة واحدة على الأقل." }, { status: 400 });
+    const docs = Array.isArray(appData.documents) ? appData.documents as Array<Record<string, unknown>> : [];
+    const legacyDocumentExists = typeof appData.documentUrl === "string" && appData.documentUrl.length > 0;
+    let storedDocumentExists = false;
+    if (decision === "verified" && docs.length) {
+      const bucketName = process.env.FIREBASE_STORAGE_BUCKET || process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+      if (!bucketName) return NextResponse.json({ error: "لم يتم إعداد مخزن الوثائق." }, { status: 503 });
+      const bucket = getStorage(app).bucket(bucketName);
+      for (const document of docs) {
+        const path = String(document.storagePath || "");
+        if (!path.startsWith("provider-applications/" + uid + "/") || path.includes("..")) continue;
+        const [exists] = await bucket.file(path).exists();
+        if (exists) { storedDocumentExists = true; break; }
+      }
+    }
+    if (decision === "verified" && !storedDocumentExists && !legacyDocumentExists) {
+      return NextResponse.json({ error: "لا يمكن توثيق الحساب قبل رفع وثيقة موجودة فعلياً في مخزن الملفات." }, { status: 400 });
     }
     const now = FieldValue.serverTimestamp();
     const batch = db.batch();
