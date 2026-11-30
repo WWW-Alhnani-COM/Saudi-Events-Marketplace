@@ -16,10 +16,10 @@ export async function POST(request: Request) {
     const providerRef = db.doc("providers/" + uid);
     const userRef = db.doc("users/" + uid);
     const [application, provider, user] = await Promise.all([applicationRef.get(), providerRef.get(), userRef.get()]);
-    if (!application.exists || !user.exists || user.data()?.role !== "provider") {
+    if ((!application.exists && !provider.exists) || !user.exists || user.data()?.role !== "provider") {
       return NextResponse.json({ error: "لم يتم العثور على حساب مقدم الخدمة المطلوب." }, { status: 404 });
     }
-    const appData = application.data() || {};
+    const appData = application.data() || provider.data() || {};
     const docs = Array.isArray(appData.documents) ? appData.documents : [];
     const hasDocuments = docs.length > 0 || (typeof appData.documentUrl === "string" && appData.documentUrl.length > 0);
     if (decision === "verified" && !hasDocuments) {
@@ -28,6 +28,12 @@ export async function POST(request: Request) {
     const now = FieldValue.serverTimestamp();
     const batch = db.batch();
     batch.set(applicationRef, {
+      ownerUid: uid,
+      displayName: String(appData.displayName || ""),
+      email: String(appData.email || user.data()?.email || ""),
+      businessName: String(appData.businessName || provider.data()?.businessName || ""),
+      documents: docs,
+      documentUrl: String(appData.documentUrl || ""),
       verificationStatus: decision,
       documentStatus: decision === "verified" ? "approved" : "rejected",
       verificationReason: decision === "rejected" ? reason : "",
