@@ -127,7 +127,7 @@ export async function POST(request: Request) {
           const existing = await tx.get(entryRef);
           if (existing.exists) return false;
           tx.create(entryRef, {
-            orderId: orderDoc.id, customerUid: String(order.customerUid), providerUid: String(order.providerUid),
+            orderId: orderDoc.id, customerUid: String(order.customerUid), customerName: String(order.customerName || ""), providerUid: String(order.providerUid), providerName: String(order.providerName || ""),
             providerId: String(order.providerId || ""), providerName: String(order.providerName || ""),
             customerName: String(order.customerName || ""), description: String(order.serviceTitle || order.eventType || "خدمات مناسبة"),
             currency: "SAR", grossAmount: gross, commissionRateBps: rateBps,
