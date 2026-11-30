@@ -32,6 +32,9 @@ beforeEach(async () => {
       role: "admin",
       active: true,
     });
+    await setDoc(doc(db, "users/admin-staff-no-finance"), {
+      uid: "admin-staff-no-finance", role: "admin_staff", active: true, permissions: ["orders.manage"],
+    });
     await setDoc(doc(db, "users/customer-1"), {
       uid: "customer-1",
       role: "customer",
@@ -469,6 +472,7 @@ test("financial records are private to their owners and server-write-only", asyn
   const providerDb = testEnv.authenticatedContext("provider-1").firestore();
   const otherDb = testEnv.authenticatedContext("provider-pending-1").firestore();
   const adminDb = testEnv.authenticatedContext("admin-1").firestore();
+  const staffDb = testEnv.authenticatedContext("admin-staff-no-finance").firestore();
 
   await assertSucceeds(getDoc(doc(customerDb, "financialEntries/order-1")));
   await assertSucceeds(getDoc(doc(customerDb, "invoices/order-1")));
@@ -479,6 +483,8 @@ test("financial records are private to their owners and server-write-only", asyn
   await assertSucceeds(getDoc(doc(providerDb, "financialEntries/order-1")));
   await assertSucceeds(getDoc(doc(providerDb, "payoutRequests/payout-1")));
   await assertSucceeds(getDoc(doc(adminDb, "platformSettings/finance")));
+  await assertFails(getDoc(doc(staffDb, "platformSettings/finance")));
+  await assertFails(getDoc(doc(staffDb, "financialEntries/order-1")));
   await assertFails(getDoc(doc(customerDb, "platformSettings/finance")));
 
   await assertFails(setDoc(doc(customerDb, "financialEntries/forged"), { customerUid: "customer-1" }));
