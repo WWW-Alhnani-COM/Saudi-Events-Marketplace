@@ -104,7 +104,7 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
       const profile=await getDoc(doc(firestore,"users",user.uid));
       if(!profile.exists()||profile.data().role!=="customer"||profile.data().active!==true)throw new Error("سجّل الدخول بحساب عميل نشط لإرسال الطلب.");
       const token=await user.getIdToken();
-      const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({serviceId:service.serviceId,pricingIndex:Number(pricingId),quantity,eventDate,eventTime,city:eventCity||service.city,venue:venue.trim(),guestCount:Math.max(1,Number(guestCount)||1),notes:eventDetails.trim()})});
+      const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({serviceId:service.serviceId,pricingIndex:Number(pricingId),quantity,eventDate,eventTime,city:eventCity||service.city,venue:venue.trim(),guestCount:Math.max(1,Number(guestCount)||1),notes:eventDetails.trim(),customizations})});
       const result=await response.json() as {error?:string};
       if(!response.ok)throw new Error(result.error||"تعذر إنشاء الطلب.");
       setSubmitted(true);
