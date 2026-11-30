@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import { addDoc, collection, doc, getDoc, serverTimestamp } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../../lib/firebase/client";
@@ -12,6 +13,7 @@ import { SiteFooter } from "../../components/site-footer";
 
 type LiveService = MarketplaceService & { serviceId?: string; providerId?: string; providerUid?: string; isLive?: boolean };
 export function ServiceDetailClient({ service }: { service: LiveService }) {
+  const router=useRouter();
   const [pricingId, setPricingId] = useState(service.pricing[0]?.id ?? "");
   const [quantity, setQuantity] = useState(1);
   const [showRequest, setShowRequest] = useState(false);
@@ -30,7 +32,7 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
   async function submitRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setRequestError("");
     const user=firebaseAuth?.currentUser;
-    if(!user){window.location.href="/account";return;}
+    if(!user){router.push("/account");return;}
     if(!service.isLive||!service.providerId||!service.providerUid||!service.serviceId||!firestore){setRequestError("هذه خدمة عرض وليست خدمة منشورة فعلية.");return;}
     try {
       const profile=await getDoc(doc(firestore,"users",user.uid));
