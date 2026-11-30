@@ -26,7 +26,7 @@ test("booking locks cover every five-minute bucket touched by the service", () =
 });
 
 test("booking locks reject invalid duration and end times beyond midnight", () => {
-  assert.throws(() => getBookingLockIds("provider-1", "2027-01-01", "23:00", 120), /INVALID_EVENT_TIME/);
+  assert.throws(() => getBookingLockIds("provider-1", "2027-01-01", "23:00", 60), /INVALID_EVENT_TIME/);
   assert.throws(() => getBookingLockIds("provider-1", "2027-01-01", "10:00", 4), /INVALID_DURATION/);
 });
 
