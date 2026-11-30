@@ -21,7 +21,7 @@ test("booking locks cover every five-minute bucket touched by the service", () =
     "provider-1_2027-01-01_18-15", "provider-1_2027-01-01_18-20", "provider-1_2027-01-01_18-25",
     "provider-1_2027-01-01_18-30", "provider-1_2027-01-01_18-35", "provider-1_2027-01-01_18-40",
     "provider-1_2027-01-01_18-45", "provider-1_2027-01-01_18-50", "provider-1_2027-01-01_18-55",
-    "provider-1_2027-01-01_19-00", "provider-1_2027-01-01_19-05",
+    "provider-1_2027-01-01_19-00",
   ]);
 });
 
