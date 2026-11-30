@@ -239,7 +239,10 @@ service cloud.firestore {
           'updatedAt', 'lastMessage', 'lastMessageAt'
         ]);
       allow read: if (signedIn() && request.auth.uid in resource.data.participantUids) || isAdmin();
-      allow update: if isConversationParticipant()
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participantUids
+        && (request.auth.uid != get(/databases/$(database)/documents/orders/$(resource.data.orderId)).data.providerUid
+          || isProviderApproved(get(/databases/$(database)/documents/orders/$(resource.data.orderId)).data.providerId))
         && request.resource.data.participantUids == resource.data.participantUids
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'updatedAt', 'lastMessage', 'lastMessageAt'
@@ -250,13 +253,13 @@ service cloud.firestore {
         function isConversationParticipant() {
           return signedIn()
             && exists(/databases/$(database)/documents/conversations/$(conversationId))
-            && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantUids
-            && (request.auth.uid != get(/databases/$(database)/documents/orders/$(get(/databases/$(database)/documents/conversations/$(conversationId)).data.orderId)).data.providerUid
-              || isProviderApproved(get(/databases/$(database)/documents/orders/$(get(/databases/$(database)/documents/conversations/$(conversationId)).data.orderId)).data.providerId));
+            && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantUids;
         }
         allow read: if isConversationParticipant() || isAdmin();
         allow create: if isConversationParticipant()
           && request.resource.data.senderUid == request.auth.uid
+          && (request.auth.uid != get(/databases/$(database)/documents/orders/$(get(/databases/$(database)/documents/conversations/$(conversationId)).data.orderId)).data.providerUid
+            || isProviderApproved(get(/databases/$(database)/documents/orders/$(get(/databases/$(database)/documents/conversations/$(conversationId)).data.orderId)).data.providerId))
           && request.resource.data.keys().hasOnly([
             'senderUid', 'text', 'type', 'attachmentUrl', 'createdAt'
           ])
