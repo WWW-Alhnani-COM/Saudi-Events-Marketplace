@@ -373,6 +373,43 @@ test("engagement records cannot be forged directly by clients", async () => {
   }));
 });
 
+test("support ticket owners can read admin replies but cannot write replies or audit events", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "supportTickets/ticket-1"), {
+      ownerUid: "customer-1", ownerRole: "customer", subject: "شكوى",
+      description: "تفاصيل الشكوى", status: "in_progress", createdAt: Date.now(),
+    });
+    await setDoc(doc(db, "supportTickets/ticket-1/replies/reply-1"), {
+      ticketId: "ticket-1", senderUid: "admin-1", senderRole: "admin",
+      text: "تم استلام الشكوى", createdAt: Date.now(),
+    });
+    await setDoc(doc(db, "supportTicketEvents/event-1"), {
+      ticketId: "ticket-1", actorUid: "admin-1", type: "status_changed",
+      fromStatus: "new", toStatus: "in_progress", createdAt: Date.now(),
+    });
+  });
+  const customerDb = testEnv.authenticatedContext("customer-1").firestore();
+  const otherDb = testEnv.authenticatedContext("provider-1").firestore();
+  const adminDb = testEnv.authenticatedContext("admin-1").firestore();
+  await assertSucceeds(getDoc(doc(customerDb, "supportTickets/ticket-1")));
+  await assertSucceeds(getDoc(doc(customerDb, "supportTickets/ticket-1/replies/reply-1")));
+  await assertFails(getDoc(doc(otherDb, "supportTickets/ticket-1")));
+  await assertFails(getDoc(doc(otherDb, "supportTickets/ticket-1/replies/reply-1")));
+  await assertSucceeds(getDoc(doc(adminDb, "supportTicketEvents/event-1")));
+  await assertFails(getDoc(doc(customerDb, "supportTicketEvents/event-1")));
+  await assertFails(setDoc(doc(customerDb, "supportTickets/ticket-1/replies/forged"), {
+    ticketId: "ticket-1", senderUid: "customer-1", senderRole: "customer",
+    text: "رد مزيف", createdAt: Date.now(),
+  }));
+  await assertFails(setDoc(doc(adminDb, "supportTicketEvents/forged"), {
+    ticketId: "ticket-1", actorUid: "admin-1", type: "status_changed",
+  }));
+  await assertFails(updateDoc(doc(adminDb, "supportTickets/ticket-1"), {
+    status: "resolved", updatedAt: Date.now(),
+  }));
+});
+
 test("customers cannot directly forge booking-slot reservations", async () => {
   const db = testEnv.authenticatedContext("customer-1").firestore();
   await assertFails(setDoc(doc(db, "bookingSlots/provider-1_2027-01-01_18-00"), {
