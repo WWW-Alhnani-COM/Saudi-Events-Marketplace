@@ -1,8 +1,8 @@
 "use client";
 
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
@@ -23,11 +23,6 @@ const hasRequiredConfig = Boolean(
     firebaseConfig.appId,
 );
 
-/**
- * Firebase is initialized only in a browser/client import and only when the
- * public web-app configuration is present. This keeps local builds usable
- * before environment variables are configured.
- */
 export const firebaseApp = hasRequiredConfig
   ? getApps().length > 0
     ? getApp()
@@ -38,3 +33,20 @@ export const firebaseAuth = firebaseApp ? getAuth(firebaseApp) : null;
 export const firestore = firebaseApp ? getFirestore(firebaseApp) : null;
 export const firebaseStorage = firebaseApp ? getStorage(firebaseApp) : null;
 export const isFirebaseConfigured = firebaseApp !== null;
+
+if (firebaseApp && process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true") {
+  const auth = firebaseAuth!;
+  const db = firestore!;
+  if (!auth.emulatorConfig) {
+    connectAuthEmulator(auth, process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL || "http://127.0.0.1:9099", {
+      disableWarnings: true,
+    });
+  }
+  if (!(db as typeof db & { _settingsFrozen?: boolean })._settingsFrozen) {
+    connectFirestoreEmulator(
+      db,
+      process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST || "127.0.0.1",
+      Number(process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_PORT || 8080),
+    );
+  }
+}
