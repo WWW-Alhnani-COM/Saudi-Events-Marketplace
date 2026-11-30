@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { firebaseAuth, firestore, isFirebaseConfigured } from "../lib/firebase/client";
+import { firebaseAuth, firestore, isالخدمةConfigured } from "../lib/firebase/client";
 
 export function AdminAuthGuard({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -17,7 +17,7 @@ export function AdminAuthGuard({ children }: { children: ReactNode }) {
     const auth = firebaseAuth;
     const db = firestore;
 
-    if (!isFirebaseConfigured || !auth || !db) {
+    if (!isالخدمةConfigured || !auth || !db) {
       router.replace("/admin/login?reason=configuration");
       return;
     }
