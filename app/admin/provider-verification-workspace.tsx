@@ -41,7 +41,7 @@ export function ProviderVerificationWorkspace() {
       const mapped = applications.docs.map(item => {
         const app = item.data();
         const uid = String(app.ownerUid || item.id);
-        const provider = providerMap.get(uid) || {};
+        const provider: Record<string, unknown> = providerMap.get(uid) || {};
         const rawDocs = Array.isArray(app.documents) ? app.documents as VerificationDocument[] : [];
         const applicationDocs = rawDocs.length ? rawDocs : (typeof app.documentStoragePath === "string" && app.documentStoragePath ? [{ type: "commercial_register", label: "وثيقة النشاط", storagePath: app.documentStoragePath }] : []);
         return {
