@@ -27,11 +27,11 @@ export async function GET(request: Request) {
     const { db } = await requireFinanceAdmin(request);
     const [settings, ledger, payouts, invoices, expenses, orders] = await Promise.all([
       db.doc("platformSettings/finance").get(),
-      db.collection("financialEntries").orderBy("createdAt", "desc").limit(300).get(),
-      db.collection("payoutRequests").orderBy("createdAt", "desc").limit(300).get(),
-      db.collection("invoices").orderBy("createdAt", "desc").limit(300).get(),
-      db.collection("expenses").orderBy("createdAt", "desc").limit(300).get(),
-      db.collection("orders").where("status", "==", "completed").limit(1000).get(),
+      db.collection("financialEntries").orderBy("createdAt", "desc").get(),
+      db.collection("payoutRequests").orderBy("createdAt", "desc").get(),
+      db.collection("invoices").orderBy("createdAt", "desc").get(),
+      db.collection("expenses").orderBy("createdAt", "desc").get(),
+      db.collection("orders").where("status", "==", "completed").get(),
     ]);
     const config = settings.exists ? settings.data()! : { commissionRateBps: null, currency: "SAR" };
     return NextResponse.json({
@@ -140,7 +140,7 @@ export async function POST(request: Request) {
         details: { created, skipped, missingAmount, commissionRateBps: rateBps },
         createdAt: FieldValue.serverTimestamp(), demoMode: true,
       });
-      return NextResponse.json({ ok: true, created, skipped, missingAmount, scanned: completed.size, limit: 1000 });
+      return NextResponse.json({ ok: true, created, skipped, missingAmount, scanned: completed.size });
     }
 
     if (body.action === "decide_payout") {
