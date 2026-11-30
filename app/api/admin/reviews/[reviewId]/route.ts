@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
-import { requireAdmin } from "../../../../../lib/firebase/admin-server";
+import { requireAdmin } from "../../../../lib/firebase/admin-server";
 
 export async function PATCH(request: Request, context: { params: Promise<{ reviewId: string }> }) {
   try {
