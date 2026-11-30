@@ -34,21 +34,9 @@ export async function POST(request: Request) {
 
     const serviceRef = db.doc("services/" + serviceId);
     const orderRef = db.collection("orders").doc();
-    const slotId = `${serviceId}_${eventDate}_${eventTime.replace(":", "-")}`.replace(/[^a-zA-Z0-9_-]/g, "_");
-    const slotRef = db.collection("bookingSlots").doc(slotId);
-    const availabilityRef = db.collection("providerAvailability").doc(`${serviceId}_${eventDate}`);
     let createdOrderId = "";
     await db.runTransaction(async (transaction) => {
       const serviceSnapshot = await transaction.get(serviceRef);
-      const slotSnapshot = await transaction.get(slotRef);
-      const availabilitySnapshot = await transaction.get(availabilityRef);
-      if (slotSnapshot.exists && ["new", "pending", "accepted", "confirmed", "in_progress"].includes(String(slotSnapshot.data()?.status || ""))) throw new Error("SLOT_ALREADY_BOOKED");
-      if (availabilitySnapshot.exists) {
-        const availability = availabilitySnapshot.data()!;
-        if (availability.isAvailable !== true) throw new Error("DATE_UNAVAILABLE");
-        const slots = Array.isArray(availability.timeSlots) ? availability.timeSlots as {start?:string;end?:string}[] : [];
-        if (slots.length && !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") > eventTime)) throw new Error("TIME_UNAVAILABLE");
-      }
       if (!serviceSnapshot.exists) throw new Error("SERVICE_NOT_FOUND");
       const service = serviceSnapshot.data()!;
       if (service.status !== "published" || service.active !== true) throw new Error("SERVICE_NOT_PUBLISHED");
@@ -60,6 +48,18 @@ export async function POST(request: Request) {
       const provider = providerSnapshot.data()!;
       if (provider.ownerUid !== service.ownerUid || provider.status !== "approved" || provider.active !== true || provider.verificationStatus !== "verified" || provider.isVerified !== true) {
         throw new Error("PROVIDER_NOT_VERIFIED");
+      }
+      const slotId = `${providerId}_${eventDate}_${eventTime.replace(":", "-")}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const slotRef = db.collection("bookingSlots").doc(slotId);
+      const availabilityRef = db.collection("providerAvailability").doc(`${providerId}_${eventDate}`);
+      const slotSnapshot = await transaction.get(slotRef);
+      const availabilitySnapshot = await transaction.get(availabilityRef);
+      if (slotSnapshot.exists && ["new", "pending", "accepted", "confirmed", "in_progress"].includes(String(slotSnapshot.data()?.status || ""))) throw new Error("SLOT_ALREADY_BOOKED");
+      if (availabilitySnapshot.exists) {
+        const availability = availabilitySnapshot.data()!;
+        if (availability.isAvailable !== true) throw new Error("DATE_UNAVAILABLE");
+        const slots = Array.isArray(availability.timeSlots) ? availability.timeSlots as {start?:string;end?:string}[] : [];
+        if (slots.length && !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") > eventTime)) throw new Error("TIME_UNAVAILABLE");
       }
       const pricingOptions = Array.isArray(service.pricingOptions) ? service.pricingOptions as {label?:string;unit?:string;price?:number}[] : [];
       const selected = pricingOptions[pricingIndex];
