@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useState,type FormEvent,type ReactNode} from "react";
 import {collection,addDoc,deleteDoc,doc,documentId,getDoc,getCountFromServer,getDocs,limit,onSnapshot,orderBy,query,serverTimestamp,startAfter,Timestamp,updateDoc,writeBatch} from "firebase/firestore";
-import {AdminChrome} from "./admin-chrome";import {allServiceCategories,eventTaxonomy,serviceTaxonomy} from "../lib/marketplace-taxonomy";import {firebaseAuth,firestore} from "../lib/firebase/client";
+import {AdminChrome} from "./admin-chrome";import {allServiceCategories,eventTaxonomy} from "../lib/marketplace-taxonomy";import {firebaseAuth,firestore} from "../lib/firebase/client";
 import {ResponsiveContainer,BarChart,Bar,PieChart,Pie,Cell,CartesianGrid,XAxis,YAxis,Tooltip,Legend} from "recharts";
 type Row={id:string;[key:string]:unknown};
 const names:Record<string,string>={dashboard:"لوحة الإدارة",orders:"الطلبات والحجوزات",services:"مراجعة الخدمات",categories:"التصنيفات",subscriptions:"الاشتراكات",content:"المحتوى والإعلانات",notifications:"الإشعارات",audit:"سجل التدقيق",roles:"الأدوار والصلاحيات"};
