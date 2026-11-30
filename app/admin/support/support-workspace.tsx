@@ -5,7 +5,7 @@ import { AdminChrome } from "../admin-chrome";
 import { collection, doc, getDocs, onSnapshot, orderBy, query, updateDoc } from "firebase/firestore";
 import { firestore } from "../../lib/firebase/client";
 
-type Ticket = {id:string;subject?:string;category?:string;status?:string;createdAt?:unknown;ownerUid?:string;ownerRole?:string;conversationId?:string;description?:string;attachmentUrl?:string};
+type Ticket = {id:string;subject?:string;category?:string;status?:string;createdAt?:unknown;ownerUid?:string;ownerRole?:string;conversationId?:string;orderId?:string;complaintType?:string;description?:string;attachmentUrl?:string};
 type Message = {id:string;text?:string;senderUid?:string;type?:string;attachmentUrl?:string;createdAt?:unknown};
 export function AdminSupportWorkspace() {
  const [tickets,setTickets]=useState<Ticket[]>([]);
