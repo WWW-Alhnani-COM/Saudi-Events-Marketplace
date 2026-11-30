@@ -55,6 +55,7 @@ beforeEach(async () => {
       phone: "+966500000001",
       commercialRegisterNumber: "1010000000",
     });
+    await setDoc(doc(db, "providers/other-provider"), { ownerUid: "other-provider", status: "approved", active: true });
     await setDoc(doc(db, "providers/inactive-provider"), {
       ownerUid: "inactive-provider",
       status: "approved",
@@ -207,38 +208,23 @@ test("provider can create a pending service only for their own approved provider
   }));
 });
 
-test("provider cannot create a quotation for an order belonging to another provider", async () => {
-  const db = testEnv.authenticatedContext("provider-1").firestore();
-  await assertSucceeds(setDoc(doc(db, "orders/owned-order"), {
-    customerUid: "customer-1",
-    providerId: "provider-1",
-    providerUid: "provider-1",
-    serviceId: "service-1",
-    eventType: "wedding",
-    eventDate: "2027-01-01",
-    eventTime: "18:00",
-    city: "Riyadh",
-    venue: "Venue",
-    guestCount: 50,
-    items: [],
-    notes: "",
-    status: "new",
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
+test("provider can create a quotation only for an order they own", async () => {
+  const customerDb = testEnv.authenticatedContext("customer-1").firestore();
+  await assertSucceeds(setDoc(doc(customerDb, "orders/owned-order"), {
+    customerUid: "customer-1", providerId: "provider-1", providerUid: "provider-1",
+    serviceId: "service-1", eventType: "wedding", eventDate: "2027-01-01",
+    eventTime: "18:00", city: "Riyadh", venue: "Venue", guestCount: 50,
+    items: [], notes: "", status: "new", createdAt: Date.now(), updatedAt: Date.now(),
   }));
-  await assertSucceeds(setDoc(doc(db, "quotations/owned-quote"), {
-    orderId: "owned-order",
-    customerUid: "customer-1",
-    providerId: "provider-1",
-    providerUid: "provider-1",
-    items: [],
-    subtotal: 100,
-    discount: 0,
-    total: 100,
-    notes: "",
-    validUntil: null,
-    status: "sent",
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
+  const providerDb = testEnv.authenticatedContext("provider-1").firestore();
+  await assertSucceeds(setDoc(doc(providerDb, "quotations/owned-quote"), {
+    orderId: "owned-order", customerUid: "customer-1", providerId: "provider-1",
+    providerUid: "provider-1", items: [], subtotal: 100, discount: 0, total: 100,
+    notes: "", validUntil: null, status: "sent", createdAt: Date.now(), updatedAt: Date.now(),
+  }));
+  await assertFails(setDoc(doc(providerDb, "quotations/foreign-quote"), {
+    orderId: "owned-order", customerUid: "customer-1", providerId: "other-provider",
+    providerUid: "provider-1", items: [], subtotal: 100, discount: 0, total: 100,
+    notes: "", validUntil: null, status: "sent", createdAt: Date.now(), updatedAt: Date.now(),
   }));
 });

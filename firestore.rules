@@ -139,6 +139,9 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow create: if signedIn()
         && request.resource.data.customerUid == request.auth.uid
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role == 'customer'
+        && get(userPath(request.auth.uid)).data.active == true
         && request.resource.data.status == 'new'
         && request.resource.data.providerId is string
         && isProviderApproved(request.resource.data.providerId)

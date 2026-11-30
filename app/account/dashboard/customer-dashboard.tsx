@@ -43,7 +43,8 @@ function CustomerDashboardContent() {
   const searchParams = useSearchParams();
   const [uid, setUid] = useState("");
   const [profile, setProfile] = useState<Profile>({ displayName: "العميل", email: "", phone: "", city: "" });
-  const [orders, setOrders] = useState<Row[]>([]);\n  const [quotations, setQuotations] = useState<Row[]>([]);
+  const [orders, setOrders] = useState<Row[]>([]);
+  const [quotations, setQuotations] = useState<Row[]>([]);
   const [notices, setNotices] = useState<Row[]>([]);
   const [favorites, setFavorites] = useState<Row[]>([]);
   const [cart, setCart] = useState<Row[]>([]);
@@ -122,7 +123,8 @@ function CustomerDashboardContent() {
     const stops = [
       onSnapshot(query(collection(db, "orders"), where("customerUid", "==", uid), orderBy("createdAt", "desc")),
         s => setOrders(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الطلبات. تحقق من فهارس وقواعد Firestore.")),
-      onSnapshot(query(collection(db, "quotations"), where("customerUid", "==", uid), orderBy("createdAt", "desc")), s => setQuotations(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل عروض الأسعار.")),\n      onSnapshot(query(collection(db, "notifications"), where("recipientUid", "==", uid), orderBy("createdAt", "desc")),
+      onSnapshot(query(collection(db, "quotations"), where("customerUid", "==", uid), orderBy("createdAt", "desc")), s => setQuotations(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل عروض الأسعار.")),
+      onSnapshot(query(collection(db, "notifications"), where("recipientUid", "==", uid), orderBy("createdAt", "desc")),
         s => setNotices(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الإشعارات.")),
       onSnapshot(query(collection(db, "customerFavorites"), where("ownerUid", "==", uid), orderBy("createdAt", "desc")),
         s => setFavorites(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل المفضلة.")),
