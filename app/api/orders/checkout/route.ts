@@ -71,6 +71,7 @@ export async function POST(request: Request) {
         if (option.required === true && (value === undefined || value === null || String(value).trim() === "")) throw new Error("INVALID_CUSTOMIZATION");
         if (value === undefined || value === null || String(value) === "") continue;
         if (option.type === "select" && (!Array.isArray(option.choices) || !option.choices.includes(String(value)))) throw new Error("INVALID_CUSTOMIZATION");
+        if (option.type === "boolean" && !["true", "false"].includes(String(value))) throw new Error("INVALID_CUSTOMIZATION");
         if (option.type === "number") {
           const numeric = Number(value);
           if (!Number.isFinite(numeric) || (typeof option.min === "number" && numeric < option.min) || (typeof option.max === "number" && numeric > option.max)) throw new Error("INVALID_CUSTOMIZATION");
@@ -119,7 +120,7 @@ export async function POST(request: Request) {
       const currentProviders = reads.slice(cursor, cursor += providerIds.length);
       const availabilitySnapshots = reads.slice(cursor, cursor += availabilityRefs.length);
       const slotSnapshots = reads.slice(cursor, cursor += slotRefs.length);
-      if (currentCart.some((snap, index) => !snap.exists || snap.data()?.ownerUid !== caller.uid || snap.data()?.serviceId !== cartEntries[index].data.serviceId)) throw new Error("CART_CHANGED");
+      if (currentCart.some((snap, index) => { const current = snap.data(); const previous = cartEntries[index].data; return !snap.exists || current?.ownerUid !== caller.uid || current?.serviceId !== previous.serviceId || current?.quantity !== previous.quantity || current?.pricingOptionId !== previous.pricingOptionId || JSON.stringify(current?.customizations || {}) !== JSON.stringify(previous.customizations || {}); })) throw new Error("CART_CHANGED");
       if (currentServices.some((snap) => !snap.exists || snap.data()?.status !== "published" || snap.data()?.active !== true)) throw new Error("SERVICE_NOT_PUBLISHED");
       if (currentProviders.some((snap) => !snap.exists || snap.data()?.status !== "approved" || snap.data()?.active !== true || snap.data()?.verificationStatus !== "verified" || snap.data()?.isVerified !== true)) throw new Error("PROVIDER_NOT_VERIFIED");
       const serviceById = new Map(currentServices.map((snap) => [snap.id, snap.data()!]));
