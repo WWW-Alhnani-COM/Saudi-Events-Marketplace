@@ -165,7 +165,8 @@ service cloud.firestore {
           && request.resource.data.providerId == resource.data.providerId
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'status', 'providerNotes', 'updatedAt'
-          ]));
+          ])
+          && request.resource.data.status in ['pending', 'accepted', 'confirmed', 'in_progress', 'completed', 'rejected']);
       allow delete: if isAdmin();
     }
 
@@ -174,6 +175,9 @@ service cloud.firestore {
         && request.resource.data.providerUid == request.auth.uid
         && ownsProvider(request.resource.data.providerId)
         && request.resource.data.status == 'sent'
+        && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.providerId == request.resource.data.providerId
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerUid == request.resource.data.customerUid
         && request.resource.data.keys().hasOnly([
           'orderId', 'customerUid', 'providerId', 'providerUid',
           'items', 'subtotal', 'discount', 'total', 'notes',
@@ -190,7 +194,8 @@ service cloud.firestore {
           && request.resource.data.providerUid == resource.data.providerUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'status', 'customerNotes', 'updatedAt'
-          ]));
+          ])
+          && request.resource.data.status in ['accepted', 'rejected']);
       allow delete: if isAdmin();
     }
 
@@ -276,7 +281,7 @@ service cloud.firestore {
 
     match /notifications/{notificationId} {
       allow read: if (signedIn() && resource.data.recipientUid == request.auth.uid) || isAdmin();
-      allow create: if isAdmin() || (signedIn() && request.resource.data.type == 'quotation' && exists(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)) && get(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.providerUid == request.auth.uid && get(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.customerUid == request.resource.data.recipientUid);
+      allow create: if isAdmin() || (signedIn() && request.resource.data.type == 'quotation' && exists(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)) && get(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.providerUid == request.auth.uid && get(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.customerUid == request.resource.data.recipientUid && request.resource.data.keys().hasOnly(['recipientUid','title','message','type','quotationId','isRead','createdAt']));
       allow delete: if isAdmin();
       allow update: if signedIn()
         && resource.data.recipientUid == request.auth.uid

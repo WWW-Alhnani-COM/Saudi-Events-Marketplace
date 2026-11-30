@@ -27,9 +27,17 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
   const selectedPricing = service.pricing.find((item) => item.id === pricingId) ?? service.pricing[0];
   const total = useMemo(() => selectedPricing ? selectedPricing.price * quantity : 0, [selectedPricing, quantity]);
 
-  function submitRequest(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSubmitted(true);
+  async function submitRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setRequestError("");
+    const user=firebaseAuth?.currentUser;
+    if(!user){window.location.href="/account";return;}
+    if(!service.isLive||!service.providerId||!service.providerUid||!service.serviceId||!firestore){setRequestError("هذه خدمة عرض وليست خدمة منشورة فعلية.");return;}
+    try {
+      const profile=await getDoc(doc(firestore,"users",user.uid));
+      if(!profile.exists()||profile.data().role!=="customer"||profile.data().active!==true)throw new Error("سجّل الدخول بحساب عميل نشط لإرسال الطلب.");
+      await addDoc(collection(firestore,"orders"),{customerUid:user.uid,providerId:service.providerId,providerUid:service.providerUid,serviceId:service.serviceId,serviceTitle:service.title,providerName:service.provider,eventType:service.title,eventDate:eventDate||"",eventTime:eventTime||"",city:eventCity||service.city,venue:venue.trim(),guestCount:Math.max(1,Number(guestCount)||1),items:[{pricingLabel:selectedPricing?.label||"",unit:selectedPricing?.unit||"",quantity,unitPrice:selectedPricing?.price||0,total}],notes:eventDetails.trim(),status:"new",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      setSubmitted(true);
+    } catch(error) { setRequestError(error instanceof Error?error.message:"تعذر إرسال الطلب."); }
   }
 
   return (
