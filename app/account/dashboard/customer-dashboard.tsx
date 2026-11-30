@@ -28,6 +28,7 @@ function dateLabel(value: unknown) {
   try { return (value as { toDate: () => Date }).toDate().toLocaleDateString("ar-SA"); }
   catch { return "—"; }
 }
+const eventFilterAliases: Record<string, string> = { "الزواج والخطوبة": "weddings", "حفلات التخرج": "graduation", "أعياد الميلاد": "birthdays", "المؤتمرات والمعارض": "conferences" };
 function statusLabel(value: unknown) {
   const labels: Record<string, string> = {
     new: "طلب جديد", pending: "قيد المراجعة", accepted: "مقبول",
@@ -80,7 +81,7 @@ function CustomerDashboardContent() {
     (!providerFilter || service.provider === providerFilter) &&
     (!categoryFilter || service.categoryId === categoryFilter || service.category === categoryFilter || service.categoryId === "service-"+categoryFilter) &&
     (!subcategoryFilter || service.subcategoryId === subcategoryFilter || service.subcategoryId === "service-"+subcategoryFilter) &&
-    (!cityFilter || service.city === cityFilter) && (!eventFilter || service.eventTypes.includes(eventFilter)) &&
+    (!cityFilter || service.city === cityFilter) && (!eventFilter || service.eventTypes.includes(eventFilter) || service.eventTypes.includes(eventFilterAliases[eventFilter] || "")) &&
     (!minPriceFilter || service.price >= minPriceFilter) && (!maxPriceFilter || service.price <= maxPriceFilter) &&
     (!ratingFilter || service.rating >= ratingFilter) &&
     (!searchFilter || (service.title+" "+service.provider+" "+service.category+" "+service.subcategory).toLowerCase().includes(searchFilter))
