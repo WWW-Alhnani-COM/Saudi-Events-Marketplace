@@ -224,12 +224,20 @@ function CustomerDashboardContent() {
   }
 
   async function respondQuotation(item: Row, status: "accepted" | "rejected" | "revision_requested") {
-    if (!firestore) return;
+    const user = firebaseAuth?.currentUser;
+    if (!user) { setMessage("سجّل الدخول للمتابعة."); return; }
     const customerNotes = status === "revision_requested" ? window.prompt("اكتب التعديل المطلوب على عرض السعر:", "")?.trim() : "";
     if (status === "revision_requested" && !customerNotes) return;
     try {
-      await updateDoc(doc(firestore, "quotations", item.id), { status, ...(customerNotes ? { customerNotes } : {}), updatedAt: serverTimestamp() });
-      setMessage(status === "accepted" ? "تم قبول عرض السعر." : status === "rejected" ? "تم رفض عرض السعر." : "تم إرسال طلب تعديل العرض إلى مقدم الخدمة.");
+      const token = await user.getIdToken();
+      const response = await fetch("/api/quotations/" + encodeURIComponent(item.id) + "/response", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ status, ...(customerNotes ? { customerNotes } : {}) }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "تعذر تحديث عرض السعر.");
+      setMessage(status === "accepted" ? "تم قبول عرض السعر وتحديث الطلب وتأكيد حجز الموعد." : status === "rejected" ? "تم رفض عرض السعر." : "تم إرسال طلب تعديل العرض إلى مقدم الخدمة.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "تعذر تحديث عرض السعر."); }
   }
 
