@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminServices } from "../../../../lib/firebase/admin-server";
-import { canTransitionOrderStatus } from "../../../../lib/booking-rules.js";
+import { canTransitionOrderStatus } from "../../../../lib/booking-rules.mjs";
 
 export async function POST(request: Request, context: { params: Promise<{ orderId: string }> }) {
   try {
