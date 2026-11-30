@@ -135,7 +135,7 @@ export async function POST(request: Request) {
     const code = error instanceof Error ? error.message : "";
     const status = code === "SERVICE_NOT_FOUND" || code === "PROVIDER_NOT_FOUND" ? 404
       : code === "SERVICE_NOT_PUBLISHED" || code === "PROVIDER_NOT_VERIFIED" ? 409
-      : code === "INVALID_PRICING" || code === "INVALID_QUANTITY" || code === "INVALID_TOTAL" || code === "INVALID_CUSTOMIZATION" ? 400
+      : ["INVALID_PRICING", "INVALID_QUANTITY", "INVALID_TOTAL", "INVALID_CUSTOMIZATION", "INVALID_DURATION", "INVALID_EVENT_TIME"].includes(code) ? 400
       : code === "SLOT_ALREADY_BOOKED" || code === "DATE_UNAVAILABLE" || code === "TIME_UNAVAILABLE" ? 409
       : code.includes("not configured") ? 503 : 500;
     const message = code === "SERVICE_NOT_FOUND" ? "الخدمة غير موجودة."
@@ -146,6 +146,8 @@ export async function POST(request: Request) {
       : code === "INVALID_QUANTITY" ? "الكمية خارج الحدود المسموح بها."
       : code === "INVALID_TOTAL" ? "إجمالي الطلب غير صالح."
       : code === "INVALID_CUSTOMIZATION" ? "تحقق من خيارات تخصيص الخدمة المطلوبة."
+      : code === "INVALID_DURATION" ? "مدة الخدمة يجب أن تكون بين 5 و720 دقيقة."
+      : code === "INVALID_EVENT_TIME" ? "موعد انتهاء الخدمة يتجاوز نهاية اليوم. اختر وقت بداية أبكر."
       : code === "SLOT_ALREADY_BOOKED" ? "هذا الموعد محجوز بالفعل. اختر موعداً آخر."
       : code === "DATE_UNAVAILABLE" ? "مقدم الخدمة غير متاح في هذا التاريخ."
       : code === "TIME_UNAVAILABLE" ? "الوقت المحدد خارج أوقات التوافر المسجلة لمقدم الخدمة."
