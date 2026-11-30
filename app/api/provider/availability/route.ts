@@ -6,7 +6,7 @@ import { isValidEventDate } from "../../../lib/booking-rules.mjs";
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function validSlots(value: unknown): value is { start: string; end: string }[] {
-  if (!Array.isArray(value) || value.length > 48) return false;
+  if (!Array.isArray(value) || value.length > 48 || value.some((slot) => !slot || typeof slot !== "object")) return false;
   const slots = value as { start?: unknown; end?: unknown }[];
   const normalized = slots.map((slot) => ({ start: String(slot.start || ""), end: String(slot.end || "") }));
   if (normalized.some((slot) => !TIME_PATTERN.test(slot.start) || !TIME_PATTERN.test(slot.end) || slot.start >= slot.end)) return false;
