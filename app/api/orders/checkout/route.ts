@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminServices } from "../../../lib/firebase/admin-server";
-import { getBookingLockIds, isValidEventDate } from "../../../lib/booking-rules.mjs";
+import { getBookingLockIds, isValidEventDate, isValidServiceOptions, isValidCustomizationValues, getGroupedBookingDurationMinutes } from "../../../lib/booking-rules.mjs";
 
 type CartEntry = { id: string; data: Record<string, unknown> };
 type ServiceEntry = { cart: CartEntry; service: Record<string, unknown>; provider: Record<string, unknown>; providerId: string; serviceId: string; quantity: number; unitPrice: number; total: number; pricingLabel: string; unit: string };
@@ -66,22 +66,8 @@ export async function POST(request: Request) {
       const provider = providerSnap.data()!;
       if (provider.ownerUid !== service.ownerUid || provider.status !== "approved" || provider.active !== true || provider.verificationStatus !== "verified" || provider.isVerified !== true) throw new Error("PROVIDER_NOT_VERIFIED");
       const customizations = cart.data.customizations && typeof cart.data.customizations === "object" ? cart.data.customizations as Record<string, unknown> : {};
-      const optionDefinitions = Array.isArray(service.options) ? service.options as { id?: string; type?: string; required?: boolean; choices?: string[]; min?: number; max?: number }[] : [];
-      const allowedOptionIds = new Set(optionDefinitions.map((option) => String(option.id || "")));
-      if (Object.keys(customizations).some((key) => !allowedOptionIds.has(key))) throw new Error("INVALID_CUSTOMIZATION");
-      for (const option of optionDefinitions) {
-        const key = String(option.id || "");
-        const value = customizations[key];
-        if (option.required === true && (value === undefined || value === null || String(value).trim() === "")) throw new Error("INVALID_CUSTOMIZATION");
-        if (value === undefined || value === null || String(value) === "") continue;
-        if (option.type === "select" && (!Array.isArray(option.choices) || !option.choices.includes(String(value)))) throw new Error("INVALID_CUSTOMIZATION");
-        if (option.type === "boolean" && !["true", "false"].includes(String(value))) throw new Error("INVALID_CUSTOMIZATION");
-        if (option.type === "number") {
-          const numeric = Number(value);
-          if (!Number.isFinite(numeric) || (typeof option.min === "number" && numeric < option.min) || (typeof option.max === "number" && numeric > option.max)) throw new Error("INVALID_CUSTOMIZATION");
-        }
-        if (option.type === "text" && String(value).length > 500) throw new Error("INVALID_CUSTOMIZATION");
-      }
+      const optionDefinitions = Array.isArray(service.options) ? service.options as { id:string; label:string; type:"text"|"number"|"select"|"boolean"; required?:boolean; choices?:string[]; min?:number; max?:number }[] : [];
+      if (!isValidServiceOptions(optionDefinitions) || !isValidCustomizationValues(optionDefinitions, customizations)) throw new Error("INVALID_CUSTOMIZATION");
       const options = Array.isArray(service.pricingOptions) ? service.pricingOptions as { id?: string; label?: string; unit?: string; price?: number }[] : [];
       const optionId = String(cart.data.pricingOptionId || "");
       const optionIndex = /^\d+$/.test(optionId) ? Number(optionId) : options.findIndex((option) => String(option.id || "") === optionId);
@@ -103,9 +89,7 @@ export async function POST(request: Request) {
 
     const orderRefs = [...grouped.keys()].map(() => db.collection("orders").doc());
     const durationMinutesByProvider = [...grouped.values()].map((providerEntries) => {
-      const durations = providerEntries.map((entry) => Number(entry.service.durationMinutes ?? 60));
-      if (durations.some((duration) => !Number.isInteger(duration) || duration < 5 || duration > 720)) throw new Error("INVALID_DURATION");
-      return Math.max(...durations);
+      return getGroupedBookingDurationMinutes(providerEntries.map((entry) => ({ serviceId: entry.serviceId, durationMinutes: Number(entry.service.durationMinutes ?? 60) })));
     });
     const lockIdsByProvider = [...grouped.entries()].map(([providerId], providerIndex) =>
       getBookingLockIds(providerId, eventDate, eventTime, durationMinutesByProvider[providerIndex])
@@ -188,7 +172,7 @@ export async function POST(request: Request) {
           eventDate, eventTime, city, venue, guestCount, notes, subtotal, estimatedTotal: subtotal,
           status: "new", source: "customer_cart", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
         });
-        transaction.set(slotRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes: Math.max(5, ...providerEntries.map((entry) => Number(entry.service.durationMinutes || 60))), status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+        transaction.set(slotRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes: durationMinutesByProvider[index], status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
         for (const lockRef of lockRefsByProvider[index]) transaction.set(lockRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes: Math.max(5, ...providerEntries.map((entry) => Number(entry.service.durationMinutes || 60))), status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
         index += 1;
       }
