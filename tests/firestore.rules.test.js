@@ -269,6 +269,14 @@ test("unverified provider cannot update conversations or send messages", async (
     });
   });
   const db = testEnv.authenticatedContext("provider-unverified").firestore();
+  await assertFails(setDoc(doc(db, "conversations/new-unverified-order"), {
+    participantUids: ["provider-unverified", "customer-1"],
+    orderId: "unverified-order",
+    lastMessage: "",
+    lastMessageAt: Date.now(),
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  }));
   await assertFails(updateDoc(doc(db, "conversations/unverified-order"), {
     lastMessage: "غير مصرح",
     updatedAt: Date.now(),
