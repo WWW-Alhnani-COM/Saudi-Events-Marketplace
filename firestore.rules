@@ -1,73 +1,331 @@
 rules_version = '2';
+
 service cloud.firestore {
- match /databases/{database}/documents {
-  function signedIn(){return request.auth!=null;}
-  function isSelf(uid){return signedIn()&&request.auth.uid==uid;}
-  function userPath(uid){return /databases/$(database)/documents/users/$(uid);}
-  function isAdmin(){return signedIn()&&exists(userPath(request.auth.uid))&&get(userPath(request.auth.uid)).data.role in ['admin','admin_staff']&&get(userPath(request.auth.uid)).data.active==true;}
-  function ownsProvider(providerId){return signedIn()&&exists(/databases/$(database)/documents/providers/$(providerId))&&get(/databases/$(database)/documents/providers/$(providerId)).data.ownerUid==request.auth.uid;}
-  function isProviderApproved(providerId){return exists(/databases/$(database)/documents/providers/$(providerId))&&get(/databases/$(database)/documents/providers/$(providerId)).data.status=='approved'&&get(/databases/$(database)/documents/providers/$(providerId)).data.active==true;}
-  match /users/{uid}{
-   allow create:if isSelf(uid)&&request.resource.data.keys().hasOnly(['uid','displayName','email','phone','city','role','active','createdAt','updatedAt'])&&request.resource.data.uid==uid&&request.resource.data.role in ['customer','provider_pending']&&(request.resource.data.role=='customer'||existsAfter(/databases/$(database)/documents/providerApplications/$(uid)))&&request.resource.data.active==true&&request.resource.data.email==request.auth.token.email;
-   allow read:if isSelf(uid)||isAdmin();
-   allow update:if(isSelf(uid)&&request.resource.data.uid==resource.data.uid&&request.resource.data.role==resource.data.role&&request.resource.data.active==resource.data.active&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','phone','city','updatedAt']))||(isAdmin()&&resource.data.role=='provider_pending'&&request.resource.data.role in ['provider_pending','provider']&&request.resource.data.uid==resource.data.uid&&request.resource.data.active==resource.data.active&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role','updatedAt']));
-   allow delete:if isAdmin();
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role in ['admin', 'admin_staff']
+        && get(userPath(request.auth.uid)).data.active == true;
+    }
+
+    function ownsProvider(providerId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/providers/$(providerId))
+        && get(/databases/$(database)/documents/providers/$(providerId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isProviderApproved(providerId) {
+      return exists(/databases/$(database)/documents/providers/$(providerId))
+        && get(/databases/$(database)/documents/providers/$(providerId)).data.status == 'approved'
+        && get(/databases/$(database)/documents/providers/$(providerId)).data.active == true;
+    }
+
+    match /users/{uid} {
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'phone', 'city',
+          'role', 'active', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.role in ['customer', 'provider_pending']
+        && (request.resource.data.role == 'customer'
+          || existsAfter(/databases/$(database)/documents/providerApplications/$(uid)))
+        && request.resource.data.active == true
+        && request.resource.data.email == request.auth.token.email;
+      allow read: if isSelf(uid) || isAdmin();
+      allow update: if (isSelf(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.active == resource.data.active
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'phone', 'city', 'updatedAt'
+        ]))
+        || (isAdmin()
+          && resource.data.role == 'provider_pending'
+          && request.resource.data.role in ['provider_pending', 'provider']
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.active == resource.data.active
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']));
+      allow delete: if isAdmin();
+    }
+
+    match /providerApplications/{applicationId} {
+      // One application per authenticated account; prevents arbitrary duplicate application IDs.
+      allow create: if signedIn()
+        && applicationId == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'accountType', 'businessName', 'commercialRegisterNumber', 'displayName',
+          'email', 'phone', 'city', 'categories', 'documentStatus',
+          'businessType', 'description', 'status', 'createdAt', 'updatedAt'
+        ]);
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // Public-business prospect records are private to administrators until ownership is claimed and verified.
+    match /providerDirectoryLeads/{leadId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    match /providers/{providerId} {
+      // Provider documents contain private contact and business-registration data.
+      // Public discovery must use a separately sanitized public-profile document.
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid)
+        || isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'businessName', 'displayName', 'description', 'logoUrl',
+            'phone', 'whatsapp', 'email', 'city', 'serviceAreas',
+            'categories', 'website', 'socialLinks', 'updatedAt'
+          ]));
+    }
+
+    match /services/{serviceId} {
+      allow read: if (resource.data.status == 'published' && resource.data.active == true)
+        || (signedIn() && resource.data.ownerUid == request.auth.uid)
+        || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && ownsProvider(request.resource.data.providerId)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.active == false
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'providerId', 'title', 'slug', 'categoryId', 'category',
+          'kind', 'city', 'description', 'pricingOptions', 'status', 'active',
+          'createdAt', 'updatedAt'
+        ]);
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.providerId == resource.data.providerId
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.active == resource.data.active
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title', 'slug', 'description', 'categoryId', 'city',
+            'serviceAreas', 'pricingOptions', 'minimumQuantity',
+            'maximumQuantity', 'media', 'duration', 'options', 'updatedAt'
+          ]));
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid
+          && resource.data.status != 'published');
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow create: if signedIn()
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.status == 'new'
+        && request.resource.data.providerId is string
+        && isProviderApproved(request.resource.data.providerId)
+        && request.resource.data.keys().hasOnly([
+          'customerUid', 'providerId', 'serviceId', 'eventType',
+          'eventDate', 'eventTime', 'city', 'venue', 'guestCount',
+          'items', 'notes', 'status', 'createdAt', 'updatedAt'
+        ]);
+      allow read: if (signedIn()
+          && (resource.data.customerUid == request.auth.uid
+            || ownsProvider(resource.data.providerId)))
+        || isAdmin();
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.customerUid == request.auth.uid
+          && resource.data.status in ['new', 'pending']
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.customerUid == resource.data.customerUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+        || (signedIn()
+          && ownsProvider(resource.data.providerId)
+          && request.resource.data.customerUid == resource.data.customerUid
+          && request.resource.data.providerId == resource.data.providerId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'providerNotes', 'updatedAt'
+          ]));
+      allow delete: if isAdmin();
+    }
+
+    match /quotations/{quotationId} {
+      allow create: if signedIn()
+        && request.resource.data.providerUid == request.auth.uid
+        && ownsProvider(request.resource.data.providerId)
+        && request.resource.data.status == 'sent'
+        && request.resource.data.keys().hasOnly([
+          'orderId', 'customerUid', 'providerId', 'providerUid',
+          'items', 'subtotal', 'discount', 'total', 'notes',
+          'validUntil', 'status', 'createdAt', 'updatedAt'
+        ]);
+      allow read: if (signedIn()
+          && (resource.data.customerUid == request.auth.uid
+            || resource.data.providerUid == request.auth.uid))
+        || isAdmin();
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.customerUid == request.auth.uid
+          && request.resource.data.customerUid == resource.data.customerUid
+          && request.resource.data.providerUid == resource.data.providerUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'customerNotes', 'updatedAt'
+          ]));
+      allow delete: if isAdmin();
+    }
+
+    match /subscriptions/{subscriptionId} {
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /conversations/{conversationId} {
+      allow create: if signedIn()
+        && request.resource.data.participantUids is list
+        && request.resource.data.participantUids.size() >= 2
+        && request.resource.data.participantUids.size() <= 2
+        && request.auth.uid in request.resource.data.participantUids
+        && request.resource.data.keys().hasOnly([
+          'participantUids', 'orderId', 'createdAt',
+          'updatedAt', 'lastMessage', 'lastMessageAt'
+        ]);
+      allow read: if (signedIn() && request.auth.uid in resource.data.participantUids) || isAdmin();
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participantUids
+        && request.resource.data.participantUids == resource.data.participantUids
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'updatedAt', 'lastMessage', 'lastMessageAt'
+        ]);
+      allow delete: if isAdmin();
+      
+      match /messages/{messageId} {
+        function isConversationParticipant() {
+          return signedIn()
+            && exists(/databases/$(database)/documents/conversations/$(conversationId))
+            && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantUids;
+        }
+        allow read: if isConversationParticipant() || isAdmin();
+        allow create: if isConversationParticipant()
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.keys().hasOnly([
+            'senderUid', 'text', 'type', 'attachmentUrl', 'createdAt'
+          ])
+          && request.resource.data.type in ['text', 'image', 'file'];
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if resource.data.status == 'approved'
+        || (signedIn() && resource.data.customerUid == request.auth.uid)
+        || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly([
+          'customerUid', 'providerId', 'serviceId', 'orderId',
+          'rating', 'comment', 'status', 'createdAt'
+        ]);
+      allow update, delete: if isAdmin();
+    }
+
+    // Customer-owned saved services and cart entries. Clients cannot write for another UID.
+    match /customerFavorites/{favoriteId} {
+      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.serviceSlug is string
+        && request.resource.data.serviceSlug.size() > 0
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceSlug', 'createdAt']);
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /customerCart/{cartItemId} {
+      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.serviceSlug is string
+        && request.resource.data.serviceSlug.size() > 0
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceSlug', 'createdAt']);
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if (signedIn() && resource.data.recipientUid == request.auth.uid) || isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if signedIn()
+        && resource.data.recipientUid == request.auth.uid
+        && request.resource.data.recipientUid == resource.data.recipientUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']);
+    }
+
+    match /banners/{bannerId} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Admin audit events must be written by a trusted server, not a browser client.
+    match /adminLogs/{logId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /supportTickets/{ticketId} {
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.role in ['customer', 'provider_pending', 'provider']
+        && request.resource.data.ownerRole == get(userPath(request.auth.uid)).data.role
+        && request.resource.data.status == 'new'
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() > 0
+        && request.resource.data.subject.size() <= 160
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 4000
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'ownerRole', 'subject', 'category', 'description',
+          'conversationId', 'attachmentUrl', 'status', 'createdAt', 'updatedAt'
+        ])
+        && (!('conversationId' in request.resource.data)
+          || request.resource.data.conversationId == null
+          || (exists(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId))
+            && request.auth.uid in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participantUids))
+        && (!('attachmentUrl' in request.resource.data)
+          || request.resource.data.attachmentUrl == null
+          || (request.resource.data.attachmentUrl is string
+            && request.resource.data.attachmentUrl.matches('https://firebasestorage.googleapis.com/.*')));
+      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'assignedTo', 'internalNote', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny for every collection not explicitly covered above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
-  match /providerApplications/{id}{
-   allow create:if signedIn()&&id==request.auth.uid&&request.resource.data.ownerUid==request.auth.uid&&request.resource.data.status=='pending'&&request.resource.data.keys().hasOnly(['ownerUid','accountType','businessName','commercialRegisterNumber','displayName','email','phone','city','categories','documentStatus','documentUrl','logoUrl','businessType','description','status','createdAt','updatedAt']);
-   allow read:if(signedIn()&&resource.data.ownerUid==request.auth.uid)||isAdmin();
-   allow update,delete:if isAdmin();
-  }
-  match /providerDirectoryLeads/{id}{allow read,create,update,delete:if isAdmin();}
-  match /providers/{id}{
-   allow read:if(signedIn()&&resource.data.ownerUid==request.auth.uid)||isAdmin();
-   allow create,delete:if isAdmin();
-   allow update:if isAdmin()||(signedIn()&&resource.data.ownerUid==request.auth.uid&&request.resource.data.ownerUid==resource.data.ownerUid&&request.resource.data.status==resource.data.status&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['businessName','displayName','description','logoUrl','phone','whatsapp','email','city','serviceAreas','categories','website','socialLinks','updatedAt']));
-  }
-  match /services/{id}{
-   allow read:if(resource.data.status=='published'&&resource.data.active==true)||(signedIn()&&resource.data.ownerUid==request.auth.uid)||isAdmin();
-   allow create:if signedIn()&&request.resource.data.ownerUid==request.auth.uid&&ownsProvider(request.resource.data.providerId)&&request.resource.data.status=='pending'&&request.resource.data.active==false&&request.resource.data.keys().hasOnly(['ownerUid','providerId','providerName','title','slug','categoryId','category','kind','city','description','pricingOptions','duration','minimumQuantity','maximumQuantity','status','active','createdAt','updatedAt']);
-   allow update:if isAdmin()||(signedIn()&&resource.data.ownerUid==request.auth.uid&&request.resource.data.ownerUid==resource.data.ownerUid&&request.resource.data.providerId==resource.data.providerId&&request.resource.data.status==resource.data.status&&request.resource.data.active==resource.data.active&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','slug','description','categoryId','city','serviceAreas','pricingOptions','minimumQuantity','maximumQuantity','media','duration','options','updatedAt']));
-   allow delete:if isAdmin()||(signedIn()&&resource.data.ownerUid==request.auth.uid&&resource.data.status!='published');
-  }
-  match /categories/{id}{allow read:if true;allow create,update,delete:if isAdmin();}
-  match /orders/{id}{
-   allow create:if signedIn()&&request.resource.data.customerUid==request.auth.uid&&request.resource.data.status=='new'&&request.resource.data.providerId is string&&isProviderApproved(request.resource.data.providerId)&&request.resource.data.keys().hasOnly(['customerUid','providerId','serviceId','serviceTitle','providerName','eventType','eventDate','eventTime','city','venue','guestCount','items','notes','status','createdAt','updatedAt']);
-   allow read:if(signedIn()&&(resource.data.customerUid==request.auth.uid||ownsProvider(resource.data.providerId)))||isAdmin();
-   allow update:if isAdmin()||(signedIn()&&resource.data.customerUid==request.auth.uid&&resource.data.status in ['new','pending']&&request.resource.data.status=='cancelled'&&request.resource.data.customerUid==resource.data.customerUid&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']))||(signedIn()&&ownsProvider(resource.data.providerId)&&request.resource.data.customerUid==resource.data.customerUid&&request.resource.data.providerId==resource.data.providerId&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','providerNotes','updatedAt'])&&request.resource.data.status in ['pending','accepted','confirmed','in_progress','completed','rejected']);
-   allow delete:if isAdmin();
-  }
-  match /quotations/{id}{
-   allow create:if signedIn()&&request.resource.data.providerUid==request.auth.uid&&ownsProvider(request.resource.data.providerId)&&request.resource.data.status=='sent'&&exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))&&get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.providerId==request.resource.data.providerId&&request.resource.data.customerUid==get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerUid&&request.resource.data.keys().hasOnly(['orderId','customerUid','providerId','providerUid','items','subtotal','discount','total','notes','validUntil','status','createdAt','updatedAt']);
-   allow read:if(signedIn()&&(resource.data.customerUid==request.auth.uid||resource.data.providerUid==request.auth.uid))||isAdmin();
-   allow update:if isAdmin()||(signedIn()&&resource.data.customerUid==request.auth.uid&&request.resource.data.customerUid==resource.data.customerUid&&request.resource.data.providerUid==resource.data.providerUid&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','customerNotes','updatedAt'])&&request.resource.data.status in ['accepted','rejected']);
-   allow delete:if isAdmin();
-  }
-  match /subscriptions/{id}{allow read:if(signedIn()&&resource.data.ownerUid==request.auth.uid)||isAdmin();allow create,update,delete:if isAdmin();}
-  match /conversations/{id}{
-   allow create:if signedIn()&&request.resource.data.participantUids is list&&request.resource.data.participantUids.size()==2&&request.auth.uid in request.resource.data.participantUids&&request.resource.data.keys().hasOnly(['participantUids','orderId','createdAt','updatedAt','lastMessage','lastMessageAt']);
-   allow read:if(signedIn()&&request.auth.uid in resource.data.participantUids)||isAdmin();
-   allow update:if signedIn()&&request.auth.uid in resource.data.participantUids&&request.resource.data.participantUids==resource.data.participantUids&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['updatedAt','lastMessage','lastMessageAt']);
-   allow delete:if isAdmin();
-   match /messages/{messageId}{
-    function participant(){return signedIn()&&exists(/databases/$(database)/documents/conversations/$(id))&&request.auth.uid in get(/databases/$(database)/documents/conversations/$(id)).data.participantUids;}
-    allow read:if participant()||isAdmin();
-    allow create:if participant()&&request.resource.data.senderUid==request.auth.uid&&request.resource.data.keys().hasOnly(['senderUid','text','type','attachmentUrl','createdAt'])&&request.resource.data.type in ['text','image','file']&&request.resource.data.text is string&&request.resource.data.text.size()<=5000;
-    allow update,delete:if isAdmin();
-   }
-  }
-  match /reviews/{id}{allow read:if resource.data.status=='approved'||(signedIn()&&resource.data.customerUid==request.auth.uid)||isAdmin();allow create:if signedIn()&&request.resource.data.customerUid==request.auth.uid&&request.resource.data.status=='pending'&&request.resource.data.keys().hasOnly(['customerUid','providerId','serviceId','orderId','rating','comment','status','createdAt']);allow update,delete:if isAdmin();}
-  match /customerFavorites/{id}{allow read:if signedIn()&&resource.data.ownerUid==request.auth.uid;allow create:if signedIn()&&request.resource.data.ownerUid==request.auth.uid&&request.resource.data.serviceSlug is string&&request.resource.data.serviceSlug.size()>0&&request.resource.data.keys().hasOnly(['ownerUid','serviceSlug','createdAt']);allow update:if false;allow delete:if signedIn()&&resource.data.ownerUid==request.auth.uid;}
-  match /customerCart/{id}{allow read:if signedIn()&&resource.data.ownerUid==request.auth.uid;allow create:if signedIn()&&request.resource.data.ownerUid==request.auth.uid&&request.resource.data.serviceSlug is string&&request.resource.data.serviceSlug.size()>0&&request.resource.data.keys().hasOnly(['ownerUid','serviceSlug','createdAt']);allow update:if false;allow delete:if signedIn()&&resource.data.ownerUid==request.auth.uid;}
-  match /notifications/{id}{allow read:if(signedIn()&&resource.data.recipientUid==request.auth.uid)||isAdmin();allow create,delete:if isAdmin();allow update:if signedIn()&&resource.data.recipientUid==request.auth.uid&&request.resource.data.recipientUid==resource.data.recipientUid&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead','readAt']);}
-  match /banners/{id}{allow read:if resource.data.status=='published'||isAdmin();allow create,update,delete:if isAdmin();}
-  match /adminLogs/{id}{allow read:if isAdmin();allow create,update,delete:if false;}
-  match /supportTickets/{id}{
-   allow create:if signedIn()&&request.resource.data.ownerUid==request.auth.uid&&exists(userPath(request.auth.uid))&&get(userPath(request.auth.uid)).data.role in ['customer','provider_pending','provider']&&request.resource.data.ownerRole==get(userPath(request.auth.uid)).data.role&&request.resource.data.status=='new'&&request.resource.data.subject is string&&request.resource.data.subject.size()>0&&request.resource.data.subject.size()<=160&&request.resource.data.description is string&&request.resource.data.description.size()<=4000&&request.resource.data.keys().hasOnly(['ownerUid','ownerRole','subject','category','description','conversationId','attachmentUrl','status','createdAt','updatedAt'])&&(!('conversationId' in request.resource.data)||request.resource.data.conversationId==null||(exists(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId))&&request.auth.uid in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.participantUids))&&(!('attachmentUrl' in request.resource.data)||request.resource.data.attachmentUrl==null||(request.resource.data.attachmentUrl is string&&request.resource.data.attachmentUrl.matches('https://firebasestorage.googleapis.com/.*')));
-   allow read:if(signedIn()&&resource.data.ownerUid==request.auth.uid)||isAdmin();
-   allow update:if isAdmin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','assignedTo','internalNote','updatedAt']);
-   allow delete:if isAdmin();
-  }
-  match /{document=**}{allow read,write:if false;}
- }
 }
