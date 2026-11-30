@@ -127,9 +127,9 @@ export async function POST(request: Request) {
           const existing = await tx.get(entryRef);
           if (existing.exists) return false;
           tx.create(entryRef, {
-            orderId: orderDoc.id, customerUid: String(order.customerUid), customerName: String(order.customerName || ""), providerUid: String(order.providerUid), providerName: String(order.providerName || ""),
-            providerId: String(order.providerId || ""), providerName: String(order.providerName || ""),
-            customerName: String(order.customerName || ""), description: String(order.serviceTitle || order.eventType || "خدمات مناسبة"),
+            orderId: orderDoc.id, customerUid: String(order.customerUid), customerName: String(order.customerName || ""),
+            providerUid: String(order.providerUid), providerName: String(order.providerName || ""),
+            providerId: String(order.providerId || ""), description: String(order.serviceTitle || order.eventType || "خدمات مناسبة"),
             currency: "SAR", grossAmount: gross, commissionRateBps: rateBps,
             commissionAmount: commission, providerNetAmount: net,
             status: "recorded_demo", paymentStatus: "not_connected",
@@ -137,7 +137,8 @@ export async function POST(request: Request) {
           });
           tx.set(db.doc("invoices/" + orderDoc.id), {
             invoiceNumber: "DEMO-" + orderDoc.id.slice(0, 10).toUpperCase(),
-            orderId: orderDoc.id, customerUid: String(order.customerUid), providerUid: String(order.providerUid),
+            orderId: orderDoc.id, customerUid: String(order.customerUid), customerName: String(order.customerName || ""),
+            providerUid: String(order.providerUid), providerName: String(order.providerName || ""),
             currency: "SAR", grossAmount: gross, commissionAmount: commission, providerNetAmount: net,
             items: Array.isArray(order.items) ? order.items : [],
             status: "draft_demo", paymentStatus: "not_connected", taxStatus: "not_a_tax_invoice",
