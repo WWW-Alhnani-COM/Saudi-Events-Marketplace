@@ -338,6 +338,9 @@ test("provider can create a quotation only for an order they own", async () => {
     providerUid: "provider-1", items: [], subtotal: 100, discount: 0, total: 100,
     notes: "", validUntil: null, status: "sent", createdAt: Date.now(), updatedAt: Date.now(),
   }));
+  await assertSucceeds(updateDoc(doc(customerDb, "quotations/owned-quote"), {
+    status: "revision_requested", customerNotes: "يرجى توضيح تفاصيل التجهيز", updatedAt: Date.now(),
+  }));
 });
 
 
@@ -355,9 +358,7 @@ test("providers cannot directly modify server-managed availability records", asy
     providerId: "provider-1", ownerUid: "provider-1", date: "2027-01-01",
     isAvailable: true, timeSlots: [{ start: "09:00", end: "12:00" }],
   }));
-});\n  await assertSucceeds(updateDoc(doc(customerDb, "quotations/owned-quote"), {
-    status: "revision_requested", customerNotes: "يرجى توضيح تفاصيل التجهيز", updatedAt: Date.now(),
-  }));
+});
 
 
 test("customers can save and update their own service customizations in the cart", async () => {
