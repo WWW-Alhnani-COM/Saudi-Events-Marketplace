@@ -3,6 +3,8 @@
 ### Added — Operational and demo financial workflows
 - Add a dedicated admin finance workspace to configure the platform commission rate, reconcile completed orders into an internal ledger, create draft demo invoices, and review demo payout requests.
 - Add provider financial history with a calculated demo balance and a server-validated payout-request workflow.
+- Add administrator-only demo expense recording and summary indicators for gross order volume, commission revenue, expenses, and net commission after expenses.
+- Add a dedicated finance.manage staff permission, enforced by both the finance API and Firestore Rules.
 - Add customer invoice and financial-history page, clearly separating internal records from actual payment collection.
 - Add server-only APIs for finance configuration, ledger reconciliation, invoice listing, payout requests, and administrative payout decisions.
 - Generate one idempotent financial ledger entry and one draft demo invoice per eligible completed order; skip orders with missing amount or ownership data.
