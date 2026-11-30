@@ -154,6 +154,10 @@ export async function POST(request: Request) {
         if (snap.data()?.status !== "pending_demo") throw new Error("PAYOUT_ALREADY_DECIDED");
         tx.update(ref, { status: decision, reviewedAt: FieldValue.serverTimestamp(), reviewedBy: caller.uid, demoNotice: "قرار إداري تجريبي لا ينفذ تحويلاً مالياً." });
       });
+      await db.collection("adminLogs").add({
+        actorUid: caller.uid, action: "finance.payout_decision", entity: "payoutRequests",
+        entityId: payoutId, details: { decision }, createdAt: FieldValue.serverTimestamp(), demoMode: true,
+      });
       return NextResponse.json({ ok: true, status: decision });
     }
     return NextResponse.json({ error: "الإجراء المالي غير معروف." }, { status: 400 });
