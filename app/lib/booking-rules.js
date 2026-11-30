@@ -22,7 +22,7 @@ export function getBookingLockIds(providerId, eventDate, eventTime, durationMinu
   if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 720) throw new Error("INVALID_DURATION");
   const startMinute = Number(eventTime.slice(0, 2)) * 60 + Number(eventTime.slice(3, 5));
   const endMinute = startMinute + durationMinutes;
-  if (endMinute > 1440) throw new Error("INVALID_EVENT_TIME");
+  if (endMinute >= 1440) throw new Error("INVALID_EVENT_TIME");
   const count = Math.ceil(endMinute / 5) - Math.floor(startMinute / 5);
   return Array.from({ length: count }, (_, index) => {
     const minute = Math.floor(startMinute / 5) * 5 + index * 5;
