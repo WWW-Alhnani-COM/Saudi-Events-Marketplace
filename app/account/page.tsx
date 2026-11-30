@@ -28,7 +28,7 @@ function AccountPageContent() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!firebaseAuth || !firestore) {
-      setMessage("الخدمة غير مهيأ. تحقق من متغيرات البيئة.");
+      setMessage("الخدمة غير مهيأة. تحقق من متغيرات البيئة.");
       return;
     }
 
