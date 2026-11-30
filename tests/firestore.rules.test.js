@@ -77,6 +77,14 @@ test("provider private profile is readable by its owner", async () => {
   await assertSucceeds(getDoc(doc(db, "providers/provider-1")));
 });
 
+test("provider cannot change administrator-controlled category assignments", async () => {
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  await assertFails(updateDoc(doc(db, "providers/provider-1"), {
+    categoryAssignments: [{ categoryId: "venues", categoryName: "Venues", subcategoryIds: ["wedding-halls"] }],
+    categoryKeys: ["venues:wedding-halls"], categoryIds: ["venues", "wedding-halls"], updatedAt: Date.now(),
+  }));
+});
+
 test("provider private profile is not readable by another customer", async () => {
   const db = testEnv.authenticatedContext("customer-1").firestore();
   await assertFails(getDoc(doc(db, "providers/provider-1")));
@@ -226,6 +234,9 @@ test("provider can create a pending service only for their own approved provider
     slug: "catering",
     categoryId: "hospitality",
     category: "hospitality",
+    subcategoryId: "catering-buffets",
+    subcategory: "Catering and buffets",
+    eventTypes: ["weddings", "corporate"],
     kind: "service",
     city: "Riyadh",
     description: "Test service",
@@ -237,6 +248,25 @@ test("provider can create a pending service only for their own approved provider
     active: false,
     createdAt: Date.now(),
     updatedAt: Date.now(),
+  }));
+});
+
+test("provider cannot create a service outside its assigned category and subcategory", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "providers/provider-scoped"), {
+      ownerUid: "provider-scoped", status: "approved", active: true,
+      verificationStatus: "verified", isVerified: true,
+      categoryKeys: ["venues:wedding-halls"],
+    });
+  });
+  const db = testEnv.authenticatedContext("provider-scoped").firestore();
+  await assertFails(setDoc(doc(db, "services/out-of-scope-service"), {
+    ownerUid: "provider-scoped", providerId: "provider-scoped", providerName: "Scoped provider",
+    title: "Buffet", slug: "buffet", categoryId: "hospitality", category: "Hospitality",
+    subcategoryId: "catering-buffets", subcategory: "Catering", eventTypes: ["weddings"],
+    kind: "service", city: "Riyadh", description: "Test", pricingOptions: [], duration: "",
+    minimumQuantity: null, maximumQuantity: null, status: "pending", active: false,
+    createdAt: Date.now(), updatedAt: Date.now(),
   }));
 });
 

@@ -6,7 +6,7 @@ import { AdminChrome } from "./admin-chrome";
 import { firebaseAuth, firestore } from "../lib/firebase/client";
 
 type Row = Record<string, unknown> & { id: string };
-type ProviderRow = { id: string; uid: string; name: string; owner: string; commercialRegisterNumber: string; documentUrl: string; hasDocuments: boolean; logoUrl: string; email: string; phone: string; city: string; categories: string[]; accountType: string; status: string; createdAt: string; serviceCount: number; source: string };
+type ProviderRow = { id: string; uid: string; name: string; owner: string; commercialRegisterNumber: string; documentUrl: string; hasDocuments: boolean; logoUrl: string; email: string; phone: string; city: string; categories: string[]; categoryAssignments: {categoryId:string;categoryName:string;subcategoryIds:string[]}[]; accountType: string; status: string; createdAt: string; serviceCount: number; source: string };
 type CustomerRow = { id: string; name: string; email: string; phone: string; city: string; createdAt: string; active: boolean };
 type LeadRow = { id: string; companyName: string; city: string; category: string; website: string; publicPhone: string; publicEmail: string; sourceUrl: string; sourceName: string; status: string; verificationStatus: string; createdAt: string };
 
@@ -83,7 +83,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
             id: item.id, uid,
             name: text(data.businessName, text(approved?.businessName, text(data.displayName, "نشاط دون اسم"))),
             commercialRegisterNumber: text(data.commercialRegisterNumber, text(approved?.commercialRegisterNumber, "")), documentUrl: text(data.documentUrl, text(approved?.documentUrl, "")), hasDocuments: Boolean(data.documentUrl || data.documentStoragePath || (Array.isArray(data.documents) && data.documents.length) || approved?.documentUrl || approved?.documentStoragePath || (Array.isArray(approved?.documents) && approved.documents.length)), logoUrl: text(data.logoUrl, text(approved?.logoUrl, "")), owner: text(data.displayName), email: text(data.email), phone: text(data.phone),
-            city: text(data.city), categories: Array.isArray(data.categories) ? data.categories.filter((x): x is string => typeof x === "string") : [],
+            city: text(data.city), categories: Array.isArray(data.categories) ? data.categories.filter((x): x is string => typeof x === "string") : [], categoryAssignments: Array.isArray(data.categoryAssignments) ? data.categoryAssignments as ProviderRow["categoryAssignments"] : [],
             accountType: text(data.accountType) === "business" ? "شركة / مؤسسة" : "فرد مستقل",
             status: text(approved?.status, text(data.status, "pending")),
             createdAt: dateLabel(data.createdAt), serviceCount: serviceCounts.get(uid) || 0,
@@ -96,7 +96,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
           return {
             id: item.id, uid, name: text(data.businessName, text(data.displayName, "مقدم خدمة")),
             commercialRegisterNumber: text(data.commercialRegisterNumber, ""), documentUrl: text(data.documentUrl, ""), hasDocuments: Boolean(data.documentUrl || data.documentStoragePath || (Array.isArray(data.documents) && data.documents.length)), logoUrl: text(data.logoUrl, ""), owner: text(data.displayName), email: text(data.email), phone: text(data.phone),
-            city: text(data.city), categories: Array.isArray(data.categories) ? data.categories.filter((x): x is string => typeof x === "string") : [],
+            city: text(data.city), categories: Array.isArray(data.categories) ? data.categories.filter((x): x is string => typeof x === "string") : [], categoryAssignments: Array.isArray(data.categoryAssignments) ? data.categoryAssignments as ProviderRow["categoryAssignments"] : [],
             accountType: text(data.accountType) === "business" ? "شركة / مؤسسة" : "فرد مستقل",
             status: text(data.status, "approved"), createdAt: dateLabel(data.createdAt),
             serviceCount: serviceCounts.get(uid) || 0, source: "ملف مقدم خدمة معتمد",
@@ -149,7 +149,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
           ownerUid: provider.uid, businessName: provider.name, displayName: provider.owner,
           commercialRegisterNumber: provider.commercialRegisterNumber,
           email: provider.email, phone: provider.phone, city: provider.city,
-          categories: provider.categories, accountType: provider.accountType === "شركة / مؤسسة" ? "business" : "individual",
+          categories: provider.categories, categoryAssignments: provider.categoryAssignments, categoryKeys: provider.categoryAssignments.flatMap(item => item.subcategoryIds.map(id => item.categoryId + ":" + id)), categoryIds: provider.categoryAssignments.flatMap(item => [item.categoryId, ...item.subcategoryIds]), accountType: provider.accountType === "شركة / مؤسسة" ? "business" : "individual",
           status: "approved", active: true, verificationStatus: "pending_manual_review",
           createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
         }, { merge: true });

@@ -1,0 +1,105 @@
+import { NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
+import { getAdminServices } from "../../lib/firebase/admin-server";
+
+export async function POST(request: Request) {
+  try {
+    const authorization = request.headers.get("authorization") || "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!token) return NextResponse.json({ error: "يلزم تسجيل الدخول بحساب عميل." }, { status: 401 });
+
+    const { auth, db } = getAdminServices();
+    const caller = await auth.verifyIdToken(token);
+    const profile = await db.doc("users/" + caller.uid).get();
+    if (!profile.exists || profile.data()?.role !== "customer" || profile.data()?.active !== true) {
+      return NextResponse.json({ error: "يجب استخدام حساب عميل نشط لإرسال الطلب." }, { status: 403 });
+    }
+
+    const body = await request.json() as {
+      serviceId?: string; pricingIndex?: number; quantity?: number; eventDate?: string;
+      eventTime?: string; city?: string; venue?: string; guestCount?: number; notes?: string;
+    };
+    const serviceId = String(body.serviceId || "").trim();
+    const pricingIndex = Number(body.pricingIndex);
+    const quantity = Number(body.quantity);
+    const city = String(body.city || "").trim();
+    const eventDate = String(body.eventDate || "").trim();
+    const eventTime = String(body.eventTime || "").trim();
+    const venue = String(body.venue || "").trim();
+    const notes = String(body.notes || "").trim();
+    const guestCount = Number(body.guestCount || 1);
+    if (!serviceId || serviceId.length > 180 || serviceId.includes("/") || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000 || !city || city.length > 100 || eventDate.length > 30 || eventTime.length > 20 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
+      return NextResponse.json({ error: "تحقق من بيانات الطلب والكمية والمدينة." }, { status: 400 });
+    }
+
+    const serviceRef = db.doc("services/" + serviceId);
+    const orderRef = db.collection("orders").doc();
+    let createdOrderId = "";
+    await db.runTransaction(async (transaction) => {
+      const serviceSnapshot = await transaction.get(serviceRef);
+      if (!serviceSnapshot.exists) throw new Error("SERVICE_NOT_FOUND");
+      const service = serviceSnapshot.data()!;
+      if (service.status !== "published" || service.active !== true) throw new Error("SERVICE_NOT_PUBLISHED");
+      const providerId = String(service.providerId || "");
+      if (!providerId) throw new Error("PROVIDER_NOT_FOUND");
+      const providerRef = db.doc("providers/" + providerId);
+      const providerSnapshot = await transaction.get(providerRef);
+      if (!providerSnapshot.exists) throw new Error("PROVIDER_NOT_FOUND");
+      const provider = providerSnapshot.data()!;
+      if (provider.ownerUid !== service.ownerUid || provider.status !== "approved" || provider.active !== true || provider.verificationStatus !== "verified" || provider.isVerified !== true) {
+        throw new Error("PROVIDER_NOT_VERIFIED");
+      }
+      const pricingOptions = Array.isArray(service.pricingOptions) ? service.pricingOptions as {label?:string;unit?:string;price?:number}[] : [];
+      const selected = pricingOptions[pricingIndex];
+      if (!selected || !Number.isFinite(Number(selected.price)) || Number(selected.price) < 0) throw new Error("INVALID_PRICING");
+      const minimum = Number(service.minimumQuantity || 0);
+      const maximum = Number(service.maximumQuantity || 0);
+      if ((minimum > 0 && quantity < minimum) || (maximum > 0 && quantity > maximum)) throw new Error("INVALID_QUANTITY");
+      const unitPrice = Number(selected.price);
+      const total = unitPrice * quantity;
+      if (!Number.isFinite(total) || total > 1000000000) throw new Error("INVALID_TOTAL");
+      transaction.create(orderRef, {
+        customerUid: caller.uid,
+        providerId,
+        providerUid: String(service.ownerUid),
+        serviceId,
+        serviceTitle: String(service.title || "خدمة مناسبات"),
+        providerName: String(service.providerName || provider.businessName || provider.displayName || "مقدم خدمة"),
+        eventType: String(service.category || service.title || "مناسبة"),
+        eventDate,
+        eventTime,
+        city,
+        venue,
+        guestCount,
+        items: [{ pricingLabel: String(selected.label || ""), unit: String(selected.unit || ""), quantity, unitPrice, total }],
+        notes,
+        status: "new",
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      transaction.update(serviceRef, {
+        popularityCount: FieldValue.increment(1),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      createdOrderId = orderRef.id;
+    });
+
+    return NextResponse.json({ ok: true, orderId: createdOrderId }, { status: 201 });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    const status = code === "SERVICE_NOT_FOUND" || code === "PROVIDER_NOT_FOUND" ? 404
+      : code === "SERVICE_NOT_PUBLISHED" || code === "PROVIDER_NOT_VERIFIED" ? 409
+      : code === "INVALID_PRICING" || code === "INVALID_QUANTITY" || code === "INVALID_TOTAL" ? 400
+      : code.includes("not configured") ? 503 : 500;
+    const message = code === "SERVICE_NOT_FOUND" ? "الخدمة غير موجودة."
+      : code === "SERVICE_NOT_PUBLISHED" ? "الخدمة لم تعد متاحة."
+      : code === "PROVIDER_NOT_FOUND" ? "ملف مقدم الخدمة غير موجود."
+      : code === "PROVIDER_NOT_VERIFIED" ? "حساب مقدم الخدمة غير موثّق حالياً."
+      : code === "INVALID_PRICING" ? "خيار التسعير غير صالح."
+      : code === "INVALID_QUANTITY" ? "الكمية خارج الحدود المسموح بها."
+      : code === "INVALID_TOTAL" ? "إجمالي الطلب غير صالح."
+      : error instanceof Error && error.message.includes("not configured") ? "خدمة الطلبات غير مهيأة على الخادم."
+      : "تعذر إنشاء الطلب حالياً.";
+    return NextResponse.json({ error: message }, { status });
+  }
+}

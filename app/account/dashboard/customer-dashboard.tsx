@@ -11,10 +11,11 @@ import {
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { firebaseAuth, firestore, firebaseStorage } from "../../lib/firebase/client";
 import { getPublishedServices } from "../../lib/firebase/marketplace";
+import { eventTaxonomy, serviceTaxonomy } from "../../lib/marketplace-taxonomy";
 
 type Row = { id: string; status?: string; createdAt?: unknown; [key: string]: unknown };
 type Profile = { displayName: string; email: string; phone: string; city: string };
-type DiscoveryService = { id: string; slug: string; title: string; providerId: string; provider: string; city: string; category: string; price: number };
+type DiscoveryService = { id: string; slug: string; title: string; providerId: string; provider: string; city: string; category: string; categoryId: string; subcategory: string; subcategoryId: string; eventTypes: string[]; price: number; rating: number; featured: boolean; popularityCount: number };
 const nav = [
   ["overview", "الرئيسية", "⌂"], ["services", "الخدمات", "⌕"], ["providers", "مقدمو الخدمات", "✦"], ["orders", "طلباتي", "▤"],
   ["cart", "السلة", "🛒"], ["favorites", "المفضلة", "♡"],
@@ -27,6 +28,7 @@ function dateLabel(value: unknown) {
   try { return (value as { toDate: () => Date }).toDate().toLocaleDateString("ar-SA"); }
   catch { return "—"; }
 }
+const eventFilterAliases: Record<string, string> = { "الزواج والخطوبة": "weddings", "حفلات التخرج": "graduation", "أعياد الميلاد": "birthdays", "المؤتمرات والمعارض": "conferences" };
 function statusLabel(value: unknown) {
   const labels: Record<string, string> = {
     new: "طلب جديد", pending: "قيد المراجعة", accepted: "مقبول",
@@ -58,16 +60,31 @@ function CustomerDashboardContent() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [discoveryServices, setDiscoveryServices] = useState<DiscoveryService[]>([]);
+  const [marketplaceCategories, setMarketplaceCategories] = useState<{id:string;name:string;type?:string;parentId?:string|null;level?:string;active?:boolean}[]>([]);
+  const [publishedOffers, setPublishedOffers] = useState<Row[]>([]);
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
   const active = pathname.endsWith("/services") ? "services"
     : pathname.endsWith("/providers") ? "providers"
     : nav.some(([key]) => key === searchParams.get("section")) ? searchParams.get("section") || "overview" : "overview";
   const providerFilter = pathname.endsWith("/services") ? searchParams.get("provider") || "" : "";
   const categoryFilter = pathname.endsWith("/services") ? searchParams.get("category") || "" : "";
+  const subcategoryFilter = pathname.endsWith("/services") ? searchParams.get("subcategory") || "" : "";
+  const cityFilter = pathname.endsWith("/services") ? searchParams.get("city") || "" : "";
+  const eventFilter = pathname.endsWith("/services") ? searchParams.get("event") || "" : "";
+  const minPriceFilter = pathname.endsWith("/services") ? Number(searchParams.get("minPrice") || 0) : 0;
+  const maxPriceFilter = pathname.endsWith("/services") ? Number(searchParams.get("maxPrice") || 0) : 0;
+  const ratingFilter = pathname.endsWith("/services") ? Number(searchParams.get("rating") || 0) : 0;
+  const searchFilter = pathname.endsWith("/services") ? (searchParams.get("q") || "").trim().toLowerCase() : "";
 
   const visibleDiscoveryServices = discoveryServices.filter((service) =>
     (!providerFilter || service.provider === providerFilter) &&
-    (!categoryFilter || service.category === categoryFilter)
+    (!categoryFilter || service.categoryId === categoryFilter || service.category === categoryFilter || service.categoryId === "service-"+categoryFilter) &&
+    (!subcategoryFilter || service.subcategoryId === subcategoryFilter || service.subcategoryId === "service-"+subcategoryFilter) &&
+    (!cityFilter || service.city === cityFilter) && (!eventFilter || service.eventTypes.includes(eventFilter) || service.eventTypes.includes(eventFilterAliases[eventFilter] || "")) &&
+    (!minPriceFilter || service.price >= minPriceFilter) && (!maxPriceFilter || service.price <= maxPriceFilter) &&
+    (!ratingFilter || service.rating >= ratingFilter) &&
+    (!searchFilter || (service.title+" "+service.provider+" "+service.category+" "+service.subcategory).toLowerCase().includes(searchFilter))
   );
 
   function navigateCustomerSection(key: string) {
@@ -103,13 +120,20 @@ function CustomerDashboardContent() {
   }, [router]);
 
   useEffect(() => {
+    if (!firestore) return;
+    const stopCategories = onSnapshot(collection(firestore, "categories"), snapshot => setMarketplaceCategories(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as {id:string;name:string;type?:string;parentId?:string|null;level?:string;active?:boolean})).filter(x => x.active !== false)));
+    const stopOffers = onSnapshot(query(collection(firestore, "banners"), where("status", "==", "published")), snapshot => setPublishedOffers(snapshot.docs.map(d => ({id:d.id,...d.data()} as Row)).filter(x => x.status === "published" && (x.placement === "home" || !x.placement))));
+    return () => { stopCategories(); stopOffers(); };
+  }, []);
+
+  useEffect(() => {
     let active = true;
     getPublishedServices().then((rows) => {
       if (!active) return;
       const mapped = rows.map((row) => {
         const pricing = Array.isArray(row.pricingOptions) ? row.pricingOptions : [];
         const first = pricing[0] || {};
-        return { id: String(row.id || ""), slug: String(row.slug || row.id || ""), title: String(row.title || "خدمة مناسبات"), providerId: String(row.providerId || row.ownerUid || row.providerName || row.id || ""), provider: String(row.providerName || "مقدم خدمة معتمد"), city: String(row.city || ""), category: String(row.category || row.categoryId || ""), price: Number(first.price || 0) };
+        return { id: String(row.id || ""), slug: String(row.slug || row.id || ""), title: String(row.title || "خدمة مناسبات"), providerId: String(row.providerId || row.ownerUid || row.providerName || row.id || ""), provider: String(row.providerName || "مقدم خدمة معتمد"), city: String(row.city || ""), category: String(row.category || row.categoryId || ""), categoryId: String(row.categoryId || ""), subcategory: String(row.subcategory || ""), subcategoryId: String(row.subcategoryId || ""), eventTypes: Array.isArray(row.eventTypes) ? row.eventTypes.map(String) : [], price: Number(first.price || 0), rating: Number(row.rating || 0), featured: row.featured === true, popularityCount: Number(row.popularityCount || 0) };
       }).filter((item) => item.title && item.slug);
       setDiscoveryServices(mapped);
       setDiscoveryLoading(false);
@@ -259,10 +283,11 @@ function CustomerDashboardContent() {
   const latest = useMemo(() => orders.slice(0, 4), [orders]);
   const activeOrders = orders.filter(o => !["completed", "cancelled", "rejected"].includes(String(o.status)));
   const discoveryProviders = useMemo(() => {
-    const grouped = new Map<string, { id: string; name: string; city: string; count: number }>();
+    const grouped = new Map<string, { id: string; name: string; city: string; count: number; featured: boolean }>();
     discoveryServices.forEach((service) => {
-      const current = grouped.get(service.providerId) || { id: service.providerId, name: service.provider, city: service.city, count: 0 };
+      const current = grouped.get(service.providerId) || { id: service.providerId, name: service.provider, city: service.city, count: 0, featured: false };
       current.count += 1;
+      current.featured = current.featured || service.featured;
       if (!current.city && service.city) current.city = service.city;
       grouped.set(service.providerId, current);
     });
@@ -292,6 +317,7 @@ function CustomerDashboardContent() {
         {loading ? <section className="customer-panel customer-loading"><span className="customer-spinner" /> جارٍ تحميل مساحة العميل والتحقق من الحساب...</section> : <>
           {active === "overview" && <>
             <section className="customer-welcome"><div><span className="customer-kicker">مساحتك الخاصة لتنظيم مناسبتك</span><h2>كل تفاصيل مناسبتك، في مكان واحد.</h2><p>تابع طلباتك، راجع عروض مقدمي الخدمات، واحتفظ بخياراتك المفضلة بسهولة.</p></div><Link href="/account/dashboard/services">استكشف الخدمات <span>←</span></Link></section>
+            <form className="customer-support-form marketplace-filter-form" action="/account/dashboard/services" method="get"><label>ما الخدمة التي تبحث عنها؟<input name="q" placeholder="قاعة، ضيافة، تصوير، تنظيم..." /></label><label>المدينة<select name="city" defaultValue=""><option value="">كل المدن</option>{["الرياض","جدة","مكة المكرمة","المدينة المنورة","الدمام","الخبر","الطائف","أبها","تبوك"].map(x=><option key={x}>{x}</option>)}</select></label><label>نوع المناسبة<select name="event" defaultValue=""><option value="">كل المناسبات</option>{(marketplaceCategories.some(x=>x.type==="event")?marketplaceCategories.filter(x=>x.type==="event"):eventTaxonomy).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><button type="submit">ابحث في الخدمات</button></form><section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">سوق متكامل للمناسبات</span><h2>تصفح الخدمات حسب التصنيف</h2><p>اختر المجال ثم انتقل إلى التخصصات المتاحة.</p></div><div><button type="button" onClick={()=>setShowAllCategories(value=>!value)}>{showAllCategories?"عرض أقل":"عرض جميع التصنيفات"}</button> <Link href="/account/dashboard/services">استكشف الخدمات ←</Link></div></div><div className="customer-category-shortcuts">{(marketplaceCategories.some(x=>x.type==="service")?marketplaceCategories.filter(x=>x.type==="service"&&(x.level==="category"||!x.parentId)):serviceTaxonomy).slice(0,showAllCategories?12:6).map(x=><Link key={x.id} href={"/account/dashboard/services?category="+encodeURIComponent(x.id)}>{x.name}<span>←</span></Link>)}</div></section><section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">خطط حسب نوع المناسبة</span><h2>التصفح حسب المناسبة</h2></div></div><div className="customer-event-shortcuts">{(marketplaceCategories.some(x=>x.type==="event")?marketplaceCategories.filter(x=>x.type==="event"):eventTaxonomy).map(x=><Link key={x.id} href={"/account/dashboard/services?event="+encodeURIComponent(x.id)}>{x.name}</Link>)}</div></section>
             <div className="customer-stats">
               <article><span className="customer-stat-icon">▤</span><small>إجمالي الطلبات</small><b>{orders.length}</b><em>جميع طلباتك المسجلة</em></article>
               <article><span className="customer-stat-icon">◷</span><small>طلبات قيد المتابعة</small><b>{activeOrders.length}</b><em>بانتظار الإجراء أو التنفيذ</em></article>
@@ -305,12 +331,13 @@ function CustomerDashboardContent() {
               <div className="customer-panel-head"><div><span className="customer-kicker">اكتشف خيارات تناسب مناسبتك</span><h2>خدمات مميزة</h2></div><Link href="/account/dashboard/services">عرض جميع الخدمات ←</Link></div>
               {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل الخدمات المنشورة...</p> : discoveryServices.length ? <div className="customer-discovery-grid">
                 {discoveryServices.slice(0, 4).map((service) => <article className="customer-discovery-card" key={service.id}>
-                  <span className="customer-discovery-tag">{service.category || "خدمات المناسبات"}</span><h3>{service.title}</h3>
+                  <span className="customer-discovery-tag">{service.category || "خدمات المناسبات"}{service.subcategory ? " · "+service.subcategory : ""}</span><h3>{service.title}</h3>
                   <p>{service.provider} · {service.city || "المملكة العربية السعودية"}</p>
                   <div className="customer-discovery-card-foot"><strong>{service.price > 0 ? service.price.toLocaleString("ar-SA") + " ر.س" : "حسب الطلب"}</strong><Link href={"/services/" + encodeURIComponent(service.slug)}>التفاصيل</Link></div>
                 </article>)}
               </div> : <p className="customer-discovery-empty">لا توجد خدمات منشورة حالياً. ستظهر الخدمات المعتمدة هنا عند نشرها.</p>}
             </section>
+            <section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">اختيارات الإدارة</span><h2>مقدمو الخدمات المميزون</h2></div><Link href="/account/dashboard/services">استكشف الخدمات ←</Link></div>{discoveryProviders.some(x=>x.featured)?<div className="customer-provider-grid">{discoveryProviders.filter(x=>x.featured).slice(0,4).map(provider=><article className="customer-provider-card" key={provider.id}><span className="customer-provider-avatar">✦</span><div><h3>{provider.name}</h3><p>{provider.city||"المملكة العربية السعودية"} · {provider.count} خدمات</p></div><Link href={"/account/dashboard/services?provider="+encodeURIComponent(provider.name)}>عرض الخدمات</Link></article>)}</div>:<p className="customer-discovery-empty">ستظهر هنا حسابات مقدمي الخدمات التي تميزها الإدارة.</p>}</section><section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">الأكثر طلباً</span><h2>الخدمات الأكثر طلباً</h2></div></div>{discoveryServices.some(x=>x.popularityCount>0)?<div className="customer-discovery-grid">{[...discoveryServices].filter(x=>x.popularityCount>0).sort((a,b)=>b.popularityCount-a.popularityCount).slice(0,4).map(service=><article className="customer-discovery-card" key={service.id}><span className="customer-discovery-tag">{service.category}</span><h3>{service.title}</h3><p>{service.popularityCount.toLocaleString("ar-SA")} طلبات</p><Link href={"/services/"+encodeURIComponent(service.slug)}>تفاصيل الخدمة</Link></article>)}</div>:<p className="customer-discovery-empty">ستظهر الخدمات الأكثر طلباً عند توفر إحصاءات الطلبات المنشورة للخدمات.</p>}</section>{publishedOffers.length>0&&<section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">عروض المنصة</span><h2>العروض والباقات</h2></div></div><div className="customer-event-shortcuts">{publishedOffers.slice(0,6).map(offer=><article key={offer.id}><strong>{String(offer.title||"عرض خاص")}</strong><p>{String(offer.description||"")}</p></article>)}</div></section>}
             <section className="customer-panel customer-discovery-panel">
               <div className="customer-panel-head"><div><span className="customer-kicker">تعرّف على شركاء مناسبتك</span><h2>مقدمو الخدمات</h2></div><Link href="/account/dashboard/providers">عرض جميع مقدمي الخدمات ←</Link></div>
               {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل مقدمي الخدمات...</p> : discoveryProviders.length ? <div className="customer-provider-grid">
@@ -322,7 +349,7 @@ function CustomerDashboardContent() {
             </section>
           </>}
           {active === "services" && <section className="customer-panel customer-full-discovery">
-            <div className="customer-panel-head"><div><span className="customer-kicker">اكتشف ما يناسب مناسبتك</span><h2>الخدمات المتاحة</h2>{providerFilter && <p className="customer-discovery-filter">عرض خدمات: {providerFilter} <button type="button" onClick={() => router.replace("/account/dashboard/services")}>إزالة التصفية</button></p>}</div><span className="customer-count">{visibleDiscoveryServices.length} خدمة</span></div>
+            <div className="customer-panel-head"><div><span className="customer-kicker">اكتشف ما يناسب مناسبتك</span><h2>الخدمات المتاحة</h2>{providerFilter && <p className="customer-discovery-filter">عرض خدمات: {providerFilter} <button type="button" onClick={() => router.replace("/account/dashboard/services")}>إزالة التصفية</button></p>}</div><span className="customer-count">{visibleDiscoveryServices.length} خدمة</span></div><form className="customer-support-form marketplace-filter-form" action="/account/dashboard/services" method="get"><label>بحث عن خدمة<input name="q" defaultValue={searchParams.get("q")||""} placeholder="اسم الخدمة أو مقدمها أو تخصصها"/></label><label>التصنيف الرئيسي<select name="category" defaultValue={categoryFilter}><option value="">كل الخدمات</option>{(marketplaceCategories.some(x=>x.type==="service")?marketplaceCategories.filter(x=>x.type==="service"&&(x.level==="category"||!x.parentId)):serviceTaxonomy).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>التخصص الفرعي<select name="subcategory" defaultValue={subcategoryFilter}><option value="">كل التخصصات</option>{(marketplaceCategories.some(x=>x.type==="service")?marketplaceCategories.filter(x=>x.type==="service"&&x.parentId):serviceTaxonomy.flatMap(x=>x.children)).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>المدينة<select name="city" defaultValue={cityFilter}><option value="">كل المدن</option>{["الرياض","جدة","مكة المكرمة","المدينة المنورة","الدمام","الخبر","الطائف","أبها","تبوك","بريدة","حائل","جازان"].map(x=><option key={x}>{x}</option>)}</select></label><label>نوع المناسبة<select name="event" defaultValue={eventFilter}><option value="">كل المناسبات</option>{(marketplaceCategories.some(x=>x.type==="event")?marketplaceCategories.filter(x=>x.type==="event"):eventTaxonomy).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>أقل سعر<input name="minPrice" type="number" min="0" defaultValue={minPriceFilter||""}/></label><label>أعلى سعر<input name="maxPrice" type="number" min="0" defaultValue={maxPriceFilter||""}/></label><label>التقييم<select name="rating" defaultValue={ratingFilter||""}><option value="">كل التقييمات</option><option value="4">4 نجوم فأعلى</option><option value="4.5">4.5 فأعلى</option></select></label><button type="submit">تطبيق البحث والتصفية</button></form>
             {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل الخدمات المنشورة...</p> : visibleDiscoveryServices.length ? <div className="customer-discovery-grid customer-discovery-grid-full">
               {visibleDiscoveryServices.map(service => <article className="customer-discovery-card" key={service.id}>
                 <span className="customer-discovery-tag">{service.category || "خدمات المناسبات"}</span><h3>{service.title}</h3>

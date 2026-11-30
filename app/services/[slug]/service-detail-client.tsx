@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
-import { addDoc, collection, doc, getDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../../lib/firebase/client";
 import type { MarketplaceService } from "../../lib/demo-services";
 import { formatPrice } from "../../lib/demo-services";
@@ -37,7 +37,10 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
     try {
       const profile=await getDoc(doc(firestore,"users",user.uid));
       if(!profile.exists()||profile.data().role!=="customer"||profile.data().active!==true)throw new Error("سجّل الدخول بحساب عميل نشط لإرسال الطلب.");
-      await addDoc(collection(firestore,"orders"),{customerUid:user.uid,providerId:service.providerId,providerUid:service.providerUid,serviceId:service.serviceId,serviceTitle:service.title,providerName:service.provider,eventType:service.title,eventDate:eventDate||"",eventTime:eventTime||"",city:eventCity||service.city,venue:venue.trim(),guestCount:Math.max(1,Number(guestCount)||1),items:[{pricingLabel:selectedPricing?.label||"",unit:selectedPricing?.unit||"",quantity,unitPrice:selectedPricing?.price||0,total}],notes:eventDetails.trim(),status:"new",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+      const token=await user.getIdToken();
+      const response=await fetch("/api/orders",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({serviceId:service.serviceId,pricingIndex:Number(pricingId),quantity,eventDate,eventTime,city:eventCity||service.city,venue:venue.trim(),guestCount:Math.max(1,Number(guestCount)||1),notes:eventDetails.trim()})});
+      const result=await response.json() as {error?:string};
+      if(!response.ok)throw new Error(result.error||"تعذر إنشاء الطلب.");
       setSubmitted(true);
     } catch(error) { setRequestError(error instanceof Error?error.message:"تعذر إرسال الطلب."); }
   }
