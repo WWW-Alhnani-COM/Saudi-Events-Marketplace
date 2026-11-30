@@ -58,6 +58,10 @@ export async function POST(request: Request) {
         notice: "طلب سحب تجريبي للمراجعة فقط؛ لا يتم تحويل أموال حقيقية.",
       });
     });
+    await db.collection("adminLogs").add({
+      actorUid: caller.uid, action: "finance.payout_requested", entity: "payoutRequests",
+      entityId: payoutRef.id, details: { amount }, createdAt: FieldValue.serverTimestamp(), demoMode: true,
+    });
     return NextResponse.json({ ok: true, payoutId: payoutRef.id, status: "pending_demo" }, { status: 201 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
