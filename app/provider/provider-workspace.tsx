@@ -10,7 +10,7 @@ import {registerProvider,createProviderService} from "../lib/firebase/marketplac
 import {cities,formatPrice} from "../lib/demo-services";
 import {eventTaxonomy,serviceTaxonomy} from "../lib/marketplace-taxonomy";
 import {SiteHeader} from "../components/site-header";
-import {getOrderNextStatuses} from "../lib/booking-rules.js";
+import {getOrderNextStatuses} from "../lib/booking-rules.mjs";
 type Row={id:string;[key:string]:unknown};
 const nav=[["/provider/dashboard","الرئيسية"],["/provider/profile","الملف والوثائق"],["/provider/services","الخدمات والمنتجات"],["/provider/services/new","إضافة خدمة"],["/provider/requests","الطلبات والعروض"],["/provider/availability","المواعيد والتوافر"],["/provider/subscription","الاشتراك"],["/provider/notifications","الإشعارات"],["/provider/support","الدعم"]];
 const labels:Record<string,string>={new:"جديد",pending:"قيد المراجعة",accepted:"مقبول",confirmed:"مؤكد",in_progress:"قيد التنفيذ",completed:"مكتمل",cancelled:"ملغي",rejected:"مرفوض",revision_requested:"طلب تعديل العرض"};
