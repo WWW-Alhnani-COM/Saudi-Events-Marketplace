@@ -1,25 +1,18 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { demoServices } from "../../lib/demo-services";
-import { ServiceDetailClient } from "./service-detail-client";
+import { ServiceDetailLoader } from "./service-detail-loader";
 
 type ServicePageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export function generateStaticParams() {
-  return demoServices.map((service) => ({ slug: service.slug }));
-}
+export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: ServicePageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const service = demoServices.find((item) => item.slug === slug);
-  return { title: service?.title ?? "الخدمة غير موجودة" };
-}
+export const metadata: Metadata = {
+  title: "تفاصيل الخدمة",
+  description: "تفاصيل خدمات مقدمي الخدمات المعتمدين في منصة مناسبات.",
+};
 
 export default async function ServicePage({ params }: ServicePageProps) {
   const { slug } = await params;
-  const service = demoServices.find((item) => item.slug === slug);
-  if (!service) notFound();
-  return <ServiceDetailClient service={service} />;
+  return <ServiceDetailLoader slug={slug} />;
 }
