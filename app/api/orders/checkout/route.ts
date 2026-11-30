@@ -117,6 +117,8 @@ export async function POST(request: Request) {
     });
     const availabilityRefs = [...grouped.keys()].map((providerId) => db.collection("providerAvailability").doc(providerId + "_" + eventDate));
     const cartRefs = cartEntries.map((entry) => db.collection("customerCart").doc(entry.id));
+    const estimatedWriteCount = lockRefsByProvider.reduce((sum, refs) => sum + refs.length, 0) + orderRefs.length + cartRefs.length + serviceIds.length;
+    if (estimatedWriteCount > 450) throw new Error("CHECKOUT_TOO_LARGE");
     const serviceRefMap = new Map(serviceIds.map((id) => [id, db.doc("services/" + id)]));
 
     await db.runTransaction(async (transaction) => {
@@ -199,7 +201,7 @@ export async function POST(request: Request) {
     const code = error instanceof Error ? error.message : "";
     const status = code === "SERVICE_NOT_FOUND" || code === "PROVIDER_NOT_FOUND" ? 404
       : ["SERVICE_NOT_PUBLISHED", "PROVIDER_NOT_VERIFIED", "CART_CHANGED", "SERVICE_CHANGED", "SLOT_ALREADY_BOOKED", "DATE_UNAVAILABLE", "TIME_UNAVAILABLE"].includes(code) ? 409
-      : ["INVALID_PRICING", "INVALID_QUANTITY", "INVALID_TOTAL", "INVALID_CUSTOMIZATION"].includes(code) ? 400
+      : ["INVALID_PRICING", "INVALID_QUANTITY", "INVALID_TOTAL", "INVALID_CUSTOMIZATION", "INVALID_DURATION", "INVALID_EVENT_TIME", "CHECKOUT_TOO_LARGE"].includes(code) ? 400
       : code.includes("not configured") ? 503 : 500;
     const message = code === "SERVICE_NOT_FOUND" ? "إحدى الخدمات لم تعد موجودة."
       : code === "SERVICE_NOT_PUBLISHED" ? "إحدى الخدمات لم تعد منشورة. حدّث السلة ثم حاول مجدداً."
@@ -208,6 +210,9 @@ export async function POST(request: Request) {
       : code === "INVALID_QUANTITY" ? "كمية إحدى الخدمات خارج الحدود المسموح بها."
       : code === "INVALID_TOTAL" ? "تعذر التحقق من إجمالي إحدى الخدمات."
       : code === "INVALID_CUSTOMIZATION" ? "تخصيصات إحدى الخدمات غير مكتملة أو تحتوي قيماً غير مسموحة."
+      : code === "INVALID_DURATION" ? "مدة إحدى الخدمات غير صالحة."
+      : code === "INVALID_EVENT_TIME" ? "موعد انتهاء إحدى الخدمات يتجاوز نهاية اليوم."
+      : code === "CHECKOUT_TOO_LARGE" ? "السلة تحتوي حجوزات كثيرة أو طويلة. أرسلها على دفعات أصغر حتى نتمكن من حجز المواعيد بأمان."
       : code === "SLOT_ALREADY_BOOKED" ? "الموعد غير متاح لأحد مقدمي الخدمات. اختر وقتاً آخر."
       : code === "DATE_UNAVAILABLE" ? "أحد مقدمي الخدمات غير متاح في التاريخ المحدد."
       : code === "TIME_UNAVAILABLE" ? "الوقت المحدد خارج أوقات التوافر لأحد مقدمي الخدمات."
