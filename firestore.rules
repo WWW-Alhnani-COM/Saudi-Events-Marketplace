@@ -336,12 +336,12 @@ service cloud.firestore {
     match /invoices/{invoiceId} {
       allow read: if (signedIn()
         && (resource.data.customerUid == request.auth.uid || resource.data.providerUid == request.auth.uid))
-        || isAdmin();
+        || canManageFinance();
       allow create, update, delete: if false;
     }
 
     match /payoutRequests/{payoutId} {
-      allow read: if (signedIn() && resource.data.providerUid == request.auth.uid) || isAdmin();
+      allow read: if (signedIn() && resource.data.providerUid == request.auth.uid) || canManageFinance();
       allow create, update, delete: if false;
     }
 
