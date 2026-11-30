@@ -1,4 +1,11 @@
 import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+
+const adminApp = getApps()[0] || initializeApp({
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "demo-saudi-events",
+});
+const adminDb = getFirestore(adminApp);
 
 const accounts = {
   customer: { email: "customer.e2e@example.test", password: "E2eCustomer!2026", uid: "e2e-customer" },
@@ -51,9 +58,19 @@ test.describe("Phase 2 - communication and engagement (Firebase Emulator)", () =
 
     const read = await api(request, "/api/conversations/e2e-order-pending/read", providerToken, "POST");
     expect(read.status()).toBe(200);
+    const notification = await adminDb.doc("notifications/e2e-customer-notification").get();
+    expect(notification.data()?.isRead).toBe(true);
 
     const providerReply = await api(request, "/api/conversations/e2e-order-pending/messages", providerToken, "POST", { text: "تم استلام رسالتك" });
     expect(providerReply.status()).toBe(201);
+
+    const messages = await adminDb.collection("conversations/e2e-order-pending/messages").get();
+    expect(messages.size).toBeGreaterThanOrEqual(2);
+    const messageNotifications = await adminDb.collection("notifications")
+      .where("type", "==", "message")
+      .where("conversationId", "==", "e2e-order-pending")
+      .get();
+    expect(messageNotifications.size).toBeGreaterThanOrEqual(2);
   });
 
   test("conversation endpoints reject unauthenticated and unrelated users", async ({ request }) => {
@@ -86,6 +103,9 @@ test.describe("Phase 2 - communication and engagement (Firebase Emulator)", () =
     const adminToken = await idToken(accounts.admin);
     const moderated = await api(request, "/api/admin/reviews/e2e-order-completed", adminToken, "PATCH", { status: "approved" });
     expect(moderated.status()).toBe(200);
+    const provider = await adminDb.doc("providers/e2e-provider-record").get();
+    expect(provider.data()?.ratingCount).toBe(1);
+    expect(provider.data()?.rating).toBe(5);
   });
 
   test("customer can submit a complaint and admin can reply and update its status", async ({ request }) => {
@@ -110,6 +130,12 @@ test.describe("Phase 2 - communication and engagement (Firebase Emulator)", () =
       internalNote: "تم التحقق ضمن اختبار E2E.",
     });
     expect(status.status()).toBe(200);
+    const ticket = await adminDb.doc("supportTickets/" + ticketId).get();
+    expect(ticket.data()?.status).toBe("resolved");
+    const replies = await adminDb.collection("supportTickets/" + ticketId + "/replies").get();
+    expect(replies.size).toBe(1);
+    const events = await adminDb.collection("supportTicketEvents").where("ticketId", "==", ticketId).get();
+    expect(events.size).toBeGreaterThanOrEqual(2);
   });
 
   test("notification read endpoint enforces recipient ownership", async ({ request }) => {
