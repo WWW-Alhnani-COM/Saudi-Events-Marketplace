@@ -51,20 +51,23 @@ export async function POST(request: Request, context: { params: Promise<{ quotat
         return;
       }
       const lockIds = Array.isArray(order.bookingLockIds) ? order.bookingLockIds as string[] : [];
-      if (lockIds.length > 200 || lockIds.some((id) => typeof id !== "string" || !id || id.includes("/"))) throw new Error("INVALID_BOOKING_LOCKS");
+      if (lockIds.length < 1 || lockIds.length > 200 || lockIds.some((id) => typeof id !== "string" || !id || id.includes("/"))) throw new Error("INVALID_BOOKING_LOCKS");
       const lockRefs = lockIds.map((id) => db.doc("bookingSlotLocks/" + id));
       const slotId = String(order.bookingSlotId || "");
-      const slotRef = slotId && !slotId.includes("/") ? db.doc("bookingSlots/" + slotId) : null;
+      if (!slotId || slotId.includes("/")) throw new Error("BOOKING_NOT_ACTIVE");
+      const slotRef = db.doc("bookingSlots/" + slotId);
       const lockSnapshots = await Promise.all(lockRefs.map((ref) => transaction.get(ref)));
-      const slotSnapshot = slotRef ? await transaction.get(slotRef) : null;
+      const slotSnapshot = await transaction.get(slotRef);
+      if (status === "accepted") {
+        if (!slotSnapshot.exists || slotSnapshot.data()?.orderId !== orderId || slotSnapshot.data()?.providerId !== order.providerId || !["new", "pending"].includes(String(slotSnapshot.data()?.status || ""))) throw new Error("BOOKING_NOT_ACTIVE");
+        if (lockSnapshots.some((snapshot) => !snapshot.exists || snapshot.data()?.orderId !== orderId || snapshot.data()?.providerId !== order.providerId || !["new", "pending"].includes(String(snapshot.data()?.status || "")))) throw new Error("BOOKING_NOT_ACTIVE");
+      }
 
       transaction.update(quotationRef, { status, updatedAt: FieldValue.serverTimestamp() });
       if (status === "accepted") {
         transaction.update(orderRef, { status: "confirmed", acceptedQuotationId: quotationId, updatedAt: FieldValue.serverTimestamp() });
-        if (slotRef && slotSnapshot?.exists) transaction.update(slotRef, { status: "confirmed", updatedAt: FieldValue.serverTimestamp() });
-        lockSnapshots.forEach((snapshot, index) => {
-          if (snapshot.exists) transaction.update(lockRefs[index], { status: "confirmed", updatedAt: FieldValue.serverTimestamp() });
-        });
+        transaction.update(slotRef, { status: "confirmed", updatedAt: FieldValue.serverTimestamp() });
+        lockSnapshots.forEach((snapshot, index) => transaction.update(lockRefs[index], { status: "confirmed", updatedAt: FieldValue.serverTimestamp() }));
       }
     });
 
@@ -73,13 +76,13 @@ export async function POST(request: Request, context: { params: Promise<{ quotat
     const code = error instanceof Error ? error.message : "";
     const status = code === "QUOTATION_NOT_FOUND" || code === "ORDER_NOT_FOUND" ? 404
       : code === "FORBIDDEN" ? 403
-      : code === "QUOTATION_ALREADY_RESPONDED" || code === "ORDER_NOT_READY" ? 409
+      : code === "QUOTATION_ALREADY_RESPONDED" || code === "ORDER_NOT_READY" || code === "BOOKING_NOT_ACTIVE" ? 409
       : 500;
     const message = code === "QUOTATION_NOT_FOUND" ? "عرض السعر غير موجود."
       : code === "ORDER_NOT_FOUND" ? "الطلب المرتبط بعرض السعر غير موجود."
       : code === "FORBIDDEN" ? "غير مصرح لك بالرد على هذا العرض."
       : code === "QUOTATION_ALREADY_RESPONDED" ? "تم الرد على عرض السعر مسبقاً."
-      : code === "ORDER_NOT_READY" ? "لم يعد الطلب في حالة تسمح بقبول عرض السعر."
+      : code === "ORDER_NOT_READY" ? "لم يعد الطلب في حالة تسمح بقبول عرض السعر." : code === "BOOKING_NOT_ACTIVE" ? "تعذر تأكيد العرض لأن أقفال الموعد لم تعد نشطة. راجع الطلب واختر موعداً متاحاً."
       : "تعذر تسجيل ردك على عرض السعر.";
     return NextResponse.json({ error: message }, { status });
   }
