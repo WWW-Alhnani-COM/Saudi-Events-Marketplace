@@ -81,6 +81,8 @@ export function ProviderVerificationWorkspace() {
   async function openDocument(row: ProviderVerification, document: VerificationDocument) {
     if (document.url) { window.open(document.url,"_blank","noopener,noreferrer"); return; }
     if (!document.storagePath || !firebaseAuth?.currentUser) { setError("تعذر العثور على مسار الوثيقة."); return; }
+    const preview = window.open("about:blank","_blank");
+    if (!preview) { setError("اسمح بفتح النوافذ المنبثقة لعرض الوثائق."); return; }
     try {
       const token = await firebaseAuth.currentUser.getIdToken();
       const response = await fetch("/api/admin/providers/document-url",{
@@ -89,8 +91,8 @@ export function ProviderVerificationWorkspace() {
       });
       const result = await response.json() as {url?:string;error?:string};
       if (!response.ok || !result.url) throw new Error(result.error || "تعذر إنشاء رابط آمن للوثيقة.");
-      window.open(result.url,"_blank","noopener,noreferrer");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر فتح الوثيقة."); }
+      preview.location.href = result.url;
+    } catch (cause) { preview.close(); setError(cause instanceof Error ? cause.message : "تعذر فتح الوثيقة."); }
   }
 
   async function act(row: ProviderVerification, decision: "verified" | "rejected") {
