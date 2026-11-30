@@ -501,4 +501,6 @@ test("financial records are private to their owners and server-write-only", asyn
   await assertFails(setDoc(doc(providerDb, "payoutRequests/forged"), { providerUid: "provider-1", amount: 100 }));
   await assertFails(updateDoc(doc(providerDb, "payoutRequests/payout-1"), { status: "approved_demo" }));
   await assertFails(setDoc(doc(adminDb, "invoices/forged"), { customerUid: "customer-1" }));
+  await assertFails(setDoc(doc(adminDb, "expenses/forged"), { title: "مصروف", amount: 10 }));
+  await assertFails(setDoc(doc(adminDb, "platformSettings/forged"), { commissionRateBps: 500 }));
 });
