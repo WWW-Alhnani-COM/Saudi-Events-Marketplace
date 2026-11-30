@@ -25,7 +25,7 @@ const orderGross = (order: Record<string, unknown>) => {
 export async function GET(request: Request) {
   try {
     const { db } = await requireFinanceAdmin(request);
-    const [settings, ledger, payouts, invoices, orders] = await Promise.all([
+    const [settings, ledger, payouts, invoices, expenses, orders] = await Promise.all([
       db.doc("platformSettings/finance").get(),
       db.collection("financialEntries").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("payoutRequests").orderBy("createdAt", "desc").limit(300).get(),
@@ -62,6 +62,28 @@ export async function POST(request: Request) {
         demoMode: true,
       }, { merge: true });
       return NextResponse.json({ ok: true, commissionRatePercent: Math.round(rate * 100) / 100 });
+    }
+
+    if (body.action === "add_expense") {
+      const title = String((body as { title?: string }).title || "").trim();
+      const category = String((body as { category?: string }).category || "other");
+      const amount = Math.round(Number((body as { amount?: number }).amount) * 100) / 100;
+      const note = String((body as { note?: string }).note || "").trim();
+      if (!title || title.length > 120 || !["operations", "marketing", "support", "other"].includes(category)
+        || !Number.isFinite(amount) || amount <= 0 || amount > 100000000 || note.length > 1000) {
+        return NextResponse.json({ error: "تحقق من عنوان المصروف وتصنيفه ومبلغه." }, { status: 400 });
+      }
+      const expense = await db.collection("expenses").add({
+        title, category, amount, note, currency: "SAR", status: "recorded_demo",
+        createdAt: FieldValue.serverTimestamp(), createdBy: caller.uid, demoMode: true,
+        notice: "مصروف تجريبي داخلي لا يمثل حركة بنكية أو دفعاً فعلياً.",
+      });
+      await db.collection("adminLogs").add({
+        actorUid: caller.uid, action: "finance.expense_created", entity: "expenses",
+        entityId: expense.id, details: { title, category, amount },
+        createdAt: FieldValue.serverTimestamp(), demoMode: true,
+      });
+      return NextResponse.json({ ok: true, expenseId: expense.id }, { status: 201 });
     }
 
     if (body.action === "reconcile_completed") {
