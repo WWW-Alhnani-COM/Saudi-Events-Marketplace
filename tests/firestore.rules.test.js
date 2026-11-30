@@ -339,3 +339,20 @@ test("provider can create a quotation only for an order they own", async () => {
     notes: "", validUntil: null, status: "sent", createdAt: Date.now(), updatedAt: Date.now(),
   }));
 });
+
+
+test("customers cannot directly forge booking-slot reservations", async () => {
+  const db = testEnv.authenticatedContext("customer-1").firestore();
+  await assertFails(setDoc(doc(db, "bookingSlots/provider-1_2027-01-01_18-00"), {
+    providerId: "provider-1", customerUid: "customer-1", orderId: "forged-order",
+    eventDate: "2027-01-01", eventTime: "18:00", status: "new",
+  }));
+});
+
+test("providers cannot directly modify server-managed availability records", async () => {
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  await assertFails(setDoc(doc(db, "providerAvailability/provider-1_2027-01-01"), {
+    providerId: "provider-1", ownerUid: "provider-1", date: "2027-01-01",
+    isAvailable: true, timeSlots: [{ start: "09:00", end: "12:00" }],
+  }));
+});
