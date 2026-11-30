@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { requireAdmin } from "../../../lib/firebase/admin-server";
 
-const money = (value: unknown) => {
+async function requireFinanceAdmin(request: Request) {\n  const context = await requireAdmin(request);\n  const profile = await context.db.doc("users/" + context.caller.uid).get();\n  const data = profile.data();\n  if (data?.role === "admin_staff" && !(Array.isArray(data.permissions) && data.permissions.includes("finance.manage"))) {\n    throw new Error("FINANCE_PERMISSION_REQUIRED");\n  }\n  return context;\n}\n\nconst money = (value: unknown) => {
   const number = Number(value);
   return Number.isFinite(number) && number >= 0 ? Math.round(number * 100) / 100 : 0;
 };
@@ -14,7 +14,7 @@ const orderGross = (order: Record<string, unknown>) => {
 
 export async function GET(request: Request) {
   try {
-    const { db } = await requireAdmin(request);
+    const { db } = await requireFinanceAdmin(request);
     const [settings, ledger, payouts, invoices, orders] = await Promise.all([
       db.doc("platformSettings/finance").get(),
       db.collection("financialEntries").orderBy("createdAt", "desc").limit(300).get(),
@@ -32,13 +32,13 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    return NextResponse.json({ error: code === "AUTH_REQUIRED" ? "يلزم تسجيل الدخول." : "غير مصرح أو تعذر تحميل البيانات المالية." }, { status: code === "AUTH_REQUIRED" ? 401 : 403 });
+    return NextResponse.json({ error: code === "AUTH_REQUIRED" ? "يلزم تسجيل الدخول." : code === "FINANCE_PERMISSION_REQUIRED" ? "لا تملك صلاحية إدارة الشؤون المالية." : "غير مصرح أو تعذر تحميل البيانات المالية." }, { status: code === "AUTH_REQUIRED" ? 401 : 403 });
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const { db, caller } = await requireAdmin(request);
+    const { db, caller } = await requireFinanceAdmin(request);
     const body = await request.json() as { action?: string; commissionRatePercent?: number; payoutId?: string; decision?: string };
     if (body.action === "set_commission") {
       const rate = Number(body.commissionRatePercent);
@@ -125,6 +125,6 @@ export async function POST(request: Request) {
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     const status = code === "PAYOUT_NOT_FOUND" ? 404 : code === "PAYOUT_ALREADY_DECIDED" ? 409 : code === "AUTH_REQUIRED" ? 401 : 403;
-    return NextResponse.json({ error: code === "PAYOUT_NOT_FOUND" ? "طلب السحب غير موجود." : code === "PAYOUT_ALREADY_DECIDED" ? "تمت معالجة طلب السحب مسبقاً." : "تعذر تنفيذ الإجراء المالي." }, { status });
+    return NextResponse.json({ error: code === "PAYOUT_NOT_FOUND" ? "طلب السحب غير موجود." : code === "PAYOUT_ALREADY_DECIDED" ? "تمت معالجة طلب السحب مسبقاً." : code === "FINANCE_PERMISSION_REQUIRED" ? "لا تملك صلاحية إدارة الشؤون المالية." : "تعذر تنفيذ الإجراء المالي." }, { status });
   }
 }
