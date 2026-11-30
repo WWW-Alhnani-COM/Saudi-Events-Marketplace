@@ -30,6 +30,7 @@ export async function GET(request: Request) {
       db.collection("financialEntries").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("payoutRequests").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("invoices").orderBy("createdAt", "desc").limit(300).get(),
+      db.collection("expenses").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("orders").where("status", "==", "completed").limit(200).get(),
     ]);
     const config = settings.exists ? settings.data()! : { commissionRateBps: null, currency: "SAR" };
@@ -38,6 +39,7 @@ export async function GET(request: Request) {
       entries: ledger.docs.map(d => ({ id: d.id, ...d.data() })),
       payouts: payouts.docs.map(d => ({ id: d.id, ...d.data() })),
       invoices: invoices.docs.map(d => ({ id: d.id, ...d.data() })),
+      expenses: expenses.docs.map(d => ({ id: d.id, ...d.data() })),
       completedOrders: orders.size,
     });
   } catch (error) {
