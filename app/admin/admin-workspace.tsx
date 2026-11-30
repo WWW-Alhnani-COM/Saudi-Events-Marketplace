@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
-import { addDoc, collection, doc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from "firebase/firestore";
+import { collection, doc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../lib/firebase/client";
 
 type Provider = { id: string; ownerUid?: string; source?: "provider" | "application"; name: string; owner: string; type: string; city: string; category: string; submitted: string; status: string; document: string; services: number };
@@ -118,7 +118,30 @@ export function AdminWorkspace({page}:{page:string}){
  const filteredAudit=useMemo(()=>audit.filter(x=>(x.action+" "+x.actor+" "+x.date).toLowerCase().includes(search.toLowerCase())),[audit,search]);
  async function logout(){if(!firebaseAuth)return;await signOut(firebaseAuth);router.replace("/admin/login")}
  function log(action:string){setAudit(old=>[{id:Date.now(),action,actor:"مدير النظام (تجريبي)",date:new Date().toLocaleString("ar-SA")},...old]);setToast(action);window.setTimeout(()=>setToast(""),3000)}
- function providerStatus(id:string,status:string){setProviders(old=>old.map(x=>x.id===id?{...x,status}:x));log("تحديث حالة مقدم الخدمة "+id+" إلى "+status)}
+ async function providerStatus(id:string,status:string){
+   if(!firestore){setToast("Firebase غير مهيأ؛ لم يتم حفظ التغيير.");return;}
+   const item=providers.find((provider)=>provider.id===id);
+   if(!item){setToast("لم يتم العثور على سجل مقدم الخدمة.");return;}
+   const storedStatus=status==="معتمد"?"approved":status==="مرفوض"?"rejected":"pending";
+   try{
+     if(item.source==="application"&&item.ownerUid){
+       const batch=writeBatch(firestore);
+       batch.update(doc(firestore,"providerApplications",id),{status:storedStatus,updatedAt:serverTimestamp()});
+       if(storedStatus==="approved"){
+         const providerRef=doc(collection(firestore,"providers"));
+         batch.set(providerRef,{ownerUid:item.ownerUid,businessName:item.name,displayName:item.owner,accountType:item.type,city:item.city,categories:item.category.split("، ").filter(Boolean),status:"approved",active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+         batch.update(doc(firestore,"users",item.ownerUid),{role:"provider",updatedAt:serverTimestamp()});
+       }
+       await batch.commit();
+       if(storedStatus==="approved") setProviders(old=>old.map(x=>x.id===id?{...x,status,source:"provider",id}:x));
+       else setProviders(old=>old.map(x=>x.id===id?{...x,status}:x));
+     }else{
+       await updateDoc(doc(firestore,"providers",id),{status:storedStatus,active:storedStatus==="approved",updatedAt:serverTimestamp()});
+       setProviders(old=>old.map(x=>x.id===id?{...x,status}:x));
+     }
+     log("تم حفظ حالة مقدم الخدمة "+id+" في Firestore: "+status);
+   }catch(error){setToast(error instanceof Error?"تعذر حفظ القرار: "+error.message:"تعذر حفظ قرار مراجعة مقدم الخدمة.");}
+ }
  function submitCategory(e:FormEvent){e.preventDefault();if(!categoryName.trim())return;setCategories(old=>[...old,{id:Date.now(),name:categoryName.trim(),parent:parent==="root"?null:Number(parent),active:true}]);setCategoryName("");log("إضافة تصنيف: "+categoryName)}
  function toggleCategory(id:number){setCategories(old=>old.map(x=>x.id===id?{...x,active:!x.active}:x));log("تغيير حالة التصنيف رقم "+id)}
  function submitBanner(e:FormEvent){e.preventDefault();setBanners(old=>[{id:Date.now(),title:bannerTitle,placement:"الرئيسية",status:"مسودة",description:"عنصر محتوى تجريبي"},...old]);setBannerTitle("");setBannerOpen(false);log("إضافة بنر: "+bannerTitle)}
