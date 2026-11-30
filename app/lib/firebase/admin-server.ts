@@ -9,7 +9,7 @@ export function getAdminServices() {
   const app = getApps()[0] ?? initializeApp({
     credential: cert({
       ...serviceAccount,
-      privateKey: serviceAccount.privateKey?.replace(/\\\\n/g, "\\n"),
+      privateKey:  serviceAccount.privateKey?.replace(/\\n/g, "\n"),
     }),
   });
   return { app, auth: getAuth(app), db: getFirestore(app) };
