@@ -64,7 +64,7 @@ export function FinanceWorkspace() {
       <p>النسبة الحالية: <strong>{data.config?.commissionRatePercent == null ? "لم تُحدد بعد" : String(data.config.commissionRatePercent)+"%"}</strong></p>
     </section>
     <section className="ops-metrics">
-      <article className="ops-metric"><span>طلبات مكتملة قابلة للمراجعة</span><strong>{data.completedOrders}</strong><small>حتى 1000 طلب في كل معالجة</small></article>
+      <article className="ops-metric"><span>طلبات مكتملة قابلة للمراجعة</span><strong>{data.completedOrders}</strong><small>جميع الطلبات المكتملة</small></article>
       <article className="ops-metric"><span>سجلات مالية</span><strong>{data.entries.length}</strong><small>دفتر تجريبي داخلي</small></article>
       <article className="ops-metric"><span>الفواتير التجريبية</span><strong>{data.invoices.length}</strong><small>مسودات غير ضريبية</small></article>
       <article className="ops-metric"><span>طلبات السحب</span><strong>{data.payouts.length}</strong><small>لا يوجد تحويل أموال</small></article>
