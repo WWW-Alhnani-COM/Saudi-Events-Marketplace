@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { firebaseAuth, firestore, isالخدمةConfigured } from "../../lib/firebase/client";
+import { firebaseAuth, firestore, isFirebaseConfigured } from "../../lib/firebase/client";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -27,7 +27,7 @@ export default function AdminLoginPage() {
     setError("");
     setSuccess("");
 
-    if (!isالخدمةConfigured || !firebaseAuth || !firestore) {
+    if (!isFirebaseConfigured || !firebaseAuth || !firestore) {
       setError("إعداد الخدمة غير مكتمل. أضف متغيرات NEXT_PUBLIC_FIREBASE في إعدادات بيئة النشر ثم أعد النشر.");
       return;
     }
