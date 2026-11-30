@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
-import { getAdminServices } from "../../../../../lib/firebase/admin-server";
+import { getAdminServices } from "../../../../lib/firebase/admin-server";
 
 export async function POST(request: Request, context: { params: Promise<{ notificationId: string }> }) {
   try {
