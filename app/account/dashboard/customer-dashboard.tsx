@@ -34,7 +34,7 @@ function statusLabel(value: unknown) {
   const labels: Record<string, string> = {
     new: "طلب جديد", pending: "قيد المراجعة", accepted: "مقبول",
     confirmed: "مؤكد", in_progress: "قيد التنفيذ", completed: "مكتمل",
-    cancelled: "ملغي", rejected: "مرفوض", sent: "عرض سعر مرسل",
+    cancelled: "ملغي", rejected: "مرفوض", sent: "عرض سعر مرسل", revision_requested: "بانتظار تعديل عرض السعر",
   };
   const key = String(value || "new");
   return labels[key] || key;
@@ -51,6 +51,13 @@ function CustomerDashboardContent() {
   const [notices, setNotices] = useState<Row[]>([]);
   const [favorites, setFavorites] = useState<Row[]>([]);
   const [cart, setCart] = useState<Row[]>([]);
+  const [checkoutCustomerName, setCheckoutCustomerName] = useState("");
+  const [checkoutDate, setCheckoutDate] = useState("");
+  const [checkoutTime, setCheckoutTime] = useState("");
+  const [checkoutCity, setCheckoutCity] = useState("");
+  const [checkoutVenue, setCheckoutVenue] = useState("");
+  const [checkoutGuests, setCheckoutGuests] = useState("1");
+  const [checkoutNotes, setCheckoutNotes] = useState("");
   const [tickets, setTickets] = useState<Row[]>([]);
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState("مشكلة في طلب");
@@ -217,10 +224,22 @@ function CustomerDashboardContent() {
     catch { setMessage("تعذر تحديث حالة الإشعار."); }
   }
 
-  async function respondQuotation(item: Row, status: "accepted" | "rejected") {
-    if (!firestore) return;
-    try { await updateDoc(doc(firestore, "quotations", item.id), { status, updatedAt: serverTimestamp() }); setMessage(status === "accepted" ? "تم قبول عرض السعر." : "تم رفض عرض السعر."); }
-    catch (error) { setMessage(error instanceof Error ? error.message : "تعذر تحديث عرض السعر."); }
+  async function respondQuotation(item: Row, status: "accepted" | "rejected" | "revision_requested") {
+    const user = firebaseAuth?.currentUser;
+    if (!user) { setMessage("سجّل الدخول للمتابعة."); return; }
+    const customerNotes = status === "revision_requested" ? window.prompt("اكتب التعديل المطلوب على عرض السعر:", "")?.trim() : "";
+    if (status === "revision_requested" && !customerNotes) return;
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch("/api/quotations/" + encodeURIComponent(item.id) + "/response", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ status, ...(customerNotes ? { customerNotes } : {}) }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "تعذر تحديث عرض السعر.");
+      setMessage(status === "accepted" ? "تم قبول عرض السعر وتأكيد الطلب داخلياً وحجز الموعد. لا توجد عملية دفع إلكتروني أو تحصيل أموال." : status === "rejected" ? "تم رفض عرض السعر." : "تم إرسال طلب تعديل العرض إلى مقدم الخدمة.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "تعذر تحديث عرض السعر."); }
   }
 
   async function openOrderConversation(order: Row) {
@@ -234,12 +253,20 @@ function CustomerDashboardContent() {
   }
 
   async function cancelOrder(order: Row) {
-    if (!firestore || !uid || !["new", "pending"].includes(String(order.status || "new"))) return;
+    const user = firebaseAuth?.currentUser;
+    if (!user || !["new", "pending"].includes(String(order.status || "new"))) return;
     const confirmed = window.confirm("هل تريد إلغاء هذا الطلب؟");
     if (!confirmed) return;
     try {
-      await updateDoc(doc(firestore, "orders", order.id), { status: "cancelled", updatedAt: serverTimestamp() });
-      setMessage("تم إرسال طلب إلغاء الطلب.");
+      const token = await user.getIdToken();
+      const response = await fetch("/api/orders/" + encodeURIComponent(order.id) + "/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ status: "cancelled" }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "تعذر إلغاء الطلب.");
+      setMessage("تم إلغاء الطلب وتحرير الموعد.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "تعذر إلغاء الطلب. قد يكون مقدم الخدمة بدأ التنفيذ.");
     }
@@ -249,6 +276,31 @@ function CustomerDashboardContent() {
     if (!firestore) return;
     try { await deleteDoc(doc(firestore, collectionName, id)); }
     catch { setMessage("تعذر حذف العنصر. تحقق من صلاحيات قاعدة البيانات."); }
+  }
+
+  async function checkoutCart() {
+    const user = firebaseAuth?.currentUser;
+    if (!user || !cart.length) return;
+    if (!checkoutCustomerName.trim() || !checkoutDate || !checkoutTime || !checkoutCity.trim()) {
+      setMessage("أدخل اسم العميل وحدد تاريخ المناسبة ووقتها ومدينتها قبل إرسال الطلب.");
+      return;
+    }
+    setBusy(true); setMessage("");
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch("/api/orders/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ customerName: checkoutCustomerName.trim(), eventDate: checkoutDate, eventTime: checkoutTime, city: checkoutCity.trim(), venue: checkoutVenue.trim(), guestCount: Number(checkoutGuests), notes: checkoutNotes.trim() }),
+      });
+      const result = await response.json() as { error?: string; orders?: { orderId: string }[]; providerCount?: number };
+      if (!response.ok) throw new Error(result.error || "تعذر إرسال الطلب.");
+      setMessage("تم إنشاء " + String(result.orders?.length || 0) + " طلب/طلبات وتقسيمها حسب مقدم الخدمة. لا توجد عملية دفع إلكتروني ضمن هذه المرحلة.");
+      setCheckoutCustomerName(""); setCheckoutVenue(""); setCheckoutNotes(""); setCheckoutDate(""); setCheckoutTime(""); setCheckoutGuests("1");
+      navigateCustomerSection("orders");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "تعذر إرسال طلبات السلة.");
+    } finally { setBusy(false); }
   }
 
   async function submitSupport(e: FormEvent<HTMLFormElement>) {
@@ -371,11 +423,24 @@ function CustomerDashboardContent() {
             </div> : <div className="customer-empty-state"><b>لا يوجد مقدمو خدمات منشورون حالياً</b><p>سيظهر مقدمو الخدمات هنا عند نشر خدماتهم واعتمادها.</p></div>}
           </section>}
           {active === "orders" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">متابعة التعاملات</span><h2>طلباتي</h2></div><span className="customer-count">{orders.length} طلب</span></div>
-            {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{Boolean(o.eventDate) && <small>تاريخ المناسبة: {String(o.eventDate)}</small>}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span><button onClick={() => void openOrderConversation(o)}>مراسلة مقدم الخدمة</button>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/account/dashboard/services">تصفح الخدمات</Link></div>}
+            {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{Boolean(o.eventDate) && <small>موعد المناسبة: {String(o.eventDate)} · {String(o.eventTime||"—")} · مدة الخدمة {Number(o.durationMinutes||60)} دقيقة</small>}{Array.isArray(o.items) && o.items.map((raw,index)=>{const item=raw as Record<string,unknown>;const values=item.customizations&&typeof item.customizations==="object"?Object.entries(item.customizations as Record<string,unknown>).map(([key,value])=>{const labels=item.customizationLabels&&typeof item.customizationLabels==="object"?item.customizationLabels as Record<string,unknown>:{};return String(labels[key]||key)+": "+String(value);}).join("، "):"";return <small key={index}>{String(item.serviceTitle||item.pricingLabel||"الخدمة")}{values?" · "+values:""}</small>;})}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span><button onClick={() => void openOrderConversation(o)}>مراسلة مقدم الخدمة</button>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/account/dashboard/services">تصفح الخدمات</Link></div>}
           </section>}
-          {active === "orders" && quotations.length > 0 && <section className="customer-panel"><div className="customer-panel-head"><h2>عروض الأسعار الواردة</h2><span className="customer-count">{quotations.length} عرض</span></div>{quotations.map(q=><article className="customer-row" key={q.id}><div><b>{String(q.total || 0)} ر.س</b><small>الطلب: {String(q.orderId || "—")} · {dateLabel(q.createdAt)}</small><p>{String(q.notes || "")}</p></div>{q.status === "sent" ? <div className="customer-order-actions"><button onClick={() => void respondQuotation(q,"accepted")}>قبول العرض</button><button className="customer-remove" onClick={() => void respondQuotation(q,"rejected")}>رفض العرض</button></div> : <span>{statusLabel(q.status)}</span>}</article>)}</section>}
+          {active === "orders" && quotations.length > 0 && <section className="customer-panel"><div className="customer-panel-head"><h2>عروض الأسعار الواردة</h2><span className="customer-count">{quotations.length} عرض</span></div>{quotations.map(q=><article className="customer-row" key={q.id}><div><b>{String(q.total || 0)} ر.س</b><small>الطلب: {String(q.orderId || "—")} · {dateLabel(q.createdAt)}</small><p>{String(q.notes || "")}</p></div>{q.status === "sent" && ["new", "pending"].includes(String(orders.find(order => order.id === q.orderId)?.status || "new")) ? <div className="customer-order-actions"><button onClick={() => void respondQuotation(q,"accepted")}>قبول العرض</button><button onClick={() => void respondQuotation(q,"revision_requested")}>طلب تعديل</button><button className="customer-remove" onClick={() => void respondQuotation(q,"rejected")}>رفض العرض</button></div> : <div><span>{q.status === "sent" ? "انتهت إمكانية الرد بعد تحديث حالة الطلب" : statusLabel(q.status)}</span>{Boolean(q.customerNotes) && <small>ملاحظات العميل: {String(q.customerNotes)}</small>}</div>}</article>)}</section>}
           {active === "cart" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">قائمة الاختيارات</span><h2>سلة الخدمات</h2></div><span className="customer-count">{cart.length} عنصر</span></div>
-            {cart.length ? <><div className="customer-cart-summary"><span>عدد الخدمات: <b>{cart.length}</b></span><span>الإجمالي التقديري: <b>{cart.reduce((sum, item) => sum + Number(item.estimatedTotal || (Number(item.unitPrice || 0) * Number(item.quantity || 1))), 0).toLocaleString("ar-SA")} ر.س</b></span></div>{cart.map(item => <article className="customer-row customer-cart-item" key={item.id}><div className="customer-cart-item-main"><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>{String(item.providerName || "مقدم الخدمة")} · {String(item.city || "المدينة غير محددة")}</small><small>الخيار: {String(item.pricingLabel || "الخيار الأساسي")} · {Number(item.unitPrice || 0).toLocaleString("ar-SA")} ر.س / {String(item.unit || "خدمة")}</small><small>الكمية: {Number(item.quantity || 1)} · الإجمالي: {Number(item.estimatedTotal || 0).toLocaleString("ar-SA")} ر.س</small>{Boolean(item.eventDate) && <small>تاريخ المناسبة: {String(item.eventDate)}</small>}{Boolean(item.customizationNotes) && <small>المتطلبات: {String(item.customizationNotes)}</small>}<Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>تعديل الخيارات أو تفاصيل الخدمة</Link></div><div className="customer-cart-item-actions"><div className="customer-cart-quantity"><button type="button" aria-label="تقليل الكمية" onClick={async()=>{if(!firestore)return;const q=Math.max(1,Number(item.quantity||1)-1);await updateDoc(doc(firestore,"customerCart",item.id),{quantity:q,estimatedTotal:Number(item.unitPrice||0)*q,updatedAt:serverTimestamp()});}}>−</button><b>{Number(item.quantity||1)}</b><button type="button" aria-label="زيادة الكمية" onClick={async()=>{if(!firestore)return;const q=Math.min(1000,Number(item.quantity||1)+1);await updateDoc(doc(firestore,"customerCart",item.id),{quantity:q,estimatedTotal:Number(item.unitPrice||0)*q,updatedAt:serverTimestamp()});}}>+</button></div><button className="customer-remove" onClick={() => removeSavedItem("customerCart", item.id)}>إزالة</button></div></article>)}</> : <div className="customer-empty-state"><span>🛒</span><b>سلتك فارغة حالياً</b><p>أضف الخدمات التي ترغب في مراجعتها قبل إرسال طلبك.</p><Link href="/account/dashboard/services">اكتشف الخدمات</Link></div>}
+            {cart.length ? <><div className="customer-cart-summary"><span>عدد الخدمات: <b>{cart.length}</b></span><span>الإجمالي التقديري: <b>{cart.reduce((sum, item) => sum + Number(item.estimatedTotal || (Number(item.unitPrice || 0) * Number(item.quantity || 1))), 0).toLocaleString("ar-SA")} ر.س</b></span></div>{cart.map(item => <article className="customer-row customer-cart-item" key={item.id}><div className="customer-cart-item-main"><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>{String(item.providerName || "مقدم الخدمة")} · {String(item.city || "المدينة غير محددة")}</small><small>الخيار: {String(item.pricingLabel || "الخيار الأساسي")} · {Number(item.unitPrice || 0).toLocaleString("ar-SA")} ر.س / {String(item.unit || "خدمة")}</small><small>الكمية: {Number(item.quantity || 1)} · الإجمالي: {Number(item.estimatedTotal || 0).toLocaleString("ar-SA")} ر.س</small>{Boolean(item.eventDate) && <small>تاريخ المناسبة: {String(item.eventDate)}</small>}{Boolean(item.customizationNotes) && <small>المتطلبات: {String(item.customizationNotes)}</small>}<Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>تعديل الخيارات أو تفاصيل الخدمة</Link></div><div className="customer-cart-item-actions"><div className="customer-cart-quantity"><button type="button" aria-label="تقليل الكمية" onClick={async()=>{if(!firestore)return;const q=Math.max(1,Number(item.quantity||1)-1);await updateDoc(doc(firestore,"customerCart",item.id),{quantity:q,estimatedTotal:Number(item.unitPrice||0)*q,updatedAt:serverTimestamp()});}}>−</button><b>{Number(item.quantity||1)}</b><button type="button" aria-label="زيادة الكمية" onClick={async()=>{if(!firestore)return;const q=Math.min(1000,Number(item.quantity||1)+1);await updateDoc(doc(firestore,"customerCart",item.id),{quantity:q,estimatedTotal:Number(item.unitPrice||0)*q,updatedAt:serverTimestamp()});}}>+</button></div><button className="customer-remove" onClick={() => removeSavedItem("customerCart", item.id)}>إزالة</button></div></article>)}
+              <form className="customer-support-form customer-cart-checkout" onSubmit={(event) => { event.preventDefault(); void checkoutCart(); }}>
+                <h3>بيانات المناسبة وإرسال الطلبات</h3>
+                <p>سيتم إنشاء طلب مستقل لكل مقدم خدمة في السلة، مع إرسال عناصره معاً. هذه الخطوة لا تنفذ أي دفع إلكتروني.</p>
+                <label>اسم العميل<input required maxLength={120} value={checkoutCustomerName} onChange={event => setCheckoutCustomerName(event.target.value)} placeholder="اسم صاحب الطلب" /></label>
+                <label>تاريخ المناسبة<input type="date" required value={checkoutDate} onChange={event => setCheckoutDate(event.target.value)} /></label>
+                <label>وقت المناسبة<input type="time" required value={checkoutTime} onChange={event => setCheckoutTime(event.target.value)} /></label>
+                <label>المدينة<input required maxLength={100} value={checkoutCity} onChange={event => setCheckoutCity(event.target.value)} placeholder="مدينة تنفيذ الخدمات" /></label>
+                <label>الموقع أو القاعة<input maxLength={300} value={checkoutVenue} onChange={event => setCheckoutVenue(event.target.value)} placeholder="اسم القاعة أو العنوان" /></label>
+                <label>عدد الضيوف<input type="number" min="1" max="100000" required value={checkoutGuests} onChange={event => setCheckoutGuests(event.target.value)} /></label>
+                <label>ملاحظات عامة<textarea rows={3} maxLength={4000} value={checkoutNotes} onChange={event => setCheckoutNotes(event.target.value)} placeholder="أي تفاصيل مشتركة تخص المناسبة" /></label>
+                <button type="submit" disabled={busy || !cart.length}>{busy ? "جارٍ إرسال الطلبات..." : "تأكيد وإرسال الطلبات"}</button>
+              </form>
+            </> : <div className="customer-empty-state"><span>🛒</span><b>سلتك فارغة حالياً</b><p>أضف الخدمات التي ترغب في مراجعتها قبل إرسال طلبك.</p><Link href="/account/dashboard/services">اكتشف الخدمات</Link></div>}
           </section>}
           {active === "favorites" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">خياراتك المحفوظة</span><h2>المفضلة</h2></div><span className="customer-count">{favorites.length} خدمة</span></div>
             {favorites.length ? favorites.map(item => <div className="customer-row" key={item.id}><div><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>{String(item.serviceSlug || "")}</small><Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>عرض الخدمة</Link></div><button className="customer-remove" onClick={() => removeSavedItem("customerFavorites", item.id)}>إزالة من المفضلة</button></div>) : <div className="customer-empty-state"><span>♡</span><b>لم تحفظ خدمات بعد</b><p>احتفظ بالخدمات التي تناسب مناسبتك لتعود إليها لاحقاً.</p><Link href="/account/dashboard/providers">استكشف مقدمي الخدمات</Link></div>}

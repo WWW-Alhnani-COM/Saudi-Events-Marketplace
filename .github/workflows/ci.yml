@@ -26,6 +26,8 @@ jobs:
           java-version: '21'
       - name: Install dependencies
         run: npm install
+      - name: Run booking lifecycle unit tests
+        run: npm run test:booking
       - name: Run Firestore security rules tests
         run: npx firebase emulators:exec --only firestore --project demo-saudi-events "npm run test:rules"
       - name: Run ESLint

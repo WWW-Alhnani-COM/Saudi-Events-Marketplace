@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminServices } from "../../lib/firebase/admin-server";
+import { getBookingLockIds, isValidEventDate, isValidServiceOptions, isValidCustomizationValues } from "../../lib/booking-rules.mjs";
 
 export async function POST(request: Request) {
   try {
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
 
     const body = await request.json() as {
       serviceId?: string; pricingIndex?: number; quantity?: number; eventDate?: string;
-      eventTime?: string; city?: string; venue?: string; guestCount?: number; notes?: string;
+      eventTime?: string; city?: string; venue?: string; guestCount?: number; notes?: string; customerName?: string; customizations?: Record<string, unknown>;
     };
     const serviceId = String(body.serviceId || "").trim();
     const pricingIndex = Number(body.pricingIndex);
@@ -26,10 +27,12 @@ export async function POST(request: Request) {
     const eventDate = String(body.eventDate || "").trim();
     const eventTime = String(body.eventTime || "").trim();
     const venue = String(body.venue || "").trim();
+    const customerName = String(body.customerName || "").trim();
     const notes = String(body.notes || "").trim();
     const guestCount = Number(body.guestCount || 1);
-    if (!serviceId || serviceId.length > 180 || serviceId.includes("/") || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000 || !city || city.length > 100 || eventDate.length > 30 || eventTime.length > 20 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
-      return NextResponse.json({ error: "تحقق من بيانات الطلب والكمية والمدينة." }, { status: 400 });
+    const customizations = body.customizations && typeof body.customizations === "object" ? body.customizations : {};
+    if (!serviceId || serviceId.length > 180 || serviceId.includes("/") || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 1000 || !city || city.length > 100 || !isValidEventDate(eventDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventTime) || !customerName || customerName.length > 120 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
+      return NextResponse.json({ error: "تحقق من اسم العميل وبيانات الطلب والكمية والمدينة." }, { status: 400 });
     }
 
     const serviceRef = db.doc("services/" + serviceId);
@@ -49,6 +52,31 @@ export async function POST(request: Request) {
       if (provider.ownerUid !== service.ownerUid || provider.status !== "approved" || provider.active !== true || provider.verificationStatus !== "verified" || provider.isVerified !== true) {
         throw new Error("PROVIDER_NOT_VERIFIED");
       }
+      const slotId = (providerId + "_" + eventDate + "_" + eventTime.replace(":", "-")).replace(/[^a-zA-Z0-9_-]/g, "_");
+      const slotRef = db.collection("bookingSlots").doc(slotId);
+      const durationMinutes = service.durationMinutes == null ? 60 : Number(service.durationMinutes);
+      if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 720) throw new Error("INVALID_DURATION");
+      const lockIds = getBookingLockIds(providerId, eventDate, eventTime, durationMinutes);
+      const startMinute = Number(eventTime.slice(0, 2)) * 60 + Number(eventTime.slice(3, 5));
+      const endMinute = startMinute + durationMinutes;
+      const lockRefs = lockIds.map((id) => db.collection("bookingSlotLocks").doc(id));
+      const availabilityRef = db.collection("providerAvailability").doc(providerId + "_" + eventDate);
+      const slotSnapshot = await transaction.get(slotRef);
+      const lockSnapshots = await Promise.all(lockRefs.map((ref) => transaction.get(ref)));
+      const availabilitySnapshot = await transaction.get(availabilityRef);
+      const activeStatuses = ["new", "pending", "accepted", "confirmed", "in_progress"];
+      if ((slotSnapshot.exists && activeStatuses.includes(String(slotSnapshot.data()?.status || ""))) || lockSnapshots.some((snap) => snap.exists && activeStatuses.includes(String(snap.data()?.status || "")))) throw new Error("SLOT_ALREADY_BOOKED");
+      if (!availabilitySnapshot.exists) throw new Error("DATE_UNAVAILABLE");
+      {
+        const availability = availabilitySnapshot.data()!;
+        if (availability.isAvailable !== true) throw new Error("DATE_UNAVAILABLE");
+        const slots = Array.isArray(availability.timeSlots) ? availability.timeSlots as {start?:string;end?:string}[] : [];
+        const endTime = String(Math.floor(endMinute / 60)).padStart(2, "0") + ":" + String(endMinute % 60).padStart(2, "0");
+        if (!slots.length || !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") >= endTime)) throw new Error("TIME_UNAVAILABLE");
+      }
+      const optionDefinitions = Array.isArray(service.options) ? service.options as {id:string;label:string;type:"text"|"number"|"select"|"boolean";required?:boolean;choices?:string[];min?:number;max?:number}[] : [];
+      if (!isValidServiceOptions(optionDefinitions) || !isValidCustomizationValues(optionDefinitions, customizations)) throw new Error("INVALID_CUSTOMIZATION");
+      const customizationLabels = Object.fromEntries(optionDefinitions.map((option) => [String(option.id || ""), String(option.label || option.id || "خيار")]));
       const pricingOptions = Array.isArray(service.pricingOptions) ? service.pricingOptions as {label?:string;unit?:string;price?:number}[] : [];
       const selected = pricingOptions[pricingIndex];
       if (!selected || !Number.isFinite(Number(selected.price)) || Number(selected.price) < 0) throw new Error("INVALID_PRICING");
@@ -59,7 +87,11 @@ export async function POST(request: Request) {
       const total = unitPrice * quantity;
       if (!Number.isFinite(total) || total > 1000000000) throw new Error("INVALID_TOTAL");
       transaction.create(orderRef, {
+        bookingSlotId: slotId,
+        bookingLockIds: lockIds,
+        durationMinutes,
         customerUid: caller.uid,
+        customerName,
         providerId,
         providerUid: String(service.ownerUid),
         serviceId,
@@ -71,12 +103,14 @@ export async function POST(request: Request) {
         city,
         venue,
         guestCount,
-        items: [{ pricingLabel: String(selected.label || ""), unit: String(selected.unit || ""), quantity, unitPrice, total }],
+        items: [{ serviceTitle: String(service.title || "خدمة مناسبات"), pricingLabel: String(selected.label || ""), unit: String(selected.unit || ""), quantity, unitPrice, total, customizations, customizationLabels }],
         notes,
         status: "new",
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
+      transaction.set(slotRef, { serviceId, providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes, status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+      for (const lockRef of lockRefs) transaction.set(lockRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes, status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
       transaction.update(serviceRef, {
         popularityCount: FieldValue.increment(1),
         updatedAt: FieldValue.serverTimestamp(),
@@ -89,7 +123,8 @@ export async function POST(request: Request) {
     const code = error instanceof Error ? error.message : "";
     const status = code === "SERVICE_NOT_FOUND" || code === "PROVIDER_NOT_FOUND" ? 404
       : code === "SERVICE_NOT_PUBLISHED" || code === "PROVIDER_NOT_VERIFIED" ? 409
-      : code === "INVALID_PRICING" || code === "INVALID_QUANTITY" || code === "INVALID_TOTAL" ? 400
+      : ["INVALID_PRICING", "INVALID_QUANTITY", "INVALID_TOTAL", "INVALID_CUSTOMIZATION", "INVALID_DURATION", "INVALID_EVENT_TIME"].includes(code) ? 400
+      : code === "SLOT_ALREADY_BOOKED" || code === "DATE_UNAVAILABLE" || code === "TIME_UNAVAILABLE" ? 409
       : code.includes("not configured") ? 503 : 500;
     const message = code === "SERVICE_NOT_FOUND" ? "الخدمة غير موجودة."
       : code === "SERVICE_NOT_PUBLISHED" ? "الخدمة لم تعد متاحة."
@@ -98,6 +133,12 @@ export async function POST(request: Request) {
       : code === "INVALID_PRICING" ? "خيار التسعير غير صالح."
       : code === "INVALID_QUANTITY" ? "الكمية خارج الحدود المسموح بها."
       : code === "INVALID_TOTAL" ? "إجمالي الطلب غير صالح."
+      : code === "INVALID_CUSTOMIZATION" ? "تحقق من خيارات تخصيص الخدمة المطلوبة."
+      : code === "INVALID_DURATION" ? "مدة الخدمة يجب أن تكون بين 5 و720 دقيقة."
+      : code === "INVALID_EVENT_TIME" ? "موعد انتهاء الخدمة يتجاوز نهاية اليوم. اختر وقت بداية أبكر."
+      : code === "SLOT_ALREADY_BOOKED" ? "هذا الموعد محجوز بالفعل. اختر موعداً آخر."
+      : code === "DATE_UNAVAILABLE" ? "مقدم الخدمة غير متاح في هذا التاريخ."
+      : code === "TIME_UNAVAILABLE" ? "الوقت المحدد خارج أوقات التوافر المسجلة لمقدم الخدمة."
       : error instanceof Error && error.message.includes("not configured") ? "خدمة الطلبات غير مهيأة على الخادم."
       : "تعذر إنشاء الطلب حالياً.";
     return NextResponse.json({ error: message }, { status });

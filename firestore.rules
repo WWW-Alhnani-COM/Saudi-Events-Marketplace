@@ -143,7 +143,7 @@ service cloud.firestore {
         && request.resource.data.active == false
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'providerId', 'title', 'slug', 'categoryId', 'category',
-          'kind', 'city', 'description', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'providerName', 'duration', 'minimumQuantity', 'maximumQuantity', 'status', 'active',
+          'kind', 'city', 'description', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'providerName', 'duration', 'durationMinutes', 'minimumQuantity', 'maximumQuantity', 'options', 'status', 'active',
           'createdAt', 'updatedAt'
         ]);
       allow update: if isAdmin()
@@ -171,41 +171,13 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      allow create: if signedIn()
-        && request.resource.data.customerUid == request.auth.uid
-        && exists(userPath(request.auth.uid))
-        && get(userPath(request.auth.uid)).data.role == 'customer'
-        && get(userPath(request.auth.uid)).data.active == true
-        && request.resource.data.status == 'new'
-        && request.resource.data.providerId is string
-        && isProviderApproved(request.resource.data.providerId)
-        && request.resource.data.providerUid == get(/databases/$(database)/documents/providers/$(request.resource.data.providerId)).data.ownerUid
-        && request.resource.data.keys().hasOnly([
-          'customerUid', 'providerId', 'providerUid', 'serviceId', 'serviceTitle', 'providerName', 'eventType',
-          'eventDate', 'eventTime', 'city', 'venue', 'guestCount',
-          'items', 'notes', 'status', 'createdAt', 'updatedAt'
-        ]);
+      // Order creation and lifecycle changes are server-only so booking locks
+      // and the order record are always updated in the same trusted transaction.
+      allow create, update, delete: if false;
       allow read: if (signedIn()
           && (resource.data.customerUid == request.auth.uid
             || ownsProvider(resource.data.providerId)))
         || isAdmin();
-      allow update: if isAdmin()
-        || (signedIn()
-          && resource.data.customerUid == request.auth.uid
-          && resource.data.status in ['new', 'pending']
-          && request.resource.data.status == 'cancelled'
-          && request.resource.data.customerUid == resource.data.customerUid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
-        || (signedIn()
-          && ownsProvider(resource.data.providerId)
-          && isProviderApproved(resource.data.providerId)
-          && request.resource.data.customerUid == resource.data.customerUid
-          && request.resource.data.providerId == resource.data.providerId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'status', 'providerNotes', 'updatedAt'
-          ])
-          && request.resource.data.status in ['pending', 'accepted', 'confirmed', 'in_progress', 'completed', 'rejected']);
-      allow delete: if isAdmin();
     }
 
     match /quotations/{quotationId} {
@@ -217,6 +189,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.providerId == request.resource.data.providerId
         && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerUid == request.resource.data.customerUid
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status in ['new', 'pending']
         && request.resource.data.keys().hasOnly([
           'orderId', 'customerUid', 'providerId', 'providerUid',
           'items', 'subtotal', 'discount', 'total', 'notes',
@@ -231,10 +204,14 @@ service cloud.firestore {
           && resource.data.customerUid == request.auth.uid
           && request.resource.data.customerUid == resource.data.customerUid
           && request.resource.data.providerUid == resource.data.providerUid
+          && resource.data.status == 'sent'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'status', 'customerNotes', 'updatedAt'
           ])
-          && request.resource.data.status in ['accepted', 'rejected']);
+          && request.resource.data.status == 'revision_requested'
+          && request.resource.data.customerNotes is string
+          && request.resource.data.customerNotes.size() > 0
+          && request.resource.data.customerNotes.size() <= 2000);
       allow delete: if isAdmin();
     }
 
@@ -319,11 +296,11 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.serviceSlug is string
         && request.resource.data.serviceSlug.size() > 0
-        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceId', 'serviceSlug', 'serviceTitle', 'providerUid', 'providerName', 'city', 'pricingOptionId', 'pricingLabel', 'unit', 'unitPrice', 'quantity', 'estimatedTotal', 'eventDate', 'guestCount', 'customizationNotes', 'createdAt', 'updatedAt']);
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceId', 'serviceSlug', 'serviceTitle', 'providerUid', 'providerName', 'city', 'pricingOptionId', 'pricingLabel', 'unit', 'unitPrice', 'quantity', 'estimatedTotal', 'eventDate', 'guestCount', 'customizationNotes', 'customizations', 'createdAt', 'updatedAt']);
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'estimatedTotal', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'estimatedTotal', 'customizations', 'eventDate', 'guestCount', 'customizationNotes', 'city', 'updatedAt'])
         && request.resource.data.quantity is int
         && request.resource.data.quantity >= 1
         && request.resource.data.quantity <= 1000
