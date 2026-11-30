@@ -9,11 +9,11 @@ type VerificationDocument = { type?: string; label?: string; url?: string; stora
 type ProviderVerification = {
   uid: string; name: string; email: string; phone: string; city: string;
   businessName: string; accountType: string; status: string; documents: VerificationDocument[];
-  legacyDocumentUrl: string; reason: string;
+  legacyDocumentUrl: string; reason: string; verificationMode: string;
 };
 const labels: Record<string,string> = {
   pending: "بانتظار التوثيق", pending_manual_review: "بانتظار التوثيق",
-  verified: "موثّق", rejected: "يحتاج إلى استكمال الوثائق", not_uploaded: "لم تُرفع وثائق",
+  verified: "موثّق تجريبياً", rejected: "يحتاج إلى استكمال الوثائق", not_uploaded: "لم تُرفع وثائق",
 };
 const documentTypes: Record<string,string> = {
   commercial_register: "السجل التجاري", freelance_certificate: "وثيقة العمل الحر",
@@ -52,6 +52,7 @@ export function ProviderVerificationWorkspace() {
           status: (() => { const current = String(app.verificationStatus || provider.verificationStatus || "pending"); const hasDocs = applicationDocs.length > 0 || Boolean(app.documentUrl || provider.documentUrl); return current === "pending" && !hasDocs ? "not_uploaded" : current; })(),
           documents: applicationDocs, legacyDocumentUrl: String(app.documentUrl || provider.documentUrl || ""),
           reason: String(app.verificationReason || provider.verificationReason || ""),
+          verificationMode: String(app.verificationMode || provider.verificationMode || ""),
         } satisfies ProviderVerification;
       });
       const knownUids = new Set(mapped.map(row => row.uid));
@@ -63,7 +64,7 @@ export function ProviderVerificationWorkspace() {
           businessName: String(data.businessName || ""), accountType: String(data.accountType || "individual"),
           status: (() => { const docs = Array.isArray(data.documents) ? data.documents as VerificationDocument[] : (typeof data.documentStoragePath === "string" && data.documentStoragePath ? [{ type: "commercial_register", label: "وثيقة النشاط", storagePath: data.documentStoragePath }] : []); const current = String(data.verificationStatus || "pending"); return current === "pending" && !docs.length && !data.documentUrl ? "not_uploaded" : current; })(),
           documents: Array.isArray(data.documents) ? data.documents as VerificationDocument[] : (typeof data.documentStoragePath === "string" && data.documentStoragePath ? [{ type: "commercial_register", label: "وثيقة النشاط", storagePath: data.documentStoragePath }] : []),
-          legacyDocumentUrl: String(data.documentUrl || ""), reason: String(data.verificationReason || ""),
+          legacyDocumentUrl: String(data.documentUrl || ""), reason: String(data.verificationReason || ""), verificationMode: String(data.verificationMode || ""),
         } satisfies ProviderVerification;
       });
       setRows([...mapped,...providerOnly].sort((a,b) => (a.status === "verified" ? 1 : 0) - (b.status === "verified" ? 1 : 0)));
@@ -101,8 +102,10 @@ export function ProviderVerificationWorkspace() {
     let reason = "";
     if (decision === "verified") {
       const hasDocs = row.documents.length > 0 || Boolean(row.legacyDocumentUrl);
-      if (!hasDocs) { setError("لا يمكن توثيق الحساب قبل رفع وثيقة واحدة على الأقل."); return; }
-      if (!window.confirm("هل راجعت الوثائق وتؤكد توثيق هذا الحساب يدوياً؟")) return;
+      const confirmation = hasDocs
+        ? "هل تؤكد اعتماد الحساب يدوياً ضمن المرحلة التجريبية؟ هذا لا يمثل تحققاً حكومياً من السجل التجاري أو الهوية."
+        : "لم يرفع مقدم الخدمة أي مستندات. هل تريد اعتماد الحساب تجريبياً من الإدارة؟ لن يعتبر ذلك تحققاً حكومياً من السجل التجاري أو الهوية.";
+      if (!window.confirm(confirmation)) return;
     } else {
       reason = window.prompt("سبب رفض الوثائق أو المطلوب استكماله:","يرجى رفع وثيقة واضحة وسارية.") || "";
       if (!reason.trim()) return;
@@ -116,7 +119,7 @@ export function ProviderVerificationWorkspace() {
       });
       const result = await response.json() as {error?:string};
       if (!response.ok) throw new Error(result.error || "تعذر تنفيذ إجراء التوثيق.");
-      setNotice(decision === "verified" ? "تم توثيق الحساب وتفعيل إمكانات مقدم الخدمة." : "تم تسجيل الملاحظات وإعادة الحساب لاستكمال الوثائق.");
+      setNotice(decision === "verified" ? "تم اعتماد الحساب تجريبياً وتفعيل إمكانات مقدم الخدمة. لم يتم التحقق حكومياً من السجل التجاري أو الهوية." : "تم تسجيل الملاحظات وإعادة الحساب لاستكمال الوثائق.");
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر تنفيذ الإجراء."); }
     finally { setBusyUid(""); }
@@ -124,7 +127,7 @@ export function ProviderVerificationWorkspace() {
 
   return <AdminChrome page="verifications"><main className="ops-page admin-verification-page" dir="rtl">
     <header className="ops-header"><div><small>إدارة الحسابات / التحقق من الهوية والنشاط</small><h1>توثيق مقدمي الخدمات</h1><p>مراجعة الوثائق المقدمة واعتماد الحسابات يدوياً.</p></div><button type="button" className="ops-refresh-button" disabled={loading} onClick={() => void load()}>{loading ? "جارٍ التحديث…" : "تحديث القائمة"}</button></header>
-    <aside className="verification-manual-note"><strong>آلية التوثيق الحالية – مراجعة يدوية</strong><p>هذه النسخة تجريبية، لذلك تتم مراجعة الوثائق واعتمادها يدوياً من الإدارة. في إصدار الإنتاج المستقبلي يمكن ربط المنصة بخدمات الجهات الحكومية للتحقق من السجلات التجارية ووثائق العمل الحر وإثباتات الهوية وغيرها. هذا التكامل غير مفعّل حالياً.</p></aside>
+    <aside className="verification-manual-note"><strong>آلية الاعتماد الحالية – تجريبية</strong><p>يمكن للإدارة اعتماد حساب مقدم الخدمة حتى عند عدم رفع مستندات، لأغراض اختبار المنصة فقط. تظهر الحالة على أنها «موثّق تجريبياً»، ولا تعني التحقق من السجل التجاري أو الهوية الوطنية لدى الجهات الحكومية. تكامل التحقق الرسمي غير مفعّل حالياً وسيتم بحثه بعد انتهاء التجربة.</p></aside>
     {error && <div className="admin-alert"><strong>تعذر إكمال العملية</strong><span>{error}</span></div>}
     {notice && <div className="admin-alert soft"><strong>تم تحديث الحالة</strong><span>{notice}</span></div>}
     <section className="verification-filters">
@@ -145,7 +148,7 @@ export function ProviderVerificationWorkspace() {
           </div></td>
           <td><span className={"admin-status "+(row.status === "verified" ? "good" : row.status === "rejected" ? "bad" : "wait")}>{labels[row.status] || "بانتظار المراجعة"}</span>{row.reason && <small className="verification-reason">{row.reason}</small>}</td>
           <td><div className="admin-row-actions verification-actions">
-            {row.status !== "verified" ? <><button className="admin-primary" disabled={busyUid === row.uid || (!row.documents.length && !row.legacyDocumentUrl)} onClick={() => void act(row,"verified")}>{busyUid === row.uid ? "جارٍ التنفيذ…" : "اعتماد التوثيق"}</button><button className="admin-secondary" disabled={busyUid === row.uid} onClick={() => void act(row,"rejected")}>إعادة لاستكمال الوثائق</button></> : <span className="verification-complete">تم التوثيق</span>}
+            {row.status !== "verified" ? <><button className="admin-primary" disabled={busyUid === row.uid} onClick={() => void act(row,"verified")}>{busyUid === row.uid ? "جارٍ التنفيذ…" : "اعتماد التوثيق"}</button><button className="admin-secondary" disabled={busyUid === row.uid} onClick={() => void act(row,"rejected")}>إعادة لاستكمال الوثائق</button></> : <span className="verification-complete">تم التوثيق</span>}
           </div></td>
         </tr>)}{filtered.length === 0 && <tr><td colSpan={5} className="admin-empty-state">لا توجد حسابات مطابقة للبحث.</td></tr>}</tbody>
       </table></div></section>}
