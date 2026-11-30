@@ -182,6 +182,24 @@ test("provider application must use the authenticated UID as document ID", async
   ));
 });
 
+test("provider can upload verification documents but cannot self-approve", async () => {
+  const db = testEnv.authenticatedContext("provider-pending-1", {
+    email: "pending@example.test",
+  }).firestore();
+  await setDoc(doc(db, "providerApplications/provider-pending-1"), {
+    ownerUid: "provider-pending-1", status: "pending", documentStatus: "not_uploaded",
+    displayName: "Pending provider", email: "pending@example.test",
+    documents: [], createdAt: Date.now(), updatedAt: Date.now(),
+  });
+  await assertSucceeds(updateDoc(doc(db, "providerApplications/provider-pending-1"), {
+    documents: [{ type: "commercial_register", storagePath: "provider-applications/provider-pending-1/file.pdf", status: "pending" }],
+    documentStatus: "uploaded", verificationStatus: "pending", updatedAt: Date.now(),
+  }));
+  await assertFails(updateDoc(doc(db, "providerApplications/provider-pending-1"), {
+    verificationStatus: "verified", updatedAt: Date.now(),
+  }));
+});
+
 test("administrator can approve a pending provider account", async () => {
   const db = testEnv.authenticatedContext("admin-1").firestore();
   await assertSucceeds(updateDoc(doc(db, "users/provider-pending-1"), {
