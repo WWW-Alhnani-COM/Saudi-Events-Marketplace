@@ -50,17 +50,30 @@ export async function POST(request: Request) {
       if (provider.ownerUid !== service.ownerUid || provider.status !== "approved" || provider.active !== true || provider.verificationStatus !== "verified" || provider.isVerified !== true) {
         throw new Error("PROVIDER_NOT_VERIFIED");
       }
-      const slotId = `${providerId}_${eventDate}_${eventTime.replace(":", "-")}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const slotId = (providerId + "_" + eventDate + "_" + eventTime.replace(":", "-")).replace(/[^a-zA-Z0-9_-]/g, "_");
       const slotRef = db.collection("bookingSlots").doc(slotId);
-      const availabilityRef = db.collection("providerAvailability").doc(`${providerId}_${eventDate}`);
+      const durationMinutes = service.durationMinutes == null ? 60 : Number(service.durationMinutes);
+      if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 720) throw new Error("INVALID_DURATION");
+      const startMinute = Number(eventTime.slice(0, 2)) * 60 + Number(eventTime.slice(3, 5));
+      const endMinute = startMinute + durationMinutes;
+      if (endMinute > 1440) throw new Error("INVALID_EVENT_TIME");
+      const lockIds = Array.from({ length: Math.ceil(endMinute / 5) - Math.floor(startMinute / 5) }, (_, index) => {
+        const minute = Math.floor(startMinute / 5) * 5 + index * 5;
+        return providerId + "_" + eventDate + "_" + String(Math.floor(minute / 60)).padStart(2, "0") + "-" + String(minute % 60).padStart(2, "0");
+      });
+      const lockRefs = lockIds.map((id) => db.collection("bookingSlotLocks").doc(id));
+      const availabilityRef = db.collection("providerAvailability").doc(providerId + "_" + eventDate);
       const slotSnapshot = await transaction.get(slotRef);
+      const lockSnapshots = await Promise.all(lockRefs.map((ref) => transaction.get(ref)));
       const availabilitySnapshot = await transaction.get(availabilityRef);
-      if (slotSnapshot.exists && ["new", "pending", "accepted", "confirmed", "in_progress"].includes(String(slotSnapshot.data()?.status || ""))) throw new Error("SLOT_ALREADY_BOOKED");
+      const activeStatuses = ["new", "pending", "accepted", "confirmed", "in_progress"];
+      if ((slotSnapshot.exists && activeStatuses.includes(String(slotSnapshot.data()?.status || ""))) || lockSnapshots.some((snap) => snap.exists && activeStatuses.includes(String(snap.data()?.status || "")))) throw new Error("SLOT_ALREADY_BOOKED");
       if (availabilitySnapshot.exists) {
         const availability = availabilitySnapshot.data()!;
         if (availability.isAvailable !== true) throw new Error("DATE_UNAVAILABLE");
         const slots = Array.isArray(availability.timeSlots) ? availability.timeSlots as {start?:string;end?:string}[] : [];
-        if (slots.length && !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") > eventTime)) throw new Error("TIME_UNAVAILABLE");
+        const endTime = String(Math.floor(endMinute / 60)).padStart(2, "0") + ":" + String(endMinute % 60).padStart(2, "0");
+        if (slots.length && !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") >= endTime)) throw new Error("TIME_UNAVAILABLE");
       }
       const optionDefinitions = Array.isArray(service.options) ? service.options as {id?:string;type?:string;required?:boolean;choices?:string[];min?:number;max?:number}[] : [];
       const allowedOptionIds = new Set(optionDefinitions.map((option) => String(option.id || "")));
