@@ -51,6 +51,7 @@ function CustomerDashboardContent() {
   const [notices, setNotices] = useState<Row[]>([]);
   const [favorites, setFavorites] = useState<Row[]>([]);
   const [cart, setCart] = useState<Row[]>([]);
+  const [checkoutCustomerName, setCheckoutCustomerName] = useState("");
   const [checkoutDate, setCheckoutDate] = useState("");
   const [checkoutTime, setCheckoutTime] = useState("");
   const [checkoutCity, setCheckoutCity] = useState("");
@@ -280,8 +281,8 @@ function CustomerDashboardContent() {
   async function checkoutCart() {
     const user = firebaseAuth?.currentUser;
     if (!user || !cart.length) return;
-    if (!checkoutDate || !checkoutTime || !checkoutCity.trim()) {
-      setMessage("حدد تاريخ المناسبة ووقتها ومدينتها قبل إرسال الطلب.");
+    if (!checkoutCustomerName.trim() || !checkoutDate || !checkoutTime || !checkoutCity.trim()) {
+      setMessage("أدخل اسم العميل وحدد تاريخ المناسبة ووقتها ومدينتها قبل إرسال الطلب.");
       return;
     }
     setBusy(true); setMessage("");
@@ -290,12 +291,12 @@ function CustomerDashboardContent() {
       const response = await fetch("/api/orders/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ eventDate: checkoutDate, eventTime: checkoutTime, city: checkoutCity.trim(), venue: checkoutVenue.trim(), guestCount: Number(checkoutGuests), notes: checkoutNotes.trim() }),
+        body: JSON.stringify({ customerName: checkoutCustomerName.trim(), eventDate: checkoutDate, eventTime: checkoutTime, city: checkoutCity.trim(), venue: checkoutVenue.trim(), guestCount: Number(checkoutGuests), notes: checkoutNotes.trim() }),
       });
       const result = await response.json() as { error?: string; orders?: { orderId: string }[]; providerCount?: number };
       if (!response.ok) throw new Error(result.error || "تعذر إرسال الطلب.");
       setMessage("تم إنشاء " + String(result.orders?.length || 0) + " طلب/طلبات وتقسيمها حسب مقدم الخدمة. لا توجد عملية دفع إلكتروني ضمن هذه المرحلة.");
-      setCheckoutVenue(""); setCheckoutNotes(""); setCheckoutDate(""); setCheckoutTime(""); setCheckoutGuests("1");
+      setCheckoutCustomerName(""); setCheckoutVenue(""); setCheckoutNotes(""); setCheckoutDate(""); setCheckoutTime(""); setCheckoutGuests("1");
       navigateCustomerSection("orders");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "تعذر إرسال طلبات السلة.");
@@ -424,12 +425,13 @@ function CustomerDashboardContent() {
           {active === "orders" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">متابعة التعاملات</span><h2>طلباتي</h2></div><span className="customer-count">{orders.length} طلب</span></div>
             {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{Boolean(o.eventDate) && <small>موعد المناسبة: {String(o.eventDate)} · {String(o.eventTime||"—")} · مدة الخدمة {Number(o.durationMinutes||60)} دقيقة</small>}{Array.isArray(o.items) && o.items.map((raw,index)=>{const item=raw as Record<string,unknown>;const values=item.customizations&&typeof item.customizations==="object"?Object.entries(item.customizations as Record<string,unknown>).map(([key,value])=>{const labels=item.customizationLabels&&typeof item.customizationLabels==="object"?item.customizationLabels as Record<string,unknown>:{};return String(labels[key]||key)+": "+String(value);}).join("، "):"";return <small key={index}>{String(item.serviceTitle||item.pricingLabel||"الخدمة")}{values?" · "+values:""}</small>;})}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span><button onClick={() => void openOrderConversation(o)}>مراسلة مقدم الخدمة</button>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/account/dashboard/services">تصفح الخدمات</Link></div>}
           </section>}
-          {active === "orders" && quotations.length > 0 && <section className="customer-panel"><div className="customer-panel-head"><h2>عروض الأسعار الواردة</h2><span className="customer-count">{quotations.length} عرض</span></div>{quotations.map(q=><article className="customer-row" key={q.id}><div><b>{String(q.total || 0)} ر.س</b><small>الطلب: {String(q.orderId || "—")} · {dateLabel(q.createdAt)}</small><p>{String(q.notes || "")}</p></div>{q.status === "sent" ? <div className="customer-order-actions"><button onClick={() => void respondQuotation(q,"accepted")}>قبول العرض</button><button onClick={() => void respondQuotation(q,"revision_requested")}>طلب تعديل</button><button className="customer-remove" onClick={() => void respondQuotation(q,"rejected")}>رفض العرض</button></div> : <div><span>{statusLabel(q.status)}</span>{Boolean(q.customerNotes) && <small>ملاحظات العميل: {String(q.customerNotes)}</small>}</div>}</article>)}</section>}
+          {active === "orders" && quotations.length > 0 && <section className="customer-panel"><div className="customer-panel-head"><h2>عروض الأسعار الواردة</h2><span className="customer-count">{quotations.length} عرض</span></div>{quotations.map(q=><article className="customer-row" key={q.id}><div><b>{String(q.total || 0)} ر.س</b><small>الطلب: {String(q.orderId || "—")} · {dateLabel(q.createdAt)}</small><p>{String(q.notes || "")}</p></div>{q.status === "sent" && ["new", "pending"].includes(String(orders.find(order => order.id === q.orderId)?.status || "new")) ? <div className="customer-order-actions"><button onClick={() => void respondQuotation(q,"accepted")}>قبول العرض</button><button onClick={() => void respondQuotation(q,"revision_requested")}>طلب تعديل</button><button className="customer-remove" onClick={() => void respondQuotation(q,"rejected")}>رفض العرض</button></div> : <div><span>{q.status === "sent" ? "انتهت إمكانية الرد بعد تحديث حالة الطلب" : statusLabel(q.status)}</span>{Boolean(q.customerNotes) && <small>ملاحظات العميل: {String(q.customerNotes)}</small>}</div>}</article>)}</section>}
           {active === "cart" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">قائمة الاختيارات</span><h2>سلة الخدمات</h2></div><span className="customer-count">{cart.length} عنصر</span></div>
             {cart.length ? <><div className="customer-cart-summary"><span>عدد الخدمات: <b>{cart.length}</b></span><span>الإجمالي التقديري: <b>{cart.reduce((sum, item) => sum + Number(item.estimatedTotal || (Number(item.unitPrice || 0) * Number(item.quantity || 1))), 0).toLocaleString("ar-SA")} ر.س</b></span></div>{cart.map(item => <article className="customer-row customer-cart-item" key={item.id}><div className="customer-cart-item-main"><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>{String(item.providerName || "مقدم الخدمة")} · {String(item.city || "المدينة غير محددة")}</small><small>الخيار: {String(item.pricingLabel || "الخيار الأساسي")} · {Number(item.unitPrice || 0).toLocaleString("ar-SA")} ر.س / {String(item.unit || "خدمة")}</small><small>الكمية: {Number(item.quantity || 1)} · الإجمالي: {Number(item.estimatedTotal || 0).toLocaleString("ar-SA")} ر.س</small>{Boolean(item.eventDate) && <small>تاريخ المناسبة: {String(item.eventDate)}</small>}{Boolean(item.customizationNotes) && <small>المتطلبات: {String(item.customizationNotes)}</small>}<Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>تعديل الخيارات أو تفاصيل الخدمة</Link></div><div className="customer-cart-item-actions"><div className="customer-cart-quantity"><button type="button" aria-label="تقليل الكمية" onClick={async()=>{if(!firestore)return;const q=Math.max(1,Number(item.quantity||1)-1);await updateDoc(doc(firestore,"customerCart",item.id),{quantity:q,estimatedTotal:Number(item.unitPrice||0)*q,updatedAt:serverTimestamp()});}}>−</button><b>{Number(item.quantity||1)}</b><button type="button" aria-label="زيادة الكمية" onClick={async()=>{if(!firestore)return;const q=Math.min(1000,Number(item.quantity||1)+1);await updateDoc(doc(firestore,"customerCart",item.id),{quantity:q,estimatedTotal:Number(item.unitPrice||0)*q,updatedAt:serverTimestamp()});}}>+</button></div><button className="customer-remove" onClick={() => removeSavedItem("customerCart", item.id)}>إزالة</button></div></article>)}
               <form className="customer-support-form customer-cart-checkout" onSubmit={(event) => { event.preventDefault(); void checkoutCart(); }}>
                 <h3>بيانات المناسبة وإرسال الطلبات</h3>
                 <p>سيتم إنشاء طلب مستقل لكل مقدم خدمة في السلة، مع إرسال عناصره معاً. هذه الخطوة لا تنفذ أي دفع إلكتروني.</p>
+                <label>اسم العميل<input required maxLength={120} value={checkoutCustomerName} onChange={event => setCheckoutCustomerName(event.target.value)} placeholder="اسم صاحب الطلب" /></label>
                 <label>تاريخ المناسبة<input type="date" required value={checkoutDate} onChange={event => setCheckoutDate(event.target.value)} /></label>
                 <label>وقت المناسبة<input type="time" required value={checkoutTime} onChange={event => setCheckoutTime(event.target.value)} /></label>
                 <label>المدينة<input required maxLength={100} value={checkoutCity} onChange={event => setCheckoutCity(event.target.value)} placeholder="مدينة تنفيذ الخدمات" /></label>
