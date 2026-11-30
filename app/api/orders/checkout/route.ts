@@ -172,7 +172,7 @@ export async function POST(request: Request) {
           quantity: entry.quantity,
           unitPrice: entry.unitPrice,
           total: entry.total,
-          customizationNotes: String(entry.cart.data.customizationNotes || ""), customizations: entry.cart.data.customizations || {},
+          customizationNotes: String(entry.cart.data.customizationNotes || ""), customizations: entry.cart.data.customizations || {}, customizationLabels: Object.fromEntries((Array.isArray(entry.service.options) ? entry.service.options as { id?: string; label?: string }[] : []).map((option) => [String(option.id || ""), String(option.label || option.id || "خيار")])),
         }));
         const subtotal = items.reduce((sum, item) => sum + item.total, 0);
         transaction.create(orderRef, {
