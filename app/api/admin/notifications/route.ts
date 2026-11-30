@@ -11,8 +11,8 @@ export async function POST(request: Request) {
     if (!title || title.length > 160 || !message || message.length > 2000) return NextResponse.json({ error: "عنوان الإشعار ونصه مطلوبان وبحدود الطول المسموح." }, { status: 400 });
     let targets: string[] = [];
     if (body.all === true) {
-      const users = await db.collection("users").orderBy("__name__").limit(300).get();
-      targets = users.docs.map(user => user.id);
+      const users = await db.collection("users").orderBy("__name__").limit(301).get();
+      targets = users.docs.slice(0, 300).map(user => user.id);
     } else {
       const uid = String(body.recipientUid || "").trim();
       if (!uid || uid.includes("/")) return NextResponse.json({ error: "أدخل معرّف مستلم صحيحاً أو اختر الإرسال للجميع." }, { status: 400 });
