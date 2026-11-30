@@ -1,2 +1,5 @@
-import {ProviderWorkspace} from "../provider-workspace";
-export default function ProviderLoginPage(){return <ProviderWorkspace page="login"/>;}
+import { redirect } from "next/navigation";
+
+export default function ProviderLoginPage() {
+  redirect("/account?mode=login&type=provider");
+}

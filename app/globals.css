@@ -1408,3 +1408,29 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
 .ops-metrics.admin-overview-metrics .ops-metric .dashboard-stat-value{margin:0;color:#174f41;font-size:clamp(25px,2.7vw,33px);font-weight:850;line-height:1.15;letter-spacing:-.03em}
 .ops-metrics.admin-overview-metrics .ops-metric .dashboard-stat-caption{font-size:10px;color:#99a79f;font-weight:600}
 @media(max-width:640px){.ops-metrics.admin-overview-metrics .ops-metric{min-height:112px;grid-template-columns:38px minmax(0,1fr);gap:9px;padding:13px}.ops-metrics.admin-overview-metrics .ops-metric .dashboard-stat-icon{width:36px;height:36px;border-radius:11px;font-size:17px}.ops-metrics.admin-overview-metrics .ops-metric .dashboard-stat-value{font-size:25px}}
+
+/* Refined authentication screens and account-type tabs */
+.account-page{display:grid;align-items:center;min-height:calc(100vh - 150px);padding:56px 18px;background:linear-gradient(145deg,#f8f6f0 0%,#f2f0e8 100%)}
+.account-card{width:100%;max-width:510px;margin:0 auto;padding:clamp(22px,4vw,36px);border:1px solid #e8e2d5;border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 22px 65px rgba(18,60,53,.09)}
+.account-card .eyebrow{margin:0 0 12px}
+.account-type-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 26px;padding:6px;border:1px solid #e9e5dc;border-radius:14px;background:#f7f6f1}
+.account-type-tabs button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:9px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:#66716c;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease}
+.account-type-tabs button.active{border-color:#e4ddce;background:#fff;color:#123c35;box-shadow:0 3px 12px rgba(18,60,53,.07)}
+.account-type-tabs button:focus-visible,.account-card button:focus-visible,.account-card a:focus-visible{outline:3px solid rgba(18,60,53,.25);outline-offset:3px}
+.account-card h1{margin:8px 0 10px;color:#123c35;font-size:clamp(1.65rem,4vw,2.1rem);line-height:1.35}
+.account-card>p:not(.eyebrow){margin:0;color:#66716c;line-height:1.9}
+.account-card form{display:grid;gap:16px;margin-top:24px}
+.account-card label{display:grid;gap:8px;color:#26332e;font-size:.9rem;font-weight:700}
+.account-card input{width:100%;min-height:50px;padding:11px 14px;border:1px solid #d9ddd8;border-radius:11px;background:#fff;color:#252b29;font:inherit;transition:border-color .18s ease,box-shadow .18s ease}
+.account-card input:focus{outline:none;border-color:#78948a;box-shadow:0 0 0 3px rgba(18,60,53,.09)}
+.account-card form>button,.account-provider-link{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;padding:11px 18px;border:1px solid #123c35;border-radius:11px;background:#123c35;color:#fff;text-align:center;text-decoration:none;font:inherit;font-weight:800;cursor:pointer;transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
+.account-card form>button:hover,.account-provider-link:hover{background:#1b5147;box-shadow:0 8px 18px rgba(18,60,53,.14);transform:translateY(-1px)}
+.account-card form>button:disabled{opacity:.6;cursor:wait;transform:none}
+.account-mode-switch{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;margin:19px 0 14px;padding:0}
+.account-text-link{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:4px 8px;border:0;background:transparent;color:#285d50;font:inherit;font-size:.88rem;font-weight:700;text-decoration:none;cursor:pointer}
+.account-text-link:hover{color:#987b45;text-decoration:underline;text-underline-offset:4px}
+.account-back-link{min-height:42px;padding:8px 15px;border:1px solid #e4e0d6;border-radius:10px;background:#faf9f5}
+.account-provider-link{margin-top:8px;border-color:#d8c8a7;background:#fff;color:#725c35}
+.account-provider-link:hover{border-color:#c8b487;background:#faf7ef;color:#5d4927}
+.account-message{margin:0;padding:12px 14px;border:1px solid #f1d7ce;border-radius:10px;background:#fff5f1;color:#8f3328;line-height:1.7;font-size:.86rem}
+@media(max-width:600px){.account-page{min-height:calc(100vh - 120px);padding:30px 12px}.account-card{padding:22px 18px;border-radius:18px}.account-type-tabs button{gap:6px;padding:8px 6px;font-size:.78rem}}

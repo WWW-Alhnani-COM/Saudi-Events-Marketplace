@@ -16,14 +16,23 @@ import { SiteFooter } from "../components/site-footer";
 import { Container } from "../components/ui/container";
 
 type AccountMode = "login" | "register" | "reset";
+type LoginAccountType = "customer" | "provider";
 
 function AccountPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<AccountMode>(() => searchParams.get("mode") === "login" ? "login" : "register");
+  const [accountType, setAccountType] = useState<LoginAccountType>(() => searchParams.get("type") === "provider" ? "provider" : "customer");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
+
+  function selectAccountType(type: LoginAccountType) {
+    setAccountType(type);
+    setMode("login");
+    setMessage("");
+    router.replace(`/account?mode=login&type=${type}`, { scroll: false });
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -64,12 +73,18 @@ function AccountPageContent() {
       } else {
         const credential = await signInWithEmailAndPassword(firebaseAuth, submittedEmail, password);
         const profile = await getDoc(doc(firestore, "users", credential.user.uid));
-        if (!profile.exists() || profile.data().role !== "customer" || profile.data().active !== true) {
+        const data = profile.exists() ? profile.data() : null;
+        const validRole = accountType === "customer"
+          ? data?.role === "customer"
+          : data?.role === "provider" || data?.role === "provider_pending";
+        if (!data || !validRole || data.active !== true) {
           await firebaseAuth.signOut();
-          throw new Error("هذا الحساب غير مسجل كعميل نشط. استخدم مسار مقدم الخدمة أو تواصل مع الإدارة.");
+          throw new Error(accountType === "customer"
+            ? "هذا الحساب غير مسجل كعميل نشط. اختر تبويب مقدم الخدمة إذا كان حسابك مخصصاً لتقديم الخدمات."
+            : "هذا الحساب غير مسجل كمقدم خدمة نشط. تحقق من بيانات الحساب أو تواصل مع الإدارة.");
         }
       }
-      router.replace("/account/dashboard");
+      router.replace(accountType === "provider" && mode === "login" ? "/provider/dashboard" : "/account/dashboard");
     } catch (error) {
       const code = typeof error === "object" && error !== null && "code" in error
         ? String((error as { code: unknown }).code)
@@ -90,33 +105,49 @@ function AccountPageContent() {
 
   const title = mode === "register" ? "أنشئ حسابك في مناسبات"
     : mode === "reset" ? "استعادة كلمة المرور" : "تسجيل الدخول";
+  const isProviderLogin = accountType === "provider" && mode !== "register";
 
   return <>
     <SiteHeader />
     <main className="account-page">
       <Container>
         <section className="account-card">
-          <p className="eyebrow">حساب العميل</p>
+          {mode !== "register" && <div className="account-type-tabs" role="tablist" aria-label="نوع الحساب">
+            <button type="button" role="tab" aria-selected={accountType === "customer"} className={accountType === "customer" ? "active" : ""} onClick={() => selectAccountType("customer")}>
+              <span aria-hidden="true">♙</span><span>حساب العميل</span>
+            </button>
+            <button type="button" role="tab" aria-selected={accountType === "provider"} className={accountType === "provider" ? "active" : ""} onClick={() => selectAccountType("provider")}>
+              <span aria-hidden="true">▣</span><span>حساب مقدم الخدمة</span>
+            </button>
+          </div>}
+          <p className="eyebrow">{mode === "register" ? "حساب العميل" : accountType === "provider" ? "مساحة مقدم الخدمة" : "حساب العميل"}</p>
           <h1>{title}</h1>
           <p>{mode === "reset"
             ? "أدخل البريد الإلكتروني المرتبط بحسابك لإرسال رابط آمن لإعادة تعيين كلمة المرور."
-            : "استخدم حسابك لمتابعة طلبات المناسبات والتواصل مع مقدمي الخدمات."}</p>
+            : mode === "register"
+              ? "أنشئ حسابك لمتابعة طلبات المناسبات والتواصل مع مقدمي الخدمات."
+              : isProviderLogin
+                ? "سجّل الدخول لإدارة خدماتك وطلباتك واشتراكك."
+                : "استخدم حسابك لمتابعة طلبات المناسبات والتواصل مع مقدمي الخدمات."}</p>
           <form onSubmit={submit}>
             {mode === "register" && <label>الاسم الكامل<input name="displayName" required autoComplete="name" /></label>}
             <label>البريد الإلكتروني<input name="email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
             {mode !== "reset" && <label>كلمة المرور<input name="password" type="password" required minLength={6} autoComplete={mode === "register" ? "new-password" : "current-password"} /></label>}
             {message && <p role="status" className="account-message">{message}</p>}
-            <button type="submit" disabled={busy}>{busy ? "جارٍ التنفيذ..." : mode === "register" ? "إنشاء الحساب" : mode === "reset" ? "إرسال رابط الاستعادة" : "دخول"}</button>
+            <button type="submit" disabled={busy}>{busy ? "جارٍ التنفيذ..." : mode === "register" ? "إنشاء الحساب" : mode === "reset" ? "إرسال رابط الاستعادة" : "تسجيل الدخول"}</button>
           </form>
           <div className="account-mode-switch">
-            {mode === "login" && <button type="button" onClick={() => { setMode("reset"); setMessage(""); }}>نسيت كلمة المرور؟</button>}
+            {mode === "login" && <button className="account-text-link" type="button" onClick={() => { setMode("reset"); setMessage(""); }}>نسيت كلمة المرور؟</button>}
             {mode === "reset"
-              ? <button type="button" onClick={() => { setMode("login"); setMessage(""); }}>العودة إلى تسجيل الدخول</button>
-              : <button type="button" onClick={() => { setMode(mode === "register" ? "login" : "register"); setMessage(""); }}> 
-                  {mode === "register" ? "لديك حساب؟ تسجيل الدخول" : "ليس لديك حساب؟ إنشاء حساب"}
-                </button>}
+              ? <button className="account-text-link account-back-link" type="button" onClick={() => { setMode("login"); setMessage(""); }}>العودة إلى تسجيل الدخول</button>
+              : mode === "register"
+                ? <button className="account-text-link" type="button" onClick={() => { setMode("login"); setAccountType("customer"); setMessage(""); router.replace("/account?mode=login&type=customer", { scroll: false }); }}>لديك حساب؟ تسجيل الدخول</button>
+                : accountType === "customer"
+                  ? <button className="account-text-link" type="button" onClick={() => { setMode("register"); setMessage(""); }}>ليس لديك حساب؟ إنشاء حساب</button>
+                  : <Link className="account-text-link" href="/provider/register">ليس لديك حساب مقدم خدمة؟ إنشاء حساب</Link>}
           </div>
-          <Link href="/provider/register">التسجيل كمقدم خدمة</Link>
+          {mode !== "register" && accountType === "customer" && <Link className="account-provider-link" href="/provider/register">التسجيل كمقدم خدمة</Link>}
+          {mode === "register" && <Link className="account-provider-link" href="/provider/register">إنشاء حساب مقدم خدمة</Link>}
         </section>
       </Container>
     </main>
