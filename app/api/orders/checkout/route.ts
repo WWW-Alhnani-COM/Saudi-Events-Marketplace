@@ -92,7 +92,7 @@ export async function POST(request: Request) {
     await db.runTransaction(async (transaction) => {
       const reads = await Promise.all([
         ...cartRefs.map((ref) => transaction.get(ref)),
-        ...serviceRefMap.values().map((ref) => transaction.get(ref)),
+        ...[...serviceRefMap.values()].map((ref) => transaction.get(ref)),
         ...providerIds.map((id) => transaction.get(db.doc("providers/" + id))),
         ...availabilityRefs.map((ref) => transaction.get(ref)),
         ...slotRefs.map((ref) => transaction.get(ref)),
@@ -106,6 +106,9 @@ export async function POST(request: Request) {
       if (currentCart.some((snap, index) => !snap.exists || snap.data()?.ownerUid !== caller.uid || snap.data()?.serviceId !== cartEntries[index].data.serviceId)) throw new Error("CART_CHANGED");
       if (currentServices.some((snap) => !snap.exists || snap.data()?.status !== "published" || snap.data()?.active !== true)) throw new Error("SERVICE_NOT_PUBLISHED");
       if (currentProviders.some((snap) => !snap.exists || snap.data()?.status !== "approved" || snap.data()?.active !== true || snap.data()?.verificationStatus !== "verified" || snap.data()?.isVerified !== true)) throw new Error("PROVIDER_NOT_VERIFIED");
+      const serviceById = new Map(currentServices.map((snap) => [snap.id, snap.data()!]));
+      const providerById = new Map(currentProviders.map((snap) => [snap.id, snap.data()!]));
+      if (entries.some((entry) => providerById.get(entry.providerId)?.ownerUid !== serviceById.get(entry.serviceId)?.ownerUid)) throw new Error("PROVIDER_NOT_VERIFIED");
 
       availabilitySnapshots.forEach((snap) => {
         if (!snap.exists) return;
