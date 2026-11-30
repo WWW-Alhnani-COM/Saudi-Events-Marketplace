@@ -39,3 +39,9 @@ test("customer, provider and admin transitions follow the order lifecycle", () =
   assert.equal(canTransitionOrderStatus("completed", "cancelled", "admin"), false);
   assert.equal(canTransitionOrderStatus("new", "cancelled", "admin"), true);
 });
+
+test("provider next-status choices expose only valid next steps", () => {
+  const { getOrderNextStatuses } = require("../app/lib/booking-rules.js");
+  assert.deepEqual(getOrderNextStatuses("new", "provider"), ["pending", "accepted", "rejected"]);
+  assert.deepEqual(getOrderNextStatuses("completed", "provider"), []);
+});
