@@ -20,7 +20,7 @@ export async function GET(request: Request) {
       db.collection("financialEntries").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("payoutRequests").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("invoices").orderBy("createdAt", "desc").limit(300).get(),
-      db.collection("orders").where("status", "==", "completed").limit(500).get(),
+      db.collection("orders").where("status", "==", "completed").limit(200).get(),
     ]);
     const config = settings.exists ? settings.data()! : { commissionRateBps: null, currency: "SAR" };
     return NextResponse.json({
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
         const entryRef = db.doc("financialEntries/" + orderDoc.id);
         const existing = await entryRef.get();
         if (existing.exists) { skipped++; continue; }
-        const commission = Math.round(gross * rateBps) / 10000;
+        const commission = Math.round((gross * rateBps / 10000) * 100) / 100;
         const net = Math.round((gross - commission) * 100) / 100;
         batch.create(entryRef, {
           orderId: orderDoc.id, customerUid: String(order.customerUid), providerUid: String(order.providerUid),
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
           status: "draft_demo", paymentStatus: "not_connected", taxStatus: "not_a_tax_invoice",
           notice: "مستند تجريبي داخلي، غير ضريبي وغير صالح للتحصيل أو إثبات السداد.",
           createdAt: FieldValue.serverTimestamp(), createdBy: caller.uid, demoMode: true,
-        }, { merge: false });
+        }, { merge: true });
         created++;
       }
       if (created) await batch.commit();
