@@ -1,0 +1,12 @@
+"use client";
+import { useEffect, useState } from "react";
+import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { AdminChrome } from "../admin-chrome";
+import { firebaseAuth, firestore } from "../../lib/firebase/client";
+type Review={id:string;customerUid?:string;providerId?:string;serviceId?:string;orderId?:string;rating?:number;comment?:string;status?:string;createdAt?:unknown};
+export function AdminReviewsWorkspace(){
+ const [rows,setRows]=useState<Review[]>([]);const [busy,setBusy]=useState("");const [message,setMessage]=useState("");
+ useEffect(()=>{if(!firestore)return;return onSnapshot(query(collection(firestore,"reviews"),orderBy("createdAt","desc")),s=>setRows(s.docs.map(d=>({id:d.id,...d.data()} as Review))),()=>setMessage("تعذر تحميل التقييمات."));},[]);
+ async function moderate(review:Review,status:"approved"|"rejected"){const user=firebaseAuth?.currentUser;if(!user)return;setBusy(review.id);setMessage("");try{const token=await user.getIdToken();const response=await fetch("/api/admin/reviews/"+encodeURIComponent(review.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({status})});const result=await response.json() as {error?:string};if(!response.ok)throw new Error(result.error||"تعذر تحديث التقييم.");setMessage(status==="approved"?"تم اعتماد التقييم وتحديث متوسط التقييم.":"تم رفض التقييم.");}catch(e){setMessage(e instanceof Error?e.message:"تعذر تحديث التقييم.");}finally{setBusy("");}}
+ return <AdminChrome page="reviews"><main className="ops-page" dir="rtl"><header className="ops-header"><div><small>إدارة المنصة</small><h1>مراجعة التقييمات</h1><p>لا يظهر التقييم للعملاء إلا بعد اعتماده من الإدارة.</p></div></header>{message&&<p role="status">{message}</p>}<section className="ops-panel"><h2>التقييمات الواردة ({rows.length})</h2>{rows.length?rows.map(r=><article className="team-member" key={r.id}><div><strong>{r.rating||0} / 5 نجوم</strong><small>الطلب: {r.orderId||r.id} · العميل: {r.customerUid||"—"}</small><p>{r.comment||"بدون تعليق"}</p><small>الحالة: {r.status==="pending"?"بانتظار المراجعة":r.status==="approved"?"معتمد":"مرفوض"}</small></div>{r.status==="pending"&&<div><button disabled={busy===r.id} onClick={()=>void moderate(r,"approved")}>اعتماد</button><button disabled={busy===r.id} onClick={()=>void moderate(r,"rejected")}>رفض</button></div>}</article>):<p>لا توجد تقييمات حتى الآن.</p>}</section></main></AdminChrome>;
+}
