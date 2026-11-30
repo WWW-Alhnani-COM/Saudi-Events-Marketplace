@@ -1,0 +1,123 @@
+import { NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
+import { requireAdmin } from "../../../lib/firebase/admin-server";
+
+const money = (value: unknown) => {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? Math.round(number * 100) / 100 : 0;
+};
+const orderGross = (order: Record<string, unknown>) => {
+  const items = Array.isArray(order.items) ? order.items as Array<Record<string, unknown>> : [];
+  const total = items.reduce((sum, item) => sum + money(item.total), 0);
+  return Math.round(total * 100) / 100;
+};
+
+export async function GET(request: Request) {
+  try {
+    const { db } = await requireAdmin(request);
+    const [settings, ledger, payouts, invoices, orders] = await Promise.all([
+      db.doc("platformSettings/finance").get(),
+      db.collection("financialEntries").orderBy("createdAt", "desc").limit(300).get(),
+      db.collection("payoutRequests").orderBy("createdAt", "desc").limit(300).get(),
+      db.collection("invoices").orderBy("createdAt", "desc").limit(300).get(),
+      db.collection("orders").where("status", "==", "completed").limit(500).get(),
+    ]);
+    const config = settings.exists ? settings.data()! : { commissionRateBps: null, currency: "SAR" };
+    return NextResponse.json({
+      config,
+      entries: ledger.docs.map(d => ({ id: d.id, ...d.data() })),
+      payouts: payouts.docs.map(d => ({ id: d.id, ...d.data() })),
+      invoices: invoices.docs.map(d => ({ id: d.id, ...d.data() })),
+      completedOrders: orders.size,
+    });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    return NextResponse.json({ error: code === "AUTH_REQUIRED" ? "يلزم تسجيل الدخول." : "غير مصرح أو تعذر تحميل البيانات المالية." }, { status: code === "AUTH_REQUIRED" ? 401 : 403 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const { db, caller } = await requireAdmin(request);
+    const body = await request.json() as { action?: string; commissionRatePercent?: number; payoutId?: string; decision?: string };
+    if (body.action === "set_commission") {
+      const rate = Number(body.commissionRatePercent);
+      if (!Number.isFinite(rate) || rate < 0 || rate > 50) return NextResponse.json({ error: "نسبة العمولة يجب أن تكون بين 0 و50 بالمئة." }, { status: 400 });
+      await db.doc("platformSettings/finance").set({
+        commissionRateBps: Math.round(rate * 100),
+        commissionRatePercent: Math.round(rate * 100) / 100,
+        currency: "SAR",
+        updatedAt: FieldValue.serverTimestamp(),
+        updatedBy: caller.uid,
+        demoMode: true,
+      }, { merge: true });
+      return NextResponse.json({ ok: true, commissionRatePercent: Math.round(rate * 100) / 100 });
+    }
+
+    if (body.action === "reconcile_completed") {
+      const settings = await db.doc("platformSettings/finance").get();
+      const rateBps = Number(settings.data()?.commissionRateBps);
+      if (!settings.exists || !Number.isInteger(rateBps) || rateBps < 0 || rateBps > 5000) {
+        return NextResponse.json({ error: "حدد نسبة عمولة المنصة أولاً من الإعدادات المالية." }, { status: 409 });
+      }
+      const completed = await db.collection("orders").where("status", "==", "completed").limit(500).get();
+      let created = 0, skipped = 0, missingAmount = 0;
+      const batch = db.batch();
+      for (const orderDoc of completed.docs) {
+        const order = orderDoc.data();
+        const gross = orderGross(order);
+        if (gross <= 0 || !order.customerUid || !order.providerUid) { missingAmount++; continue; }
+        const entryRef = db.doc("financialEntries/" + orderDoc.id);
+        const existing = await entryRef.get();
+        if (existing.exists) { skipped++; continue; }
+        const commission = Math.round(gross * rateBps) / 10000;
+        const net = Math.round((gross - commission) * 100) / 100;
+        batch.create(entryRef, {
+          orderId: orderDoc.id, customerUid: String(order.customerUid), providerUid: String(order.providerUid),
+          providerId: String(order.providerId || ""), providerName: String(order.providerName || ""),
+          customerName: String(order.customerName || ""), description: String(order.serviceTitle || order.eventType || "خدمات مناسبة"),
+          currency: "SAR", grossAmount: gross, commissionRateBps: rateBps,
+          commissionAmount: commission, providerNetAmount: net,
+          status: "recorded_demo", paymentStatus: "not_connected",
+          createdAt: FieldValue.serverTimestamp(), createdBy: caller.uid, demoMode: true,
+        });
+        const invoiceRef = db.doc("invoices/" + orderDoc.id);
+        batch.set(invoiceRef, {
+          invoiceNumber: "DEMO-" + orderDoc.id.slice(0, 10).toUpperCase(),
+          orderId: orderDoc.id, customerUid: String(order.customerUid), providerUid: String(order.providerUid),
+          currency: "SAR", grossAmount: gross, commissionAmount: commission, providerNetAmount: net,
+          status: "draft_demo", paymentStatus: "not_connected", taxStatus: "not_a_tax_invoice",
+          notice: "مستند تجريبي داخلي، غير ضريبي وغير صالح للتحصيل أو إثبات السداد.",
+          createdAt: FieldValue.serverTimestamp(), createdBy: caller.uid, demoMode: true,
+        }, { merge: false });
+        created++;
+      }
+      if (created) await batch.commit();
+      await db.collection("adminLogs").add({
+        actorUid: caller.uid, action: "finance.reconcile_completed", entity: "financialEntries",
+        details: { created, skipped, missingAmount, commissionRateBps: rateBps },
+        createdAt: FieldValue.serverTimestamp(), demoMode: true,
+      });
+      return NextResponse.json({ ok: true, created, skipped, missingAmount, scanned: completed.size });
+    }
+
+    if (body.action === "decide_payout") {
+      const payoutId = String(body.payoutId || "");
+      const decision = String(body.decision || "");
+      if (!payoutId || payoutId.includes("/") || !["approved_demo", "rejected_demo"].includes(decision)) return NextResponse.json({ error: "بيانات قرار طلب السحب غير صالحة." }, { status: 400 });
+      const ref = db.doc("payoutRequests/" + payoutId);
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) throw new Error("PAYOUT_NOT_FOUND");
+        if (snap.data()?.status !== "pending_demo") throw new Error("PAYOUT_ALREADY_DECIDED");
+        tx.update(ref, { status: decision, reviewedAt: FieldValue.serverTimestamp(), reviewedBy: caller.uid, demoNotice: "قرار إداري تجريبي لا ينفذ تحويلاً مالياً." });
+      });
+      return NextResponse.json({ ok: true, status: decision });
+    }
+    return NextResponse.json({ error: "الإجراء المالي غير معروف." }, { status: 400 });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    const status = code === "PAYOUT_NOT_FOUND" ? 404 : code === "PAYOUT_ALREADY_DECIDED" ? 409 : code === "AUTH_REQUIRED" ? 401 : 403;
+    return NextResponse.json({ error: code === "PAYOUT_NOT_FOUND" ? "طلب السحب غير موجود." : code === "PAYOUT_ALREADY_DECIDED" ? "تمت معالجة طلب السحب مسبقاً." : "تعذر تنفيذ الإجراء المالي." }, { status });
+  }
+}
