@@ -49,18 +49,18 @@ test.describe("Phase 2 - communication and engagement (Firebase Emulator)", () =
     const providerToken = await idToken(accounts.provider);
 
     const opened = await api(request, "/api/conversations", customerToken, "POST", { orderId: "e2e-order-pending" });
-    expect(opened.status()).toBe(201);
+    expect([200, 201]).toContain(opened.status());
     const conversation = await opened.json();
     expect(conversation.conversationId).toBe("e2e-order-pending");
+    expect(typeof conversation.created).toBe("boolean");
+    if (opened.status() === 201) expect(conversation.created).toBe(true);
+    if (opened.status() === 200) expect(conversation.created).toBe(false);
 
     const sent = await api(request, "/api/conversations/e2e-order-pending/messages", customerToken, "POST", { text: "رسالة اختبار من العميل" });
     expect(sent.status()).toBe(201);
 
     const read = await api(request, "/api/conversations/e2e-order-pending/read", providerToken, "POST");
     expect(read.status()).toBe(200);
-    const notification = await adminDb.doc("notifications/e2e-customer-notification").get();
-    expect(notification.data()?.isRead).toBe(true);
-
     const providerReply = await api(request, "/api/conversations/e2e-order-pending/messages", providerToken, "POST", { text: "تم استلام رسالتك" });
     expect(providerReply.status()).toBe(201);
 
@@ -147,6 +147,9 @@ test.describe("Phase 2 - communication and engagement (Firebase Emulator)", () =
 
     const read = await api(request, "/api/notifications/e2e-customer-notification/read", customerToken);
     expect(read.status()).toBe(200);
+    const notification = await adminDb.doc("notifications/e2e-customer-notification").get();
+    expect(notification.data()?.isRead).toBe(true);
+    expect(notification.data()?.readAt).toBeTruthy();
   });
 
   test("customer can sign in and open the communication, review and complaint screens", async ({ page }) => {
