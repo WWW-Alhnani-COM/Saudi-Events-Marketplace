@@ -17,7 +17,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ ticke
     const body = await request.json() as { status?: string; internalNote?: string };
     const nextStatus = String(body.status || "");
     const internalNote = String(body.internalNote || "").trim();
-    if (!Object.hasOwn(transitions, nextStatus) || internalNote.length > 2000) {
+    if (!Object.prototype.hasOwnProperty.call(transitions, nextStatus) || internalNote.length > 2000) {
       return NextResponse.json({ error: "حالة البلاغ أو الملاحظة غير صالحة." }, { status: 400 });
     }
     const ticketRef = db.doc("supportTickets/" + ticketId);
@@ -31,7 +31,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ ticke
       if (previousStatus === nextStatus) throw new Error("STATUS_UNCHANGED");
       if (!transitions[previousStatus]?.includes(nextStatus)) throw new Error("INVALID_TRANSITION");
       const update: Record<string, unknown> = { status: nextStatus, updatedAt: FieldValue.serverTimestamp(), lastStatusChangedBy: caller.uid };
-      if (internalNote) update.internalNote = internalNote;
       tx.update(ticketRef, update);
       tx.create(eventRef, { ticketId, actorUid: caller.uid, actorRole: "admin", type: "status_changed", fromStatus: previousStatus, toStatus: nextStatus, internalNote: internalNote || null, createdAt: FieldValue.serverTimestamp() });
       tx.create(noticeRef, { recipientUid: String(ticket.ownerUid), title: "تحديث شكواك", message: "تم تحديث حالة البلاغ إلى: " + nextStatus, type: "complaint_status", supportTicketId: ticketId, isRead: false, createdAt: FieldValue.serverTimestamp() });
