@@ -324,7 +324,7 @@ service cloud.firestore {
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'estimatedTotal', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'estimatedTotal', 'customizations', 'eventDate', 'guestCount', 'customizationNotes', 'city', 'updatedAt'])
         && request.resource.data.quantity is int
         && request.resource.data.quantity >= 1
         && request.resource.data.quantity <= 1000
