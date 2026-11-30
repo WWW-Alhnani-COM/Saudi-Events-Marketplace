@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const notes = String(body.notes || "").trim();
     const guestCount = Number(body.guestCount || 1);
     const customizations = body.customizations && typeof body.customizations === "object" ? body.customizations : {};
-    if (!serviceId || serviceId.length > 180 || serviceId.includes("/") || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000 || !city || city.length > 100 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventTime) || !customerName || customerName.length > 120 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
+    if (!serviceId || serviceId.length > 180 || serviceId.includes("/") || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000 || !city || city.length > 100 || !isValidEventDate(eventDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventTime) || !customerName || customerName.length > 120 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
       return NextResponse.json({ error: "تحقق من اسم العميل وبيانات الطلب والكمية والمدينة." }, { status: 400 });
     }
 
@@ -57,6 +57,8 @@ export async function POST(request: Request) {
       const durationMinutes = service.durationMinutes == null ? 60 : Number(service.durationMinutes);
       if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 720) throw new Error("INVALID_DURATION");
       const lockIds = getBookingLockIds(providerId, eventDate, eventTime, durationMinutes);
+      const startMinute = Number(eventTime.slice(0, 2)) * 60 + Number(eventTime.slice(3, 5));
+      const endMinute = startMinute + durationMinutes;
       const lockRefs = lockIds.map((id) => db.collection("bookingSlotLocks").doc(id));
       const availabilityRef = db.collection("providerAvailability").doc(providerId + "_" + eventDate);
       const slotSnapshot = await transaction.get(slotRef);
@@ -72,7 +74,7 @@ export async function POST(request: Request) {
         const endTime = String(Math.floor(endMinute / 60)).padStart(2, "0") + ":" + String(endMinute % 60).padStart(2, "0");
         if (!slots.length || !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") >= endTime)) throw new Error("TIME_UNAVAILABLE");
       }
-      const optionDefinitions = Array.isArray(service.options) ? service.options as {id?:string;type?:string;required?:boolean;choices?:string[];min?:number;max?:number}[] : [];
+      const optionDefinitions = Array.isArray(service.options) ? service.options as {id?:string;label?:string;type?:string;required?:boolean;choices?:string[];min?:number;max?:number}[] : [];
       const allowedOptionIds = new Set(optionDefinitions.map((option) => String(option.id || "")));
       if (Object.keys(customizations).some((key) => !allowedOptionIds.has(key))) throw new Error("INVALID_CUSTOMIZATION");
       for (const option of optionDefinitions) {
