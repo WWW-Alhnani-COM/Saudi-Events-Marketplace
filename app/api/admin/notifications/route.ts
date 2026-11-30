@@ -10,8 +10,10 @@ export async function POST(request: Request) {
     const message = String(body.message || "").trim();
     if (!title || title.length > 160 || !message || message.length > 2000) return NextResponse.json({ error: "عنوان الإشعار ونصه مطلوبان وبحدود الطول المسموح." }, { status: 400 });
     let targets: string[] = [];
+    let capped = false;
     if (body.all === true) {
       const users = await db.collection("users").orderBy("__name__").limit(301).get();
+      capped = users.size > 300;
       targets = users.docs.slice(0, 300).map(user => user.id);
     } else {
       const uid = String(body.recipientUid || "").trim();
@@ -26,7 +28,7 @@ export async function POST(request: Request) {
       targets.slice(offset, offset + 450).forEach(uid => batch.create(db.collection("notifications").doc(), { recipientUid: uid, title, message, isRead: false, type: "admin", createdAt: FieldValue.serverTimestamp() }));
       await batch.commit();
     }
-    return NextResponse.json({ ok: true, count: targets.length, capped: body.all === true && targets.length === 300 });
+    return NextResponse.json({ ok: true, count: targets.length, capped });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     const status = code === "AUTH_REQUIRED" ? 401 : code === "ADMIN_REQUIRED" ? 403 : 500;
