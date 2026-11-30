@@ -3,7 +3,7 @@ import {useEffect,useMemo,useState,type FormEvent,type ReactNode} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {onAuthStateChanged,signOut,signInWithEmailAndPassword,sendPasswordResetEmail} from "firebase/auth";
-import {addDoc,arrayUnion,collection,doc,getDoc,onSnapshot,orderBy,query,serverTimestamp,setDoc,updateDoc,where} from "firebase/firestore";
+import {arrayUnion,collection,doc,getDoc,onSnapshot,orderBy,query,serverTimestamp,setDoc,updateDoc,where} from "firebase/firestore";
 import {firebaseAuth,firestore,firebaseStorage} from "../lib/firebase/client";
 import {ref,uploadBytes} from "firebase/storage";
 import {registerProvider,createProviderService} from "../lib/firebase/marketplace";
