@@ -5,7 +5,7 @@ import { collection, getDocs, limit, query } from "firebase/firestore";
 import { AdminChrome } from "./admin-chrome";
 import { firebaseAuth, firestore } from "../lib/firebase/client";
 
-type VerificationDocument = { type?: string; label?: string; url?: string; fileName?: string; status?: string };
+type VerificationDocument = { type?: string; label?: string; url?: string; storagePath?: string; fileName?: string; status?: string };
 type ProviderVerification = {
   uid: string; name: string; email: string; phone: string; city: string;
   businessName: string; accountType: string; status: string; documents: VerificationDocument[];
@@ -78,6 +78,21 @@ export function ProviderVerificationWorkspace() {
     return term.includes(search.toLowerCase()) && (status === "all" || (status === "pending" ? row.status !== "verified" : row.status === status));
   }),[rows,search,status]);
 
+  async function openDocument(row: ProviderVerification, document: VerificationDocument) {
+    if (document.url) { window.open(document.url,"_blank","noopener,noreferrer"); return; }
+    if (!document.storagePath || !firebaseAuth?.currentUser) { setError("تعذر العثور على مسار الوثيقة."); return; }
+    try {
+      const token = await firebaseAuth.currentUser.getIdToken();
+      const response = await fetch("/api/admin/providers/document-url",{
+        method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+        body:JSON.stringify({uid:row.uid,storagePath:document.storagePath}),
+      });
+      const result = await response.json() as {url?:string;error?:string};
+      if (!response.ok || !result.url) throw new Error(result.error || "تعذر إنشاء رابط آمن للوثيقة.");
+      window.open(result.url,"_blank","noopener,noreferrer");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "تعذر فتح الوثيقة."); }
+  }
+
   async function act(row: ProviderVerification, decision: "verified" | "rejected") {
     if (!firebaseAuth?.currentUser) { setError("انتهت جلسة الإدارة؛ سجّل الدخول مجدداً."); return; }
     let reason = "";
@@ -121,7 +136,7 @@ export function ProviderVerificationWorkspace() {
           <td><b>{row.name}</b><small>{row.email}</small><small>{row.phone}</small><small>UID: {row.uid}</small></td>
           <td>{row.businessName || "—"}<small>{row.accountType === "business" ? "شركة / مؤسسة" : "فرد مستقل"} · {row.city || "—"}</small></td>
           <td><div className="verification-documents">
-            {row.documents.map((doc,index) => <a key={index} href={doc.url || "#"} target="_blank" rel="noreferrer">{doc.label || documentTypes[String(doc.type)] || "وثيقة مرفوعة"} ↗</a>)}
+            {row.documents.map((doc,index) => <button key={index} type="button" className="verification-document-button" onClick={() => void openDocument(row,doc)}>{doc.label || documentTypes[String(doc.type)] || "وثيقة مرفوعة"} ↗</button>)}
             {row.legacyDocumentUrl && <a href={row.legacyDocumentUrl} target="_blank" rel="noreferrer">وثيقة النشاط السابقة ↗</a>}
             {!row.documents.length && !row.legacyDocumentUrl && <span>لم يرفع مستندات بعد</span>}
           </div></td>
