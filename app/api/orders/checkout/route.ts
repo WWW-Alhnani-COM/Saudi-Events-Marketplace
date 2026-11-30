@@ -39,8 +39,11 @@ export async function POST(request: Request) {
     if (cartSnapshot.size > 30) return NextResponse.json({ error: "الحد الأقصى للطلب الواحد هو 30 خدمة. أزل بعض العناصر ثم أعد المحاولة." }, { status: 400 });
 
     const cartEntries: CartEntry[] = cartSnapshot.docs.map((item) => ({ id: item.id, data: item.data() }));
-    const serviceIds = [...new Set(cartEntries.map((item) => String(item.data.serviceId || "")).filter(Boolean))];
-    if (serviceIds.length !== cartEntries.length) return NextResponse.json({ error: "توجد عناصر قديمة أو غير مكتملة في السلة. احذفها وأعد إضافة الخدمات المنشورة." }, { status: 409 });
+    const serviceIds = [...new Set(cartEntries.map((item) => String(item.data.serviceId || "").trim()).filter(Boolean))];
+    if (cartEntries.some((item) => {
+      const serviceId = String(item.data.serviceId || "").trim();
+      return !serviceId || serviceId.length > 180 || serviceId.includes("/");
+    })) return NextResponse.json({ error: "توجد عناصر قديمة أو غير مكتملة في السلة. احذفها وأعد إضافة الخدمات المنشورة." }, { status: 409 });
 
     const serviceRefs = serviceIds.map((id) => db.doc("services/" + id));
     const serviceSnapshots = await db.getAll(...serviceRefs);
