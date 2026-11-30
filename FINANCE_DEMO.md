@@ -7,7 +7,7 @@ The finance module is an internal demonstration ledger. It is not a payment proc
 An administrator must set the commission percentage in Admin > Demo Finance before completed orders can be reconciled. The value is stored in `platformSettings/finance` as basis points and percentage. The supported range is 0% through 50%. Changing the rate affects newly reconciled entries; it does not silently rewrite existing financial entries.
 
 ## Reconciliation
-The administrator can reconcile completed orders in requests of up to 1000. Each eligible order is represented by a deterministic `financialEntries/{orderId}` document and a draft `invoices/{orderId}` document. Re-running reconciliation skips existing ledger entries. Orders missing a valid positive total, customer UID, or provider UID are skipped and reported.
+The administrator can reconcile completed orders in a single reconciliation request. Each eligible order is represented by a deterministic `financialEntries/{orderId}` document and a draft `invoices/{orderId}` document. Re-running reconciliation skips existing ledger entries. Orders missing a valid positive total, customer UID, or provider UID are skipped and reported.
 
 The gross amount is calculated from the accepted quotation total when the order has a valid accepted quotation; otherwise it is calculated from the sum of the order's item totals. The commission is rounded to two decimal places. Provider net amount is gross less commission.
 
