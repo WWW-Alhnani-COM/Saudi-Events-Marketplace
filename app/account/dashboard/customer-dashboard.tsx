@@ -51,6 +51,12 @@ function CustomerDashboardContent() {
   const [notices, setNotices] = useState<Row[]>([]);
   const [favorites, setFavorites] = useState<Row[]>([]);
   const [cart, setCart] = useState<Row[]>([]);
+  const [checkoutDate, setCheckoutDate] = useState("");
+  const [checkoutTime, setCheckoutTime] = useState("");
+  const [checkoutCity, setCheckoutCity] = useState("");
+  const [checkoutVenue, setCheckoutVenue] = useState("");
+  const [checkoutGuests, setCheckoutGuests] = useState("1");
+  const [checkoutNotes, setCheckoutNotes] = useState("");
   const [tickets, setTickets] = useState<Row[]>([]);
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState("مشكلة في طلب");
@@ -259,6 +265,31 @@ function CustomerDashboardContent() {
     catch { setMessage("تعذر حذف العنصر. تحقق من صلاحيات قاعدة البيانات."); }
   }
 
+  async function checkoutCart() {
+    const user = firebaseAuth?.currentUser;
+    if (!user || !cart.length) return;
+    if (!checkoutDate || !checkoutTime || !checkoutCity.trim()) {
+      setMessage("حدد تاريخ المناسبة ووقتها ومدينتها قبل إرسال الطلب.");
+      return;
+    }
+    setBusy(true); setMessage("");
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch("/api/orders/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ eventDate: checkoutDate, eventTime: checkoutTime, city: checkoutCity.trim(), venue: checkoutVenue.trim(), guestCount: Number(checkoutGuests), notes: checkoutNotes.trim() }),
+      });
+      const result = await response.json() as { error?: string; orders?: { orderId: string }[]; providerCount?: number };
+      if (!response.ok) throw new Error(result.error || "تعذر إرسال الطلب.");
+      setMessage("تم إنشاء " + String(result.orders?.length || 0) + " طلب/طلبات وتقسيمها حسب مقدم الخدمة. لا توجد عملية دفع إلكتروني ضمن هذه المرحلة.");
+      setCheckoutVenue(""); setCheckoutNotes(""); setCheckoutDate(""); setCheckoutTime(""); setCheckoutGuests("1");
+      navigateCustomerSection("orders");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "تعذر إرسال طلبات السلة.");
+    } finally { setBusy(false); }
+  }
+
   async function submitSupport(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!firestore || !uid) return;
@@ -383,7 +414,19 @@ function CustomerDashboardContent() {
           </section>}
           {active === "orders" && quotations.length > 0 && <section className="customer-panel"><div className="customer-panel-head"><h2>عروض الأسعار الواردة</h2><span className="customer-count">{quotations.length} عرض</span></div>{quotations.map(q=><article className="customer-row" key={q.id}><div><b>{String(q.total || 0)} ر.س</b><small>الطلب: {String(q.orderId || "—")} · {dateLabel(q.createdAt)}</small><p>{String(q.notes || "")}</p></div>{q.status === "sent" ? <div className="customer-order-actions"><button onClick={() => void respondQuotation(q,"accepted")}>قبول العرض</button><button className="customer-remove" onClick={() => void respondQuotation(q,"rejected")}>رفض العرض</button></div> : <span>{statusLabel(q.status)}</span>}</article>)}</section>}
           {active === "cart" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">قائمة الاختيارات</span><h2>سلة الخدمات</h2></div><span className="customer-count">{cart.length} عنصر</span></div>
-            {cart.length ? <><div className="customer-cart-summary"><span>عدد الخدمات: <b>{cart.length}</b></span><span>الإجمالي التقديري: <b>{cart.reduce((sum, item) => sum + Number(item.estimatedTotal || (Number(item.unitPrice || 0) * Number(item.quantity || 1))), 0).toLocaleString("ar-SA")} ر.س</b></span></div>{cart.map(item => <article className="customer-row customer-cart-item" key={item.id}><div className="customer-cart-item-main"><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>{String(item.providerName || "مقدم الخدمة")} · {String(item.city || "المدينة غير محددة")}</small><small>الخيار: {String(item.pricingLabel || "الخيار الأساسي")} · {Number(item.unitPrice || 0).toLocaleString("ar-SA")} ر.س / {String(item.unit || "خدمة")}</small><small>الكمية: {Number(item.quantity || 1)} · الإجمالي: {Number(item.estimatedTotal || 0).toLocaleString("ar-SA")} ر.س</small>{Boolean(item.eventDate) && <small>تاريخ المناسبة: {String(item.eventDate)}</small>}{Boolean(item.customizationNotes) && <small>المتطلبات: {String(item.customizationNotes)}</small>}<Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>تعديل الخيارات أو تفاصيل الخدمة</Link></div><div className="customer-cart-item-actions"><div className="customer-cart-quantity"><button type="button" aria-label="تقليل الكمية" onClick={async()=>{if(!firestore)return;const q=Math.max(1,Number(item.quantity||1)-1);await updateDoc(doc(firestore,"customerCart",item.id),{quantity:q,estimatedTotal:Number(item.unitPrice||0)*q,updatedAt:serverTimestamp()});}}>−</button><b>{Number(item.quantity||1)}</b><button type="button" aria-label="زيادة الكمية" onClick={async()=>{if(!firestore)return;const q=Math.min(1000,Number(item.quantity||1)+1);await updateDoc(doc(firestore,"customerCart",item.id),{quantity:q,estimatedTotal:Number(item.unitPrice||0)*q,updatedAt:serverTimestamp()});}}>+</button></div><button className="customer-remove" onClick={() => removeSavedItem("customerCart", item.id)}>إزالة</button></div></article>)}</> : <div className="customer-empty-state"><span>🛒</span><b>سلتك فارغة حالياً</b><p>أضف الخدمات التي ترغب في مراجعتها قبل إرسال طلبك.</p><Link href="/account/dashboard/services">اكتشف الخدمات</Link></div>}
+            {cart.length ? <><div className="customer-cart-summary"><span>عدد الخدمات: <b>{cart.length}</b></span><span>الإجمالي التقديري: <b>{cart.reduce((sum, item) => sum + Number(item.estimatedTotal || (Number(item.unitPrice || 0) * Number(item.quantity || 1))), 0).toLocaleString("ar-SA")} ر.س</b></span></div>{cart.map(item => <article className="customer-row customer-cart-item" key={item.id}><div className="customer-cart-item-main"><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>{String(item.providerName || "مقدم الخدمة")} · {String(item.city || "المدينة غير محددة")}</small><small>الخيار: {String(item.pricingLabel || "الخيار الأساسي")} · {Number(item.unitPrice || 0).toLocaleString("ar-SA")} ر.س / {String(item.unit || "خدمة")}</small><small>الكمية: {Number(item.quantity || 1)} · الإجمالي: {Number(item.estimatedTotal || 0).toLocaleString("ar-SA")} ر.س</small>{Boolean(item.eventDate) && <small>تاريخ المناسبة: {String(item.eventDate)}</small>}{Boolean(item.customizationNotes) && <small>المتطلبات: {String(item.customizationNotes)}</small>}<Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>تعديل الخيارات أو تفاصيل الخدمة</Link></div><div className="customer-cart-item-actions"><div className="customer-cart-quantity"><button type="button" aria-label="تقليل الكمية" onClick={async()=>{if(!firestore)return;const q=Math.max(1,Number(item.quantity||1)-1);await updateDoc(doc(firestore,"customerCart",item.id),{quantity:q,estimatedTotal:Number(item.unitPrice||0)*q,updatedAt:serverTimestamp()});}}>−</button><b>{Number(item.quantity||1)}</b><button type="button" aria-label="زيادة الكمية" onClick={async()=>{if(!firestore)return;const q=Math.min(1000,Number(item.quantity||1)+1);await updateDoc(doc(firestore,"customerCart",item.id),{quantity:q,estimatedTotal:Number(item.unitPrice||0)*q,updatedAt:serverTimestamp()});}}>+</button></div><button className="customer-remove" onClick={() => removeSavedItem("customerCart", item.id)}>إزالة</button></div></article>)}
+              <form className="customer-support-form customer-cart-checkout" onSubmit={(event) => { event.preventDefault(); void checkoutCart(); }}>
+                <h3>بيانات المناسبة وإرسال الطلبات</h3>
+                <p>سيتم إنشاء طلب مستقل لكل مقدم خدمة في السلة، مع إرسال عناصره معاً. هذه الخطوة لا تنفذ أي دفع إلكتروني.</p>
+                <label>تاريخ المناسبة<input type="date" required value={checkoutDate} onChange={event => setCheckoutDate(event.target.value)} /></label>
+                <label>وقت المناسبة<input type="time" required value={checkoutTime} onChange={event => setCheckoutTime(event.target.value)} /></label>
+                <label>المدينة<input required maxLength={100} value={checkoutCity} onChange={event => setCheckoutCity(event.target.value)} placeholder="مدينة تنفيذ الخدمات" /></label>
+                <label>الموقع أو القاعة<input maxLength={300} value={checkoutVenue} onChange={event => setCheckoutVenue(event.target.value)} placeholder="اسم القاعة أو العنوان" /></label>
+                <label>عدد الضيوف<input type="number" min="1" max="100000" required value={checkoutGuests} onChange={event => setCheckoutGuests(event.target.value)} /></label>
+                <label>ملاحظات عامة<textarea rows={3} maxLength={4000} value={checkoutNotes} onChange={event => setCheckoutNotes(event.target.value)} placeholder="أي تفاصيل مشتركة تخص المناسبة" /></label>
+                <button type="submit" disabled={busy || !cart.length}>{busy ? "جارٍ إرسال الطلبات..." : "تأكيد وإرسال الطلبات"}</button>
+              </form>
+            </> : <div className="customer-empty-state"><span>🛒</span><b>سلتك فارغة حالياً</b><p>أضف الخدمات التي ترغب في مراجعتها قبل إرسال طلبك.</p><Link href="/account/dashboard/services">اكتشف الخدمات</Link></div>}
           </section>}
           {active === "favorites" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">خياراتك المحفوظة</span><h2>المفضلة</h2></div><span className="customer-count">{favorites.length} خدمة</span></div>
             {favorites.length ? favorites.map(item => <div className="customer-row" key={item.id}><div><b>{String(item.serviceTitle || item.serviceSlug || "خدمة محفوظة")}</b><small>{String(item.serviceSlug || "")}</small><Link href={"/services/" + encodeURIComponent(String(item.serviceSlug || ""))}>عرض الخدمة</Link></div><button className="customer-remove" onClick={() => removeSavedItem("customerFavorites", item.id)}>إزالة من المفضلة</button></div>) : <div className="customer-empty-state"><span>♡</span><b>لم تحفظ خدمات بعد</b><p>احتفظ بالخدمات التي تناسب مناسبتك لتعود إليها لاحقاً.</p><Link href="/account/dashboard/providers">استكشف مقدمي الخدمات</Link></div>}
