@@ -87,6 +87,7 @@ export async function POST(request: Request) {
         }
         if (option.type === "text" && String(value).length > 500) throw new Error("INVALID_CUSTOMIZATION");
       }
+      const customizationLabels = Object.fromEntries(optionDefinitions.map((option) => [String(option.id || ""), String(option.label || option.id || "خيار")]));
       const pricingOptions = Array.isArray(service.pricingOptions) ? service.pricingOptions as {label?:string;unit?:string;price?:number}[] : [];
       const selected = pricingOptions[pricingIndex];
       if (!selected || !Number.isFinite(Number(selected.price)) || Number(selected.price) < 0) throw new Error("INVALID_PRICING");
@@ -113,7 +114,7 @@ export async function POST(request: Request) {
         city,
         venue,
         guestCount,
-        items: [{ pricingLabel: String(selected.label || ""), unit: String(selected.unit || ""), quantity, unitPrice, total, customizations }],
+        items: [{ serviceTitle: String(service.title || "خدمة مناسبات"), pricingLabel: String(selected.label || ""), unit: String(selected.unit || ""), quantity, unitPrice, total, customizations, customizationLabels }],
         notes,
         status: "new",
         createdAt: FieldValue.serverTimestamp(),
