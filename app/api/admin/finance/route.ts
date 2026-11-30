@@ -107,7 +107,7 @@ export async function POST(request: Request) {
       if (!settings.exists || !Number.isInteger(rateBps) || rateBps < 0 || rateBps > 5000) {
         return NextResponse.json({ error: "حدد نسبة عمولة المنصة أولاً من الإعدادات المالية." }, { status: 409 });
       }
-      const completed = await db.collection("orders").where("status", "==", "completed").limit(1000).get();
+      const completed = await db.collection("orders").where("status", "==", "completed").get();
       let created = 0, skipped = 0, missingAmount = 0;
       for (const orderDoc of completed.docs) {
         const order = orderDoc.data();
