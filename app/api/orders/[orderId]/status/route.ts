@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminServices } from "../../../../lib/firebase/admin-server";
+import { canTransitionOrderStatus } from "../../../../lib/booking-rules.js";
 
 export async function POST(request: Request, context: { params: Promise<{ orderId: string }> }) {
   try {
@@ -24,10 +25,8 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       const isCustomer = order.customerUid === caller.uid && role === "customer";
       const isProvider = order.providerUid === caller.uid && role === "provider";
       if (!isCustomer && !isProvider && !["admin", "admin_staff"].includes(role)) throw new Error("FORBIDDEN");
-      const customerTransitions = ["new", "pending"].includes(String(order.status)) && nextStatus === "cancelled";
-      const providerTransitions = isProvider && ["pending", "accepted", "rejected", "in_progress", "completed"].includes(nextStatus);
-      const adminTransition = ["pending", "accepted", "confirmed", "rejected", "in_progress", "completed", "cancelled"].includes(nextStatus);
-      if (!(isCustomer ? customerTransitions : isProvider ? providerTransitions : adminTransition)) throw new Error("INVALID_TRANSITION");
+      const actor = isCustomer ? "customer" : isProvider ? "provider" : "admin";
+      if (!canTransitionOrderStatus(order.status, nextStatus, actor)) throw new Error("INVALID_TRANSITION");
       if (isProvider) {
         const provider = await transaction.get(db.doc("providers/" + String(order.providerId || "")));
         if (!provider.exists || provider.data()?.ownerUid !== caller.uid || provider.data()?.status !== "approved" || provider.data()?.active !== true || provider.data()?.verificationStatus !== "verified" || provider.data()?.isVerified !== true) throw new Error("PROVIDER_NOT_VERIFIED");
