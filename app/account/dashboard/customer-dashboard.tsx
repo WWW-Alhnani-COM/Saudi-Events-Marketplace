@@ -390,7 +390,7 @@ function CustomerDashboardContent() {
         <button type="button" className={active === "overview" ? "active" : ""} onClick={() => navigateCustomerSection("overview")} aria-current={active === "overview" ? "page" : undefined}><span aria-hidden="true">⌂</span><small>الرئيسية</small></button>
         <button type="button" className={active === "services" ? "active" : ""} onClick={() => navigateCustomerSection("services")} aria-current={active === "services" ? "page" : undefined}><span aria-hidden="true">⌕</span><small>الخدمات</small></button>
         <button type="button" className={active === "providers" ? "active" : ""} onClick={() => navigateCustomerSection("providers")} aria-current={active === "providers" ? "page" : undefined}><span aria-hidden="true">✦</span><small>المقدمون</small></button>
-        <button type="button" className={active === "favorites" ? "active" : ""} onClick={() => navigateCustomerSection("favorites")} aria-current={active === "favorites" ? "page" : undefined}><span aria-hidden="true">♡</span><small>المفضلة</small></button>
+        <button type="button" className={active === "cart" ? "active" : ""} onClick={() => navigateCustomerSection("cart")} aria-current={active === "cart" ? "page" : undefined}><span aria-hidden="true">🛒</span><small>السلة{cart.length > 0 ? ` (${cart.length})` : ""}</small></button>
         <button type="button" className={active === "settings" ? "active" : ""} onClick={() => navigateCustomerSection("settings")} aria-current={active === "settings" ? "page" : undefined}><span aria-hidden="true">♙</span><small>حسابي</small></button>
       </nav>
     </section>
