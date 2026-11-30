@@ -11,8 +11,8 @@ export async function GET(request: Request) {
     const profile = await db.doc("users/" + caller.uid).get();
     if (!profile.exists || profile.data()?.role !== "provider" || profile.data()?.active !== true) return NextResponse.json({ error: "الحساب غير نشط أو ليس حساب مقدم خدمة." }, { status: 403 });
     const [entries, payouts] = await Promise.all([
-      db.collection("financialEntries").where("providerUid", "==", caller.uid).limit(300).get(),
-      db.collection("payoutRequests").where("providerUid", "==", caller.uid).limit(300).get(),
+      db.collection("financialEntries").where("providerUid", "==", caller.uid).get(),
+      db.collection("payoutRequests").where("providerUid", "==", caller.uid).get(),
     ]);
     const rows = entries.docs.map(d => ({ id: d.id, ...d.data() }));
     const requests = payouts.docs.map(d => ({ id: d.id, ...d.data() }));
