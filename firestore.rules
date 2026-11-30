@@ -181,37 +181,12 @@ service cloud.firestore {
     }
 
     match /quotations/{quotationId} {
-      allow create: if signedIn()
-        && request.resource.data.providerUid == request.auth.uid
-        && ownsProvider(request.resource.data.providerId)
-        && isProviderApproved(request.resource.data.providerId)
-        && request.resource.data.status == 'sent'
-        && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
-        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.providerId == request.resource.data.providerId
-        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerUid == request.resource.data.customerUid
-        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status in ['new', 'pending']
-        && request.resource.data.keys().hasOnly([
-          'orderId', 'customerUid', 'providerId', 'providerUid',
-          'items', 'subtotal', 'discount', 'total', 'notes',
-          'validUntil', 'status', 'createdAt', 'updatedAt'
-        ]);
+      // Quote creation and customer responses are performed by authenticated server APIs.
+      allow create, update: if false;
       allow read: if (signedIn()
           && (resource.data.customerUid == request.auth.uid
             || resource.data.providerUid == request.auth.uid))
         || isAdmin();
-      allow update: if isAdmin()
-        || (signedIn()
-          && resource.data.customerUid == request.auth.uid
-          && request.resource.data.customerUid == resource.data.customerUid
-          && request.resource.data.providerUid == resource.data.providerUid
-          && resource.data.status == 'sent'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'status', 'customerNotes', 'updatedAt'
-          ])
-          && request.resource.data.status == 'revision_requested'
-          && request.resource.data.customerNotes is string
-          && request.resource.data.customerNotes.size() > 0
-          && request.resource.data.customerNotes.size() <= 2000);
       allow delete: if isAdmin();
     }
 
