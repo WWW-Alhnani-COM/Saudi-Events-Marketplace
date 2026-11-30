@@ -70,7 +70,7 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'accountType', 'businessName', 'commercialRegisterNumber', 'displayName',
-          'email', 'phone', 'city', 'categories', 'documentStatus',
+          'email', 'phone', 'city', 'categories', 'documentStatus', 'documentUrl', 'logoUrl',
           'businessType', 'description', 'status', 'createdAt', 'updatedAt'
         ]);
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
@@ -87,7 +87,8 @@ service cloud.firestore {
       // Public discovery must use a separately sanitized public-profile document.
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid)
         || isAdmin();
-      allow create, delete: if isAdmin();
+      allow create: if isAdmin() || (signedIn() && request.resource.data.type == 'quotation' && exists(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)) && get(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.providerUid == request.auth.uid && get(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.customerUid == request.resource.data.recipientUid);
+      allow delete: if isAdmin();
       allow update: if isAdmin()
         || (signedIn()
           && resource.data.ownerUid == request.auth.uid
@@ -111,7 +112,7 @@ service cloud.firestore {
         && request.resource.data.active == false
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'providerId', 'title', 'slug', 'categoryId', 'category',
-          'kind', 'city', 'description', 'pricingOptions', 'status', 'active',
+          'kind', 'city', 'description', 'pricingOptions', 'providerName', 'duration', 'minimumQuantity', 'maximumQuantity', 'status', 'active',
           'createdAt', 'updatedAt'
         ]);
       allow update: if isAdmin()
@@ -142,8 +143,9 @@ service cloud.firestore {
         && request.resource.data.status == 'new'
         && request.resource.data.providerId is string
         && isProviderApproved(request.resource.data.providerId)
+        && request.resource.data.providerUid == get(/databases/$(database)/documents/providers/$(request.resource.data.providerId)).data.ownerUid
         && request.resource.data.keys().hasOnly([
-          'customerUid', 'providerId', 'serviceId', 'eventType',
+          'customerUid', 'providerId', 'providerUid', 'serviceId', 'serviceTitle', 'providerName', 'eventType',
           'eventDate', 'eventTime', 'city', 'venue', 'guestCount',
           'items', 'notes', 'status', 'createdAt', 'updatedAt'
         ]);
@@ -202,8 +204,10 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.participantUids is list
         && request.resource.data.participantUids.size() >= 2
-        && request.resource.data.participantUids.size() <= 2
+        && request.resource.data.participantUids.size() == 2
         && request.auth.uid in request.resource.data.participantUids
+        && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
+        && request.resource.data.participantUids.hasAll([get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerUid, get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.providerUid])
         && request.resource.data.keys().hasOnly([
           'participantUids', 'orderId', 'createdAt',
           'updatedAt', 'lastMessage', 'lastMessageAt'

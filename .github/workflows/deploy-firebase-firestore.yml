@@ -47,7 +47,8 @@ jobs:
           test -s firestore.rules
           test -s firestore.indexes.json
           test -s storage.rules
+          test -s storage.rules
           node -e "const c=require('./firebase.json'); if(c.firestore?.rules!=='firestore.rules'||c.firestore?.indexes!=='firestore.indexes.json'||c.storage?.rules!=='storage.rules') process.exit(1)"
 
-      - name: Deploy Firestore rules and indexes to production
-        run: firebase deploy --only firestore:rules,firestore:indexes,storage --project saudi-events-marketplace --non-interactive
+      - name: Deploy Firestore and Storage rules to production
+        run: firebase deploy --only firestore:rules,firestore:indexes,storage,storage --project saudi-events-marketplace --non-interactive
