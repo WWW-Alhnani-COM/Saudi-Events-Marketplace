@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AdminChrome } from "../admin-chrome";
-import { collection, doc, getDocs, onSnapshot, orderBy, query } from "firebase/firestore";
+import { collection, getDocs, onSnapshot, orderBy, query } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../../lib/firebase/client";
 
 type Ticket = {id:string;subject?:string;category?:string;status?:string;createdAt?:unknown;ownerUid?:string;ownerRole?:string;conversationId?:string;orderId?:string;complaintType?:string;description?:string;attachmentUrl?:string};
@@ -35,9 +35,8 @@ export function AdminSupportWorkspace() {
   if(selected.conversationId)getDocs(query(collection(firestore,"conversations",selected.conversationId,"messages"),orderBy("createdAt","asc")))
    .then(snap=>{if(active){setMessages(snap.docs.map(d=>({id:d.id,...d.data()} as Message)));setMessagesConversationId(selected.conversationId!);}})
    .catch(e=>{if(active)setError("تعذر تحميل المحادثة: "+e.message);});
-  else {setMessages([]);setMessagesConversationId("");}
   return()=>{active=false;repliesStop();eventsStop();};
- },[selected?.id,selected?.conversationId]);
+ },[selected]);
  const visibleMessages = selected?.conversationId === messagesConversationId ? messages : [];
  async function adminRequest(method:"PATCH"|"POST",body:Record<string,string>){
   const user=firebaseAuth?.currentUser;if(!user||!selected)throw new Error("انتهت جلسة الإدارة. سجل الدخول مجدداً.");
@@ -53,8 +52,8 @@ export function AdminSupportWorkspace() {
   finally{setBusy(false);}
  }
  async function sendReply(event:FormEvent){
-  event.preventDefault();if(!replyText.trim()||busy)return;setBusy(true);setError("");
-  try{await adminRequest("POST",{text:replyText.trim()});setReplyText("");if(selected.status==="new")setSelected({...selected,status:"in_progress"});}
+  event.preventDefault();const current=selected;if(!current||!replyText.trim()||busy)return;setBusy(true);setError("");
+  try{await adminRequest("POST",{text:replyText.trim()});setReplyText("");if(current.status==="new")setSelected({...current,status:"in_progress"});}
   catch(e){setError(e instanceof Error?e.message:"تعذر إرسال الرد.");}
   finally{setBusy(false);}
  }
