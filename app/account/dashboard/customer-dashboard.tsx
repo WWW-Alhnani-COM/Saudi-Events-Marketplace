@@ -220,7 +220,13 @@ function CustomerDashboardContent() {
 
   async function markNotificationRead(item: Row) {
     if (!firestore || item.isRead === true) return;
-    try { await updateDoc(doc(firestore, "notifications", item.id), { isRead: true, readAt: serverTimestamp() }); }
+    const user = firebaseAuth?.currentUser;
+    if (!user) return;
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch("/api/notifications/" + encodeURIComponent(item.id) + "/read", { method: "POST", headers: { Authorization: "Bearer " + token } });
+      if (!response.ok) throw new Error("تعذر تحديث حالة الإشعار.");
+    }
     catch { setMessage("تعذر تحديث حالة الإشعار."); }
   }
 
@@ -243,11 +249,13 @@ function CustomerDashboardContent() {
   }
 
   async function openOrderConversation(order: Row) {
-    if (!firestore || !uid || typeof order.providerUid !== "string" || !order.providerUid) { setMessage("لا تتوفر بيانات مقدم الخدمة لهذا الطلب."); return; }
+    const user = firebaseAuth?.currentUser;
+    if (!user || typeof order.providerUid !== "string" || !order.providerUid) { setMessage("لا تتوفر بيانات مقدم الخدمة لهذا الطلب."); return; }
     try {
-      const conversation = doc(firestore, "conversations", order.id);
-      const existing = await getDoc(conversation);
-      if (!existing.exists()) await setDoc(conversation, { participantUids: [uid, order.providerUid], orderId: order.id, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), lastMessage: "", lastMessageAt: serverTimestamp() });
+      const token = await user.getIdToken();
+      const response = await fetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ orderId: order.id }) });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "تعذر فتح المحادثة.");
       router.push("/messages/" + order.id);
     } catch (error) { setMessage(error instanceof Error ? error.message : "تعذر فتح المحادثة."); }
   }
