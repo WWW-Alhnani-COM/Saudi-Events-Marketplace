@@ -52,8 +52,8 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     return NextResponse.json({ ok: true, status: nextStatus });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    const status = code === "ORDER_NOT_FOUND" ? 404 : code === "FORBIDDEN" || code === "PROVIDER_NOT_VERIFIED" ? 403 : code === "INVALID_TRANSITION" || code === "BOOKING_NOT_ACTIVE" ? 409 : 500;
-    const message = code === "ORDER_NOT_FOUND" ? "الطلب غير موجود." : code === "FORBIDDEN" ? "غير مصرح لك بتحديث هذا الطلب." : code === "PROVIDER_NOT_VERIFIED" ? "يجب توثيق حساب مقدم الخدمة." : code === "INVALID_TRANSITION" ? "لا يسمح بالانتقال إلى حالة الطلب المطلوبة." : "تعذر تحديث حالة الطلب.";
+    const status = code === "ORDER_NOT_FOUND" ? 404 : code === "FORBIDDEN" || code === "PROVIDER_NOT_VERIFIED" ? 403 : code === "INVALID_TRANSITION" || code === "BOOKING_NOT_ACTIVE" || code === "INVALID_BOOKING_LOCKS" ? 409 : 500;
+    const message = code === "ORDER_NOT_FOUND" ? "الطلب غير موجود." : code === "FORBIDDEN" ? "غير مصرح لك بتحديث هذا الطلب." : code === "PROVIDER_NOT_VERIFIED" ? "يجب توثيق حساب مقدم الخدمة." : code === "INVALID_TRANSITION" ? "لا يسمح بالانتقال إلى حالة الطلب المطلوبة." : code === "BOOKING_NOT_ACTIVE" ? "لا يمكن تأكيد الطلب أو بدء تنفيذه لأن سجل الحجز أو أقفاله غير نشطة أو غير متطابقة." : code === "INVALID_BOOKING_LOCKS" ? "سجلات أقفال الموعد غير صالحة؛ راجع الحجز قبل المتابعة." : "تعذر تحديث حالة الطلب.";
     return NextResponse.json({ error: message }, { status });
   }
 }
