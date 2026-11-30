@@ -20,7 +20,7 @@
 - Invoice records are internal draft documents, not tax invoices, payment receipts, or proof of settlement.
 - Payout requests and approvals are internal workflow statuses only; no real money is transferred.
 - Commission rate is intentionally unset until configured by an administrator; reconciliation is blocked until then.
-- Completed orders are reconciled in requests of up to 1000 to stay within Firestore batch-write limits.
+- Completed orders are reconciled in a single reconciliation request to stay within Firestore batch-write limits.
 
 ### Validation
 - Per user instruction, no tests, lint, build, emulator run, or production smoke checks have been executed during implementation. All validation is deferred until the complete implementation is assembled.
