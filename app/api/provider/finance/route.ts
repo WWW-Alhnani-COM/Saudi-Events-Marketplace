@@ -14,8 +14,8 @@ export async function GET(request: Request) {
       db.collection("financialEntries").where("providerUid", "==", caller.uid).get(),
       db.collection("payoutRequests").where("providerUid", "==", caller.uid).get(),
     ]);
-    const rows = entries.docs.map(d => ({ id: d.id, ...d.data() }));
-    const requests = payouts.docs.map(d => ({ id: d.id, ...d.data() }));
+    const rows: Array<Record<string, unknown> & { id: string }> = entries.docs.map(d => ({ id: d.id, ...d.data() }));
+    const requests: Array<Record<string, unknown> & { id: string }> = payouts.docs.map(d => ({ id: d.id, ...d.data() }));
     const earned = rows.reduce((sum, row) => sum + Number(row.providerNetAmount || 0), 0);
     const reserved = requests.filter(r => ["pending_demo", "approved_demo"].includes(String(r.status))).reduce((sum, row) => sum + Number(row.amount || 0), 0);
     return NextResponse.json({ entries: rows, payouts: requests, earned, reserved, available: Math.max(0, Math.round((earned - reserved) * 100) / 100), demoMode: true });
