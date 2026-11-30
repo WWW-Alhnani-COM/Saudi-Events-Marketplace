@@ -7,7 +7,6 @@ type CartEntry = { id: string; data: Record<string, unknown> };
 type ServiceEntry = { cart: CartEntry; service: Record<string, unknown>; provider: Record<string, unknown>; providerId: string; serviceId: string; quantity: number; unitPrice: number; total: number; pricingLabel: string; unit: string };
 
 const activeBookingStatuses = ["new", "pending", "accepted", "confirmed", "in_progress"];
-const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export async function POST(request: Request) {
