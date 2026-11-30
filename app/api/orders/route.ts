@@ -64,12 +64,13 @@ export async function POST(request: Request) {
       const availabilitySnapshot = await transaction.get(availabilityRef);
       const activeStatuses = ["new", "pending", "accepted", "confirmed", "in_progress"];
       if ((slotSnapshot.exists && activeStatuses.includes(String(slotSnapshot.data()?.status || ""))) || lockSnapshots.some((snap) => snap.exists && activeStatuses.includes(String(snap.data()?.status || "")))) throw new Error("SLOT_ALREADY_BOOKED");
-      if (availabilitySnapshot.exists) {
+      if (!availabilitySnapshot.exists) throw new Error("DATE_UNAVAILABLE");
+      {
         const availability = availabilitySnapshot.data()!;
         if (availability.isAvailable !== true) throw new Error("DATE_UNAVAILABLE");
         const slots = Array.isArray(availability.timeSlots) ? availability.timeSlots as {start?:string;end?:string}[] : [];
         const endTime = String(Math.floor(endMinute / 60)).padStart(2, "0") + ":" + String(endMinute % 60).padStart(2, "0");
-        if (slots.length && !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") >= endTime)) throw new Error("TIME_UNAVAILABLE");
+        if (!slots.length || !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") >= endTime)) throw new Error("TIME_UNAVAILABLE");
       }
       const optionDefinitions = Array.isArray(service.options) ? service.options as {id?:string;type?:string;required?:boolean;choices?:string[];min?:number;max?:number}[] : [];
       const allowedOptionIds = new Set(optionDefinitions.map((option) => String(option.id || "")));
