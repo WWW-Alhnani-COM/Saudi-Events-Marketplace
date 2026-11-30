@@ -200,7 +200,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
   }
 
   const title = page === "providers" ? "إدارة مقدمي الخدمات" : "إدارة العملاء";
-  return <AdminChrome page={page}><div className="admin-title"><div><small>إدارة الحسابات</small><h1>{title}</h1><p>{page === "providers" ? "طلبات الانضمام الفعلية و، مع دليل منشآت تجارية بمصادر قابلة للمراجعة." : "حسابات العملاء التي أنشئت فعلياً داخل المنصة؛ لا توجد سجلات عملاء افتراضية."}</p></div><button className="admin-secondary" type="button" onClick={() => void loadData()}>تحديث البيانات ↻</button></div>
+  return <AdminChrome page={page}><div className="admin-title"><div><small>إدارة الحسابات</small><h1>{title}</h1><p>{page === "providers" ? "طلبات الانضمام الفعلية، مع دليل منشآت تجارية بمصادر قابلة للمراجعة." : "حسابات العملاء التي أنشئت فعلياً داخل المنصة؛ لا توجد سجلات عملاء افتراضية."}</p></div>{page === "providers" && <a className="admin-secondary admin-verification-shortcut" href="/admin/verifications">إدارة التوثيق</a>}<button className="admin-secondary" type="button" onClick={() => void loadData()}>تحديث البيانات ↻</button></div>
     {error && <div className="admin-alert"><strong>تعذر إكمال العملية</strong><span>{error}</span></div>}
     {notice && <div className="admin-alert soft"><strong>تم تحديث البيانات</strong><span>{notice}</span></div>}
     {page === "providers" ? <>
