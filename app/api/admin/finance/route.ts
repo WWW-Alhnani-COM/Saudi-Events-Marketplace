@@ -52,7 +52,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const { db, caller } = await requireFinanceAdmin(request);
-    const body = await request.json() as { action?: string; commissionRatePercent?: number; payoutId?: string; decision?: string };
+    const body = await request.json() as { action?: string; commissionRatePercent?: number; payoutId?: string; decision?: string; title?: string; category?: string; amount?: number; note?: string };
     if (body.action === "set_commission") {
       const rate = Number(body.commissionRatePercent);
       if (!Number.isFinite(rate) || rate < 0 || rate > 50) return NextResponse.json({ error: "نسبة العمولة يجب أن تكون بين 0 و50 بالمئة." }, { status: 400 });
@@ -77,10 +77,10 @@ export async function POST(request: Request) {
     }
 
     if (body.action === "add_expense") {
-      const title = String((body as { title?: string }).title || "").trim();
-      const category = String((body as { category?: string }).category || "other");
-      const amount = Math.round(Number((body as { amount?: number }).amount) * 100) / 100;
-      const note = String((body as { note?: string }).note || "").trim();
+      const title = String(body.title || "").trim();
+      const category = String(body.category || "other");
+      const amount = Math.round(Number(body.amount) * 100) / 100;
+      const note = String(body.note || "").trim();
       if (!title || title.length > 120 || !["operations", "marketing", "support", "other"].includes(category)
         || !Number.isFinite(amount) || amount <= 0 || amount > 100000000 || note.length > 1000) {
         return NextResponse.json({ error: "تحقق من عنوان المصروف وتصنيفه ومبلغه." }, { status: 400 });
