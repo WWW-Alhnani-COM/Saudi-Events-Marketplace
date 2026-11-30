@@ -71,7 +71,15 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
       };
       if (found.empty) await addDoc(collection(db, "customerCart"), { ...payload, createdAt: serverTimestamp() });
       else {
-        await updateDoc(doc(db, "customerCart", found.docs[0].id), { quantity, estimatedTotal: total, customizations, eventDate, guestCount: Math.max(1, Number(guestCount) || 1), customizationNotes: eventDetails.trim(), city: eventCity || service.city, updatedAt: serverTimestamp() });
+        const existingQuantity = Number(found.docs[0].data().quantity || 0);
+        const mergedQuantity = Math.min(1000, Math.max(0, existingQuantity) + quantity);
+        await updateDoc(doc(db, "customerCart", found.docs[0].id), {
+          quantity: mergedQuantity,
+          estimatedTotal: Number(selectedPricing?.price || 0) * mergedQuantity,
+          customizations, eventDate, guestCount: Math.max(1, Number(guestCount) || 1),
+          customizationNotes: eventDetails.trim(), city: eventCity || service.city,
+          updatedAt: serverTimestamp(),
+        });
       }
       setCartMessage("تم حفظ الخدمة في سلة التسوق بحسابك.");
     } catch (error) { setCartMessage(error instanceof Error ? error.message : "تعذرت إضافة الخدمة إلى السلة."); }
