@@ -37,16 +37,12 @@ export const isFirebaseConfigured = firebaseApp !== null;
 if (firebaseApp && process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true") {
   const auth = firebaseAuth!;
   const db = firestore!;
-  if (!auth.emulatorConfig) {
-    connectAuthEmulator(auth, process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL || "http://127.0.0.1:9099", {
-      disableWarnings: true,
-    });
-  }
-  if (!(db as typeof db & { _settingsFrozen?: boolean })._settingsFrozen) {
-    connectFirestoreEmulator(
-      db,
-      process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST || "127.0.0.1",
-      Number(process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_PORT || 8080),
-    );
-  }
+  connectAuthEmulator(auth, process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL || "http://127.0.0.1:9099", {
+    disableWarnings: true,
+  });
+  connectFirestoreEmulator(
+    db,
+    process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST || "127.0.0.1",
+    Number(process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_PORT || 8080),
+  );
 }
