@@ -31,7 +31,7 @@ export async function GET(request: Request) {
       db.collection("payoutRequests").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("invoices").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("expenses").orderBy("createdAt", "desc").limit(300).get(),
-      db.collection("orders").where("status", "==", "completed").limit(200).get(),
+      db.collection("orders").where("status", "==", "completed").limit(1000).get(),
     ]);
     const config = settings.exists ? settings.data()! : { commissionRateBps: null, currency: "SAR" };
     return NextResponse.json({
@@ -94,9 +94,8 @@ export async function POST(request: Request) {
       if (!settings.exists || !Number.isInteger(rateBps) || rateBps < 0 || rateBps > 5000) {
         return NextResponse.json({ error: "حدد نسبة عمولة المنصة أولاً من الإعدادات المالية." }, { status: 409 });
       }
-      const completed = await db.collection("orders").where("status", "==", "completed").limit(200).get();
+      const completed = await db.collection("orders").where("status", "==", "completed").limit(1000).get();
       let created = 0, skipped = 0, missingAmount = 0;
-      const batch = db.batch();
       for (const orderDoc of completed.docs) {
         const order = orderDoc.data();
         const acceptedQuotationId = String(order.acceptedQuotationId || "");
@@ -109,37 +108,39 @@ export async function POST(request: Request) {
         const gross = quotedTotal > 0 ? quotedTotal : orderGross(order);
         if (gross <= 0 || !order.customerUid || !order.providerUid) { missingAmount++; continue; }
         const entryRef = db.doc("financialEntries/" + orderDoc.id);
-        const existing = await entryRef.get();
-        if (existing.exists) { skipped++; continue; }
         const commission = Math.round((gross * rateBps / 10000) * 100) / 100;
         const net = Math.round((gross - commission) * 100) / 100;
-        batch.create(entryRef, {
-          orderId: orderDoc.id, customerUid: String(order.customerUid), providerUid: String(order.providerUid),
-          providerId: String(order.providerId || ""), providerName: String(order.providerName || ""),
-          customerName: String(order.customerName || ""), description: String(order.serviceTitle || order.eventType || "خدمات مناسبة"),
-          currency: "SAR", grossAmount: gross, commissionRateBps: rateBps,
-          commissionAmount: commission, providerNetAmount: net,
-          status: "recorded_demo", paymentStatus: "not_connected",
-          createdAt: FieldValue.serverTimestamp(), createdBy: caller.uid, demoMode: true,
+        const wasCreated = await db.runTransaction(async tx => {
+          const existing = await tx.get(entryRef);
+          if (existing.exists) return false;
+          tx.create(entryRef, {
+            orderId: orderDoc.id, customerUid: String(order.customerUid), providerUid: String(order.providerUid),
+            providerId: String(order.providerId || ""), providerName: String(order.providerName || ""),
+            customerName: String(order.customerName || ""), description: String(order.serviceTitle || order.eventType || "خدمات مناسبة"),
+            currency: "SAR", grossAmount: gross, commissionRateBps: rateBps,
+            commissionAmount: commission, providerNetAmount: net,
+            status: "recorded_demo", paymentStatus: "not_connected",
+            createdAt: FieldValue.serverTimestamp(), createdBy: caller.uid, demoMode: true,
+          });
+          tx.set(db.doc("invoices/" + orderDoc.id), {
+            invoiceNumber: "DEMO-" + orderDoc.id.slice(0, 10).toUpperCase(),
+            orderId: orderDoc.id, customerUid: String(order.customerUid), providerUid: String(order.providerUid),
+            currency: "SAR", grossAmount: gross, commissionAmount: commission, providerNetAmount: net,
+            items: Array.isArray(order.items) ? order.items : [],
+            status: "draft_demo", paymentStatus: "not_connected", taxStatus: "not_a_tax_invoice",
+            notice: "مستند تجريبي داخلي، غير ضريبي وغير صالح للتحصيل أو إثبات السداد.",
+            createdAt: FieldValue.serverTimestamp(), createdBy: caller.uid, demoMode: true,
+          }, { merge: true });
+          return true;
         });
-        const invoiceRef = db.doc("invoices/" + orderDoc.id);
-        batch.set(invoiceRef, {
-          invoiceNumber: "DEMO-" + orderDoc.id.slice(0, 10).toUpperCase(),
-          orderId: orderDoc.id, customerUid: String(order.customerUid), providerUid: String(order.providerUid),
-          currency: "SAR", grossAmount: gross, commissionAmount: commission, providerNetAmount: net,
-          status: "draft_demo", paymentStatus: "not_connected", taxStatus: "not_a_tax_invoice",
-          notice: "مستند تجريبي داخلي، غير ضريبي وغير صالح للتحصيل أو إثبات السداد.",
-          createdAt: FieldValue.serverTimestamp(), createdBy: caller.uid, demoMode: true,
-        }, { merge: true });
-        created++;
+        if (wasCreated) created++; else skipped++;
       }
-      if (created) await batch.commit();
       await db.collection("adminLogs").add({
         actorUid: caller.uid, action: "finance.reconcile_completed", entity: "financialEntries",
         details: { created, skipped, missingAmount, commissionRateBps: rateBps },
         createdAt: FieldValue.serverTimestamp(), demoMode: true,
       });
-      return NextResponse.json({ ok: true, created, skipped, missingAmount, scanned: completed.size });
+      return NextResponse.json({ ok: true, created, skipped, missingAmount, scanned: completed.size, limit: 1000 });
     }
 
     if (body.action === "decide_payout") {
