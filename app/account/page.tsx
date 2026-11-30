@@ -28,7 +28,7 @@ function AccountPageContent() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!firebaseAuth || !firestore) {
-      setMessage("Firebase غير مهيأ. تحقق من متغيرات البيئة.");
+      setMessage("الخدمة غير مهيأة. تحقق من متغيرات البيئة.");
       return;
     }
 
@@ -82,7 +82,7 @@ function AccountPageContent() {
         "auth/too-many-requests": "تم إيقاف المحاولات مؤقتاً لكثرة المحاولات. حاول لاحقاً.",
         "auth/network-request-failed": "تعذر الاتصال. تحقق من اتصال الإنترنت وحاول مجدداً.",
       };
-      setMessage(error instanceof Error && !code ? error.message : known[code] || "تعذر إتمام العملية. تحقق من إعداد Firebase وحاول مجدداً.");
+      setMessage(error instanceof Error && !code ? error.message : known[code] || "تعذر إتمام العملية. تحقق من إعداد الخدمة وحاول مجدداً.");
     } finally {
       setBusy(false);
     }

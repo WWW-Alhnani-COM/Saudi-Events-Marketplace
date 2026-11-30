@@ -96,7 +96,7 @@ function CustomerDashboardContent() {
         });
         setLoading(false);
       } catch {
-        setMessage("تعذر التحقق من بيانات الحساب. تحقق من اتصال Firebase وقواعد Firestore.");
+        setMessage("تعذر التحقق من بيانات الحساب. تحقق من اتصال الخدمة وإعدادات قاعدة البيانات.");
         setLoading(false);
       }
     });
@@ -122,7 +122,7 @@ function CustomerDashboardContent() {
     const db = firestore;
     const stops = [
       onSnapshot(query(collection(db, "orders"), where("customerUid", "==", uid), orderBy("createdAt", "desc")),
-        s => setOrders(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الطلبات. تحقق من فهارس وقواعد Firestore.")),
+        s => setOrders(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الطلبات. تحقق من إعدادات قاعدة البيانات.")),
       onSnapshot(query(collection(db, "quotations"), where("customerUid", "==", uid), orderBy("createdAt", "desc")), s => setQuotations(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل عروض الأسعار.")),
       onSnapshot(query(collection(db, "notifications"), where("recipientUid", "==", uid), orderBy("createdAt", "desc")),
         s => setNotices(s.docs.map(d => ({ id: d.id, ...d.data() } as Row))), () => setMessage("تعذر تحميل الإشعارات.")),
@@ -231,7 +231,7 @@ function CustomerDashboardContent() {
     try {
       let attachmentUrl: string | null = null;
       if (attachment) {
-        if (!firebaseStorage) throw new Error("رفع المرفقات غير مهيأ في Firebase Storage.");
+        if (!firebaseStorage) throw new Error("رفع المرفقات غير مهيأ في خدمة الملفات.");
         if (attachment.size > 5 * 1024 * 1024) throw new Error("حجم الصورة يجب ألا يتجاوز 5 ميجابايت.");
         if (!attachment.type.startsWith("image/")) throw new Error("المرفق يجب أن يكون صورة.");
         const safeName = attachment.name.replace(/[^a-zA-Z0-9._-]/g, "_");

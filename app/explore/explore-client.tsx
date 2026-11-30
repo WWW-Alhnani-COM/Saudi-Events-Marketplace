@@ -176,7 +176,7 @@ export function ExploreClient() {
           });
         }
       } catch {
-        setLoadError("تعذر حفظ المفضلة في حسابك. تحقق من نشر قواعد Firestore.");
+        setLoadError("تعذر حفظ المفضلة في حسابك. تحقق من نشر قواعد قاعدة البيانات.");
       }
       return;
     }
