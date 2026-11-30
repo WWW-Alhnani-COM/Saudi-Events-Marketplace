@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import Link from "next/link";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../../lib/firebase/client";
@@ -10,7 +11,7 @@ type Slot = { start: string; end: string };
 
 export function AvailabilityManager() {
   const [providerId, setProviderId] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => { const today = new Date(); return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`; });
   const [isAvailable, setIsAvailable] = useState(true);
   const [slots, setSlots] = useState<Slot[]>([{ start: "09:00", end: "17:00" }]);
   const [note, setNote] = useState("");
@@ -18,15 +19,18 @@ export function AvailabilityManager() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
+    if (!firebaseAuth || !firestore) return;
     let active = true;
-    async function loadProvider() {
-      const user = firebaseAuth?.currentUser;
-      if (!user || !firestore) return;
-      const result = await getDocs(query(collection(firestore, "providers"), where("ownerUid", "==", user.uid)));
-      if (active && !result.empty) setProviderId(result.docs[0].id);
-    }
-    void loadProvider().catch(() => setMessage("تعذر تحميل ملف مقدم الخدمة."));
-    return () => { active = false; };
+    const unsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+      if (!user) { if (active) { setProviderId(""); setMessage("سجّل الدخول بحساب مقدم الخدمة للوصول إلى إدارة المواعيد."); } return; }
+      try {
+        const result = await getDocs(query(collection(firestore, "providers"), where("ownerUid", "==", user.uid)));
+        if (!active) return;
+        if (result.empty) { setProviderId(""); setMessage("لم يتم العثور على ملف مقدم الخدمة."); }
+        else setProviderId(result.docs[0].id);
+      } catch { if (active) setMessage("تعذر تحميل ملف مقدم الخدمة."); }
+    });
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   useEffect(() => {
