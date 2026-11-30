@@ -51,7 +51,7 @@ export async function PUT(request: Request) {
     const date = String(body.date || "").trim();
     const isAvailable = body.isAvailable === true;
     const note = String(body.note || "").trim();
-    if (!isValidEventDate(date) || typeof body.isAvailable !== "boolean" || !validSlots(body.timeSlots) || note.length > 300) {
+    if (!isValidEventDate(date) || typeof body.isAvailable !== "boolean" || !validSlots(body.timeSlots) || (isAvailable && (body.timeSlots as unknown[]).length === 0) || note.length > 300) {
       return NextResponse.json({ error: "تحقق من التاريخ وحالة التوافر والفترات الزمنية." }, { status: 400 });
     }
     const ref = db.collection("providerAvailability").doc(providerId + "_" + date);
