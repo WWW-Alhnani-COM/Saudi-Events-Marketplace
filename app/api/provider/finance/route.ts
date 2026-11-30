@@ -66,6 +66,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, payoutId: payoutRef.id, status: "pending_demo" }, { status: 201 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    return NextResponse.json({ error: code === "INSUFFICIENT_BALANCE" ? "المبلغ يتجاوز الرصيد التجريبي المتاح." : "تعذر إنشاء طلب السحب التجريبي." }, { status: code === "INSUFFICIENT_BALANCE" ? 409 : 400 });
+    return NextResponse.json({ error: code === "INSUFFICIENT_BALANCE" ? "المبلغ يتجاوز الرصيد التجريبي المتاح." : "تعذر إنشاء طلب السحب التجريبي." }, { status: code === "INSUFFICIENT_BALANCE" ? 409 : code.includes("not configured") ? 503 : code.toLowerCase().includes("token") ? 401 : 500 });
   }
 }
