@@ -27,10 +27,14 @@ export async function POST(request: Request, context: { params: Promise<{ conver
       if (!participants.includes(caller.uid) || participants.length !== 2) throw new Error("FORBIDDEN");
       recipientUid = participants.find(uid => uid !== caller.uid) || "";
       if (!recipientUid) throw new Error("FORBIDDEN");
-      if (String(profile.data()?.role) === "provider") {
-        const orderSnap = await tx.get(db.doc("orders/" + String(conversation.orderId || "")));
-        const providerSnap = orderSnap.exists ? await tx.get(db.doc("providers/" + String(orderSnap.data()?.providerId || ""))) : null;
-        if (!orderSnap?.exists || orderSnap.data()?.providerUid !== caller.uid || !providerSnap?.exists || providerSnap.data()?.ownerUid !== caller.uid || providerSnap.data()?.status !== "approved" || providerSnap.data()?.active !== true || providerSnap.data()?.verificationStatus !== "verified" || providerSnap.data()?.isVerified !== true) throw new Error("PROVIDER_NOT_VERIFIED");
+      const orderSnap = await tx.get(db.doc("orders/" + String(conversation.orderId || "")));
+      if (!orderSnap.exists) throw new Error("CONVERSATION_NOT_FOUND");
+      const order = orderSnap.data()!;
+      const role = String(profile.data()?.role);
+      if ((role === "customer" && order.customerUid !== caller.uid) || (role === "provider" && order.providerUid !== caller.uid)) throw new Error("FORBIDDEN");
+      if (role === "provider") {
+        const providerSnap = await tx.get(db.doc("providers/" + String(order.providerId || "")));
+        if (!providerSnap.exists || providerSnap.data()?.ownerUid !== caller.uid || providerSnap.data()?.status !== "approved" || providerSnap.data()?.active !== true || providerSnap.data()?.verificationStatus !== "verified" || providerSnap.data()?.isVerified !== true) throw new Error("PROVIDER_NOT_VERIFIED");
       }
       const preview = text.length > 180 ? text.slice(0, 177) + "..." : text;
       tx.create(messageRef, { senderUid: caller.uid, text, type: "text", attachmentUrl: null, createdAt: FieldValue.serverTimestamp() });
