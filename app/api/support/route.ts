@@ -27,6 +27,14 @@ export async function POST(request: Request) {
     }
     const ticketRef = db.collection("supportTickets").doc();
     await ticketRef.create({ ownerUid: caller.uid, ownerRole: role, subject, category: "complaint_" + category, complaintType: category, orderId: orderId || null, providerUid: providerUid || null, description, status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    try {
+      const admins = await db.collection("users").where("role", "in", ["admin", "admin_staff"]).get();
+      const batch = db.batch();
+      admins.docs.filter(admin => admin.data().active === true).forEach(admin => batch.create(db.collection("notifications").doc(), { recipientUid: admin.id, title: "شكوى جديدة", message: subject, type: "complaint", supportTicketId: ticketRef.id, orderId: orderId || null, isRead: false, createdAt: FieldValue.serverTimestamp() }));
+      if (!admins.empty) await batch.commit();
+    } catch {
+      // The complaint remains saved even if an administrator notification cannot be created.
+    }
     return NextResponse.json({ ok: true, ticketId: ticketRef.id }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "تعذر تسجيل الشكوى حالياً." }, { status: 500 });
