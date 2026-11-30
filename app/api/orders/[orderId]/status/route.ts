@@ -48,6 +48,12 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       if (slotRef && slotSnapshot?.exists) transaction.update(slotRef, { status: nextStatus, updatedAt: FieldValue.serverTimestamp() });
       lockSnapshots.forEach((snap, index) => { if (snap.exists) transaction.update(lockRefs[index], { status: nextStatus, updatedAt: FieldValue.serverTimestamp() }); });
       transaction.update(orderRef, { status: nextStatus, updatedAt: FieldValue.serverTimestamp() });
+      const targets = canManageOrders ? [String(order.customerUid || ""), String(order.providerUid || "")] : [isCustomer ? String(order.providerUid || "") : String(order.customerUid || "")];
+      const statusNames: Record<string, string> = { pending: "قيد المراجعة", accepted: "مقبول", confirmed: "مؤكد", in_progress: "قيد التنفيذ", completed: "مكتمل", cancelled: "ملغي", rejected: "مرفوض" };
+      for (const recipientUid of [...new Set(targets)].filter(Boolean)) {
+        const noticeRef = db.collection("notifications").doc();
+        transaction.create(noticeRef, { recipientUid, title: "تحديث حالة الطلب", message: "تم تحديث حالة الطلب إلى: " + (statusNames[nextStatus] || nextStatus), type: "order_status", orderId, isRead: false, createdAt: FieldValue.serverTimestamp() });
+      }
     });
     return NextResponse.json({ ok: true, status: nextStatus });
   } catch (error) {

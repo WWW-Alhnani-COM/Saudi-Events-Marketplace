@@ -172,6 +172,8 @@ export async function POST(request: Request) {
           eventDate, eventTime, city, venue, guestCount, notes, subtotal, estimatedTotal: subtotal,
           status: "new", source: "customer_cart", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
         });
+        const providerNoticeRef = db.collection("notifications").doc();
+        transaction.create(providerNoticeRef, { recipientUid: String(first.service.ownerUid), title: "طلب جديد", message: "وصلك طلب جديد من سلة العميل. افتح مساحة مقدم الخدمة لمراجعته.", type: "new_order", orderId: orderRef.id, isRead: false, createdAt: FieldValue.serverTimestamp() });
         transaction.set(slotRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes: durationMinutesByProvider[index], status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
         for (const lockRef of lockRefsByProvider[index]) transaction.set(lockRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes: durationMinutesByProvider[index], status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
         index += 1;

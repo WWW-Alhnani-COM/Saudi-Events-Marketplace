@@ -1,0 +1,19 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { onAuthStateChanged } from "firebase/auth";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { firebaseAuth, firestore } from "../../lib/firebase/client";
+
+type Row = { id: string; orderId?: string; status?: string; customerUid?: string; eventType?: string; serviceTitle?: string; providerName?: string; providerId?: string; providerUid?: string; items?: { serviceId?: string; serviceTitle?: string }[]; createdAt?: unknown };
+export default function CustomerReviewsPage() {
+  const [uid,setUid]=useState(""); const [orders,setOrders]=useState<Row[]>([]); const [reviews,setReviews]=useState<Row[]>([]);
+  const [ratings,setRatings]=useState<Record<string,string>>({}); const [comments,setComments]=useState<Record<string,string>>({});
+  const [busy,setBusy]=useState(""); const [message,setMessage]=useState("");
+  useEffect(()=>{if(!firebaseAuth)return;return onAuthStateChanged(firebaseAuth,user=>setUid(user?.uid||""));},[]);
+  useEffect(()=>{if(!uid||!firestore)return;const stop=onSnapshot(query(collection(firestore,"orders"),where("customerUid","==",uid)),snap=>setOrders(snap.docs.map(d=>({id:d.id,...d.data()} as Row))));return stop;},[uid]);
+  useEffect(()=>{if(!uid||!firestore)return;const stop=onSnapshot(query(collection(firestore,"reviews"),where("customerUid","==",uid)),snap=>setReviews(snap.docs.map(d=>({id:d.id,...d.data()} as Row))));return stop;},[uid]);
+  async function submit(order:Row){const user=firebaseAuth?.currentUser;const rating=Number(ratings[order.id]||5);if(!user)return;setBusy(order.id);setMessage("");try{const token=await user.getIdToken();const response=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({orderId:order.id,rating,comment:comments[order.id]||""})});const result=await response.json() as {error?:string};if(!response.ok)throw new Error(result.error||"تعذر إرسال التقييم.");setMessage("تم إرسال تقييمك، وهو بانتظار مراجعة الإدارة قبل نشره.");}catch(e){setMessage(e instanceof Error?e.message:"تعذر إرسال التقييم.");}finally{setBusy("");}}
+  const completed=orders.filter(order=>order.status==="completed");
+  return <main className="ops-page" dir="rtl"><header className="ops-header"><div><small>مساحة العميل</small><h1>تقييماتي</h1><p>يمكنك تقييم الطلب بعد إتمامه. كل طلب يقبل تقييماً واحداً فقط.</p></div><Link href="/account/dashboard?section=orders">العودة إلى طلباتي</Link></header>{message&&<p role="status" className="ops-info">{message}</p>}<section className="ops-panel">{completed.length?completed.map(order=>{const existing=reviews.find(review=>review.id===order.id||review.orderId===order.id);return <article className="team-member" key={order.id}><div><strong>{String(order.eventType||order.serviceTitle||"طلب مناسبة")}</strong><small>رقم الطلب: {order.id}</small><small>{existing?"حالة التقييم: "+(existing.status==="approved"?"منشور":existing.status==="rejected"?"مرفوض":"بانتظار المراجعة"):"لم يتم التقييم بعد"}</small></div>{!existing&&<div className="customer-support-form"><label>التقييم<select value={ratings[order.id]||"5"} onChange={e=>setRatings(old=>({...old,[order.id]:e.target.value}))}><option value="5">5 - ممتاز</option><option value="4">4 - جيد جداً</option><option value="3">3 - جيد</option><option value="2">2 - مقبول</option><option value="1">1 - ضعيف</option></select></label><label>تعليق (اختياري)<textarea maxLength={2000} value={comments[order.id]||""} onChange={e=>setComments(old=>({...old,[order.id]:e.target.value}))}/></label><button disabled={busy===order.id} onClick={()=>void submit(order)}>{busy===order.id?"جارٍ الإرسال...":"إرسال التقييم"}</button></div>}</article>; }):<p>لا توجد طلبات مكتملة مؤهلة للتقييم حالياً.</p>}</section></main>;
+}

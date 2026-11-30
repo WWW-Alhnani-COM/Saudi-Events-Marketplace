@@ -109,6 +109,8 @@ export async function POST(request: Request) {
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
+      const providerNoticeRef = db.collection("notifications").doc();
+      transaction.create(providerNoticeRef, { recipientUid: String(service.ownerUid), title: "طلب جديد", message: "وصلك طلب جديد من أحد العملاء. افتح مساحة مقدم الخدمة لمراجعته.", type: "new_order", orderId: orderRef.id, isRead: false, createdAt: FieldValue.serverTimestamp() });
       transaction.set(slotRef, { serviceId, providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes, status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
       for (const lockRef of lockRefs) transaction.set(lockRef, { providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, durationMinutes, status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
       transaction.update(serviceRef, {

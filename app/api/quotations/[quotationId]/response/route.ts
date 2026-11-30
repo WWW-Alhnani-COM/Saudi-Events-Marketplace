@@ -48,6 +48,8 @@ export async function POST(request: Request, context: { params: Promise<{ quotat
       if (!["new", "pending"].includes(String(order.status || ""))) throw new Error("ORDER_NOT_READY");
       if (status === "revision_requested") {
         transaction.update(quotationRef, { status, customerNotes, updatedAt: FieldValue.serverTimestamp() });
+        const noticeRef = db.collection("notifications").doc();
+        transaction.create(noticeRef, { recipientUid: String(quotation.providerUid), title: "طلب تعديل عرض السعر", message: "طلب العميل تعديلاً على عرض السعر: " + customerNotes.slice(0, 160), type: "quotation_response", quotationId, orderId: String(quotation.orderId || ""), isRead: false, createdAt: FieldValue.serverTimestamp() });
         return;
       }
       const lockIds = Array.isArray(order.bookingLockIds) ? order.bookingLockIds as string[] : [];
@@ -64,6 +66,8 @@ export async function POST(request: Request, context: { params: Promise<{ quotat
       }
 
       transaction.update(quotationRef, { status, updatedAt: FieldValue.serverTimestamp() });
+      const noticeRef = db.collection("notifications").doc();
+      transaction.create(noticeRef, { recipientUid: String(quotation.providerUid), title: status === "accepted" ? "تم قبول عرض السعر" : "تم رفض عرض السعر", message: status === "accepted" ? "قبل العميل عرض السعر وتم تأكيد الطلب داخلياً دون تحصيل إلكتروني." : "رفض العميل عرض السعر.", type: "quotation_response", quotationId, orderId, isRead: false, createdAt: FieldValue.serverTimestamp() });
       if (status === "accepted") {
         transaction.update(orderRef, { status: "confirmed", acceptedQuotationId: quotationId, updatedAt: FieldValue.serverTimestamp() });
         transaction.update(slotRef, { status: "confirmed", updatedAt: FieldValue.serverTimestamp() });

@@ -100,3 +100,14 @@ The SDK initialization module is available at `app/lib/firebase/client.ts`. Admi
 ## 11. Operational integration scope
 
 The provider workspace, customer service requests, quotations, order conversations, admin operational lists, categories, banners, and notifications read and write Firestore records. Admin dashboard counts are based on existing Firestore collections rather than seeded browser data. Provider application documents remain private to the owner and active administrators. The GitHub Actions Firebase deployment workflow deploys Firestore rules, indexes, and Storage rules when changes reach `main`; a preview pull request does not deploy production Firebase configuration.
+
+
+## المرحلة الثانية: المحادثات والإشعارات والتقييمات والشكاوى
+
+- إنشاء المحادثة وإرسال الرسائل وتحديث حالة القراءة وإنشاء التقييمات ومراجعتها وإرسال الإشعارات وعروض الأسعار أصبحت عمليات خادمية موثوقة تستخدم Firebase Admin SDK بعد التحقق من Firebase ID Token.
+- لا تسمح قواعد Firestore للمتصفح بإنشاء أو تعديل سجلات المحادثات أو الرسائل أو الإشعارات أو التقييمات أو عروض الأسعار. القراءة تظل محصورة بأطراف المحادثة ومستلم الإشعار وصاحب التقييم والإدارة وفق القواعد.
+- يجب أن تكون قيمة `FIREBASE_SERVICE_ACCOUNT_JSON` في Render صالحة لحساب خدمة Firebase Admin؛ لا تضع محتوى قواعد Firestore أو أي ملف آخر مكان JSON حساب الخدمة.
+- التقييم لا يقبل إلا لطلب حالته `completed`، ويُحفظ في `reviews/{orderId}` لمنع تكراره، ثم ينتظر قرار الإدارة. اعتماد الإدارة يحدث متوسط التقييم وعدد التقييمات في سجل مقدم الخدمة والخدمة.
+- الشكاوى تحفظ في `supportTickets` مع `category` يبدأ بـ `complaint_`، ويمكن ربطها بـ `orderId`. متابعة الحالة تتم من لوحة الإدارة.
+- تمت إضافة فهرس `quotations` بنطاق `COLLECTION_GROUP` للحقلين `providerUid ASC` و`createdAt DESC` إلى `firestore.indexes.json`. إذا كانت المنصة تستخدم فهرساً أنشئ يدوياً في Firebase Console، فتحقق من أنه Enabled قبل إعادة تشغيل استعلامات مقدم الخدمة.
+- لا توجد في هذه المرحلة أي بوابات دفع أو خدمات مراسلة خارجية أو تكاملات حكومية.

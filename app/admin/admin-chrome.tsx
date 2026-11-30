@@ -17,6 +17,7 @@ const items = [
   ["/admin/team","إدارة المشرفين","♙"],
   ["/admin/operations","مركز الأداء والتتبع","◉"],
   ["/admin/support","الدعم والشكاوى","♡"],
+  ["/admin/reviews","مراجعة التقييمات","★"],
   ["/admin/audit","سجل التدقيق","≡"],
 ] as const;
 

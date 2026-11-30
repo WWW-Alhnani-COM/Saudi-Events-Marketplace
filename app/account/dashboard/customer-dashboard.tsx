@@ -220,7 +220,13 @@ function CustomerDashboardContent() {
 
   async function markNotificationRead(item: Row) {
     if (!firestore || item.isRead === true) return;
-    try { await updateDoc(doc(firestore, "notifications", item.id), { isRead: true, readAt: serverTimestamp() }); }
+    const user = firebaseAuth?.currentUser;
+    if (!user) return;
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch("/api/notifications/" + encodeURIComponent(item.id) + "/read", { method: "POST", headers: { Authorization: "Bearer " + token } });
+      if (!response.ok) throw new Error("تعذر تحديث حالة الإشعار.");
+    }
     catch { setMessage("تعذر تحديث حالة الإشعار."); }
   }
 
@@ -243,11 +249,13 @@ function CustomerDashboardContent() {
   }
 
   async function openOrderConversation(order: Row) {
-    if (!firestore || !uid || typeof order.providerUid !== "string" || !order.providerUid) { setMessage("لا تتوفر بيانات مقدم الخدمة لهذا الطلب."); return; }
+    const user = firebaseAuth?.currentUser;
+    if (!user || typeof order.providerUid !== "string" || !order.providerUid) { setMessage("لا تتوفر بيانات مقدم الخدمة لهذا الطلب."); return; }
     try {
-      const conversation = doc(firestore, "conversations", order.id);
-      const existing = await getDoc(conversation);
-      if (!existing.exists()) await setDoc(conversation, { participantUids: [uid, order.providerUid], orderId: order.id, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), lastMessage: "", lastMessageAt: serverTimestamp() });
+      const token = await user.getIdToken();
+      const response = await fetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ orderId: order.id }) });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "تعذر فتح المحادثة.");
       router.push("/messages/" + order.id);
     } catch (error) { setMessage(error instanceof Error ? error.message : "تعذر فتح المحادثة."); }
   }
@@ -422,7 +430,7 @@ function CustomerDashboardContent() {
               </article>)}
             </div> : <div className="customer-empty-state"><b>لا يوجد مقدمو خدمات منشورون حالياً</b><p>سيظهر مقدمو الخدمات هنا عند نشر خدماتهم واعتمادها.</p></div>}
           </section>}
-          {active === "orders" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">متابعة التعاملات</span><h2>طلباتي</h2></div><span className="customer-count">{orders.length} طلب</span></div>
+          {active === "orders" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">متابعة التعاملات</span><h2>طلباتي</h2><div className="customer-order-shortcuts"><Link href="/account/messages">محادثاتي</Link><Link href="/account/reviews">تقييماتي</Link><Link href="/account/complaints">الشكاوى والنزاعات</Link></div></div><span className="customer-count">{orders.length} طلب</span></div>
             {orders.length ? orders.map(o => <article className="customer-row customer-order-row" key={o.id}><div><b>{String(o.eventType || o.serviceTitle || "طلب مناسبة")}</b><small>رقم {o.id} · {String(o.city || "لم تحدد المدينة")} · {dateLabel(o.createdAt)}</small>{Boolean(o.eventDate) && <small>موعد المناسبة: {String(o.eventDate)} · {String(o.eventTime||"—")} · مدة الخدمة {Number(o.durationMinutes||60)} دقيقة</small>}{Array.isArray(o.items) && o.items.map((raw,index)=>{const item=raw as Record<string,unknown>;const values=item.customizations&&typeof item.customizations==="object"?Object.entries(item.customizations as Record<string,unknown>).map(([key,value])=>{const labels=item.customizationLabels&&typeof item.customizationLabels==="object"?item.customizationLabels as Record<string,unknown>:{};return String(labels[key]||key)+": "+String(value);}).join("، "):"";return <small key={index}>{String(item.serviceTitle||item.pricingLabel||"الخدمة")}{values?" · "+values:""}</small>;})}</div><div className="customer-order-actions"><span>{statusLabel(o.status)}</span><button onClick={() => void openOrderConversation(o)}>مراسلة مقدم الخدمة</button>{["new", "pending"].includes(String(o.status || "new")) && <button className="customer-remove" onClick={() => cancelOrder(o)}>إلغاء الطلب</button>}</div></article>) : <div className="customer-empty-state"><span>▤</span><b>لا توجد طلبات مرتبطة بحسابك</b><p>ستظهر هنا الطلبات التي تنشئها من الخدمات المنشورة.</p><Link href="/account/dashboard/services">تصفح الخدمات</Link></div>}
           </section>}
           {active === "orders" && quotations.length > 0 && <section className="customer-panel"><div className="customer-panel-head"><h2>عروض الأسعار الواردة</h2><span className="customer-count">{quotations.length} عرض</span></div>{quotations.map(q=><article className="customer-row" key={q.id}><div><b>{String(q.total || 0)} ر.س</b><small>الطلب: {String(q.orderId || "—")} · {dateLabel(q.createdAt)}</small><p>{String(q.notes || "")}</p></div>{q.status === "sent" && ["new", "pending"].includes(String(orders.find(order => order.id === q.orderId)?.status || "new")) ? <div className="customer-order-actions"><button onClick={() => void respondQuotation(q,"accepted")}>قبول العرض</button><button onClick={() => void respondQuotation(q,"revision_requested")}>طلب تعديل</button><button className="customer-remove" onClick={() => void respondQuotation(q,"rejected")}>رفض العرض</button></div> : <div><span>{q.status === "sent" ? "انتهت إمكانية الرد بعد تحديث حالة الطلب" : statusLabel(q.status)}</span>{Boolean(q.customerNotes) && <small>ملاحظات العميل: {String(q.customerNotes)}</small>}</div>}</article>)}</section>}
@@ -448,7 +456,7 @@ function CustomerDashboardContent() {
           {active === "notifications" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">ابقَ على اطلاع</span><h2>الإشعارات</h2></div><span className="customer-count">{unread} غير مقروء</span></div>
             {notices.length ? notices.map(n => <button type="button" className={"customer-row customer-notice-row " + (n.isRead === true ? "read" : "unread")} key={n.id} onClick={() => markNotificationRead(n)}><div><b>{String(n.title || n.message || "إشعار من المنصة")}</b><small>{dateLabel(n.createdAt)}</small></div><span>{n.isRead === true ? "مقروء" : "تحديد كمقروء"}</span></button>) : <div className="customer-empty-state"><span>♢</span><b>لا توجد إشعارات</b><p>ستظهر هنا التحديثات المرتبطة بحسابك وطلباتك.</p></div>}
           </section>}
-          {active === "support" && <div className="customer-support-layout"><section className="customer-panel"><span className="customer-kicker">نحن هنا للمساعدة</span><h2>إرسال طلب دعم أو شكوى</h2><form className="customer-support-form" onSubmit={submitSupport}><label>عنوان الطلب<input required maxLength={160} value={subject} onChange={e => setSubject(e.target.value)} placeholder="اكتب عنواناً واضحاً للطلب" /></label><label>التصنيف<select value={category} onChange={e => setCategory(e.target.value)}><option>مشكلة في طلب</option><option>شكوى على مقدم خدمة</option><option>بلاغ عن محادثة</option><option>مشكلة تقنية</option><option>استفسار عام</option><option>أخرى</option></select></label><label>رقم المحادثة (اختياري)<input value={conversationId} onChange={e => setConversationId(e.target.value)} placeholder="معرّف المحادثة" /></label><label>التفاصيل<textarea required minLength={10} maxLength={4000} rows={5} value={description} onChange={e => setDescription(e.target.value)} placeholder="اشرح المشكلة أو الاستفسار بالتفصيل..." /></label><label>مرفق صورة (اختياري)<input type="file" accept="image/*" onChange={e => setAttachment(e.target.files?.[0] || null)} /></label><button disabled={busy}>{busy ? "جارٍ الإرسال..." : "إرسال طلب الدعم"}</button></form></section>
+          {active === "support" && <div className="customer-support-layout"><section className="customer-panel"><span className="customer-kicker">نحن هنا للمساعدة</span><h2>إرسال طلب دعم أو شكوى</h2><p><Link href="/account/complaints">تقديم شكوى مرتبطة بطلب ومتابعة حالتها</Link></p><form className="customer-support-form" onSubmit={submitSupport}><label>عنوان الطلب<input required maxLength={160} value={subject} onChange={e => setSubject(e.target.value)} placeholder="اكتب عنواناً واضحاً للطلب" /></label><label>التصنيف<select value={category} onChange={e => setCategory(e.target.value)}><option>مشكلة في طلب</option><option>شكوى على مقدم خدمة</option><option>بلاغ عن محادثة</option><option>مشكلة تقنية</option><option>استفسار عام</option><option>أخرى</option></select></label><label>رقم المحادثة (اختياري)<input value={conversationId} onChange={e => setConversationId(e.target.value)} placeholder="معرّف المحادثة" /></label><label>التفاصيل<textarea required minLength={10} maxLength={4000} rows={5} value={description} onChange={e => setDescription(e.target.value)} placeholder="اشرح المشكلة أو الاستفسار بالتفصيل..." /></label><label>مرفق صورة (اختياري)<input type="file" accept="image/*" onChange={e => setAttachment(e.target.files?.[0] || null)} /></label><button disabled={busy}>{busy ? "جارٍ الإرسال..." : "إرسال طلب الدعم"}</button></form></section>
             <section className="customer-panel"><span className="customer-kicker">سجل المتابعة</span><h2>طلباتي السابقة</h2>{tickets.length ? tickets.map(t => <div className="customer-row" key={t.id}><div><b>{String(t.subject || "طلب دعم")}</b><small>{dateLabel(t.createdAt)} · {String(t.category || "دعم")}</small></div><span>{statusLabel(t.status)}</span></div>) : <p className="customer-empty">لم ترسل طلبات دعم بعد.</p>}</section></div>}
           {active === "more" && <section className="customer-panel customer-more-panel">
             <div className="customer-panel-head"><div><span className="customer-kicker">كل أقسام مساحتك في مكان واحد</span><h2>المزيد</h2></div></div>

@@ -332,8 +332,9 @@ test("unverified provider cannot update conversations or send messages", async (
   }));
 });
 
-test("provider can create a quotation only for an order they own", async () => {
+test("quotation lifecycle is server-only", async () => {
   const customerDb = testEnv.authenticatedContext("customer-1").firestore();
+  const providerDb = testEnv.authenticatedContext("provider-1").firestore();
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(doc(context.firestore(), "orders/owned-order"), {
       customerUid: "customer-1", providerId: "provider-1", providerUid: "provider-1",
@@ -341,35 +342,73 @@ test("provider can create a quotation only for an order they own", async () => {
       eventTime: "18:00", city: "Riyadh", venue: "Venue", guestCount: 50,
       items: [], notes: "", status: "new", createdAt: Date.now(), updatedAt: Date.now(),
     });
+    await setDoc(doc(context.firestore(), "quotations/owned-quote"), {
+      orderId: "owned-order", customerUid: "customer-1", providerId: "provider-1",
+      providerUid: "provider-1", items: [], subtotal: 100, discount: 0, total: 100,
+      notes: "", validUntil: null, status: "sent", createdAt: Date.now(), updatedAt: Date.now(),
+    });
   });
-  const providerDb = testEnv.authenticatedContext("provider-1").firestore();
-  await assertSucceeds(setDoc(doc(providerDb, "quotations/owned-quote"), {
+  await assertFails(setDoc(doc(providerDb, "quotations/forged-quote"), {
     orderId: "owned-order", customerUid: "customer-1", providerId: "provider-1",
     providerUid: "provider-1", items: [], subtotal: 100, discount: 0, total: 100,
     notes: "", validUntil: null, status: "sent", createdAt: Date.now(), updatedAt: Date.now(),
   }));
-  await assertFails(setDoc(doc(providerDb, "quotations/foreign-quote"), {
-    orderId: "owned-order", customerUid: "customer-1", providerId: "other-provider",
-    providerUid: "provider-1", items: [], subtotal: 100, discount: 0, total: 100,
-    notes: "", validUntil: null, status: "sent", createdAt: Date.now(), updatedAt: Date.now(),
+  await assertFails(updateDoc(doc(customerDb, "quotations/owned-quote"), { status: "accepted", updatedAt: Date.now() }));
+  await assertFails(updateDoc(doc(customerDb, "quotations/owned-quote"), { status: "revision_requested", customerNotes: "طلب تعديل", updatedAt: Date.now() }));
+});
+
+test("engagement records cannot be forged directly by clients", async () => {
+  const db = testEnv.authenticatedContext("customer-1").firestore();
+  await assertFails(setDoc(doc(db, "reviews/order-1"), {
+    customerUid: "customer-1", providerId: "provider-1", serviceId: "service-1",
+    orderId: "order-1", rating: 5, comment: "جيد", status: "pending", createdAt: Date.now(),
   }));
-  await assertFails(updateDoc(doc(customerDb, "quotations/owned-quote"), {
-    status: "accepted", updatedAt: Date.now(),
+  await assertFails(setDoc(doc(db, "notifications/forged-notice"), {
+    recipientUid: "customer-1", title: "مزيف", message: "إشعار مزيف",
+    type: "order_status", isRead: false, createdAt: Date.now(),
   }));
-  await assertFails(updateDoc(doc(customerDb, "quotations/owned-quote"), {
-    status: "rejected", updatedAt: Date.now(),
-  }));
-  await assertSucceeds(updateDoc(doc(customerDb, "quotations/owned-quote"), {
-    status: "revision_requested", customerNotes: "يرجى توضيح تفاصيل التجهيز", updatedAt: Date.now(),
-  }));
-  await assertFails(updateDoc(doc(customerDb, "quotations/owned-quote"), {
-    status: "accepted", updatedAt: Date.now(),
-  }));
-  await assertFails(updateDoc(doc(customerDb, "quotations/owned-quote"), {
-    status: "rejected", updatedAt: Date.now(),
+  await assertFails(setDoc(doc(db, "conversations/forged-conversation"), {
+    participantUids: ["customer-1", "provider-1"], orderId: "order-1",
+    lastMessage: "", createdAt: Date.now(), updatedAt: Date.now(),
   }));
 });
 
+test("support ticket owners can read admin replies but cannot write replies or audit events", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "supportTickets/ticket-1"), {
+      ownerUid: "customer-1", ownerRole: "customer", subject: "شكوى",
+      description: "تفاصيل الشكوى", status: "in_progress", createdAt: Date.now(),
+    });
+    await setDoc(doc(db, "supportTickets/ticket-1/replies/reply-1"), {
+      ticketId: "ticket-1", senderUid: "admin-1", senderRole: "admin",
+      text: "تم استلام الشكوى", createdAt: Date.now(),
+    });
+    await setDoc(doc(db, "supportTicketEvents/event-1"), {
+      ticketId: "ticket-1", actorUid: "admin-1", type: "status_changed",
+      fromStatus: "new", toStatus: "in_progress", createdAt: Date.now(),
+    });
+  });
+  const customerDb = testEnv.authenticatedContext("customer-1").firestore();
+  const otherDb = testEnv.authenticatedContext("provider-1").firestore();
+  const adminDb = testEnv.authenticatedContext("admin-1").firestore();
+  await assertSucceeds(getDoc(doc(customerDb, "supportTickets/ticket-1")));
+  await assertSucceeds(getDoc(doc(customerDb, "supportTickets/ticket-1/replies/reply-1")));
+  await assertFails(getDoc(doc(otherDb, "supportTickets/ticket-1")));
+  await assertFails(getDoc(doc(otherDb, "supportTickets/ticket-1/replies/reply-1")));
+  await assertSucceeds(getDoc(doc(adminDb, "supportTicketEvents/event-1")));
+  await assertFails(getDoc(doc(customerDb, "supportTicketEvents/event-1")));
+  await assertFails(setDoc(doc(customerDb, "supportTickets/ticket-1/replies/forged"), {
+    ticketId: "ticket-1", senderUid: "customer-1", senderRole: "customer",
+    text: "رد مزيف", createdAt: Date.now(),
+  }));
+  await assertFails(setDoc(doc(adminDb, "supportTicketEvents/forged"), {
+    ticketId: "ticket-1", actorUid: "admin-1", type: "status_changed",
+  }));
+  await assertFails(updateDoc(doc(adminDb, "supportTickets/ticket-1"), {
+    status: "resolved", updatedAt: Date.now(),
+  }));
+});
 
 test("customers cannot directly forge booking-slot reservations", async () => {
   const db = testEnv.authenticatedContext("customer-1").firestore();
