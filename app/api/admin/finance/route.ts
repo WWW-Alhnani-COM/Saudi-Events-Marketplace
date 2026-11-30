@@ -55,14 +55,23 @@ export async function POST(request: Request) {
     if (body.action === "set_commission") {
       const rate = Number(body.commissionRatePercent);
       if (!Number.isFinite(rate) || rate < 0 || rate > 50) return NextResponse.json({ error: "نسبة العمولة يجب أن تكون بين 0 و50 بالمئة." }, { status: 400 });
-      await db.doc("platformSettings/finance").set({
-        commissionRateBps: Math.round(rate * 100),
-        commissionRatePercent: Math.round(rate * 100) / 100,
-        currency: "SAR",
-        updatedAt: FieldValue.serverTimestamp(),
-        updatedBy: caller.uid,
-        demoMode: true,
-      }, { merge: true });
+      const settingsRef = db.doc("platformSettings/finance");
+      const auditRef = db.collection("adminLogs").doc();
+      await db.runTransaction(async tx => {
+        tx.set(settingsRef, {
+          commissionRateBps: Math.round(rate * 100),
+          commissionRatePercent: Math.round(rate * 100) / 100,
+          currency: "SAR",
+          updatedAt: FieldValue.serverTimestamp(),
+          updatedBy: caller.uid,
+          demoMode: true,
+        }, { merge: true });
+        tx.create(auditRef, {
+          actorUid: caller.uid, action: "finance.commission_updated", entity: "platformSettings",
+          entityId: "finance", details: { commissionRatePercent: Math.round(rate * 100) / 100 },
+          createdAt: FieldValue.serverTimestamp(), demoMode: true,
+        });
+      });
       return NextResponse.json({ ok: true, commissionRatePercent: Math.round(rate * 100) / 100 });
     }
 
@@ -75,17 +84,21 @@ export async function POST(request: Request) {
         || !Number.isFinite(amount) || amount <= 0 || amount > 100000000 || note.length > 1000) {
         return NextResponse.json({ error: "تحقق من عنوان المصروف وتصنيفه ومبلغه." }, { status: 400 });
       }
-      const expense = await db.collection("expenses").add({
-        title, category, amount, note, currency: "SAR", status: "recorded_demo",
-        createdAt: FieldValue.serverTimestamp(), createdBy: caller.uid, demoMode: true,
-        notice: "مصروف تجريبي داخلي لا يمثل حركة بنكية أو دفعاً فعلياً.",
+      const expenseRef = db.collection("expenses").doc();
+      const auditRef = db.collection("adminLogs").doc();
+      await db.runTransaction(async tx => {
+        tx.create(expenseRef, {
+          title, category, amount, note, currency: "SAR", status: "recorded_demo",
+          createdAt: FieldValue.serverTimestamp(), createdBy: caller.uid, demoMode: true,
+          notice: "مصروف تجريبي داخلي لا يمثل حركة بنكية أو دفعاً فعلياً.",
+        });
+        tx.create(auditRef, {
+          actorUid: caller.uid, action: "finance.expense_created", entity: "expenses",
+          entityId: expenseRef.id, details: { title, category, amount },
+          createdAt: FieldValue.serverTimestamp(), demoMode: true,
+        });
       });
-      await db.collection("adminLogs").add({
-        actorUid: caller.uid, action: "finance.expense_created", entity: "expenses",
-        entityId: expense.id, details: { title, category, amount },
-        createdAt: FieldValue.serverTimestamp(), demoMode: true,
-      });
-      return NextResponse.json({ ok: true, expenseId: expense.id }, { status: 201 });
+      return NextResponse.json({ ok: true, expenseId: expenseRef.id }, { status: 201 });
     }
 
     if (body.action === "reconcile_completed") {
@@ -148,15 +161,16 @@ export async function POST(request: Request) {
       const decision = String(body.decision || "");
       if (!payoutId || payoutId.includes("/") || !["approved_demo", "rejected_demo"].includes(decision)) return NextResponse.json({ error: "بيانات قرار طلب السحب غير صالحة." }, { status: 400 });
       const ref = db.doc("payoutRequests/" + payoutId);
+      const auditRef = db.collection("adminLogs").doc();
       await db.runTransaction(async tx => {
         const snap = await tx.get(ref);
         if (!snap.exists) throw new Error("PAYOUT_NOT_FOUND");
         if (snap.data()?.status !== "pending_demo") throw new Error("PAYOUT_ALREADY_DECIDED");
         tx.update(ref, { status: decision, reviewedAt: FieldValue.serverTimestamp(), reviewedBy: caller.uid, demoNotice: "قرار إداري تجريبي لا ينفذ تحويلاً مالياً." });
-      });
-      await db.collection("adminLogs").add({
-        actorUid: caller.uid, action: "finance.payout_decision", entity: "payoutRequests",
-        entityId: payoutId, details: { decision }, createdAt: FieldValue.serverTimestamp(), demoMode: true,
+        tx.create(auditRef, {
+          actorUid: caller.uid, action: "finance.payout_decision", entity: "payoutRequests",
+          entityId: payoutId, details: { decision }, createdAt: FieldValue.serverTimestamp(), demoMode: true,
+        });
       });
       return NextResponse.json({ ok: true, status: decision });
     }
