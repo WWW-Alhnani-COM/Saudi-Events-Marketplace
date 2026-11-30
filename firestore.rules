@@ -70,10 +70,11 @@ service cloud.firestore {
         && applicationId == request.auth.uid
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.status == 'pending'
+        && (!('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus == 'pending')
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'accountType', 'businessName', 'commercialRegisterNumber', 'displayName',
           'email', 'phone', 'city', 'categories', 'documentStatus', 'documentUrl', 'documentStoragePath', 'logoUrl',
-          'businessType', 'description', 'status', 'createdAt', 'updatedAt'
+          'businessType', 'description', 'status', 'documents', 'verificationStatus', 'createdAt', 'updatedAt'
         ]);
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
       allow update: if isAdmin()
