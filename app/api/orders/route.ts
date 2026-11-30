@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const venue = String(body.venue || "").trim();
     const notes = String(body.notes || "").trim();
     const guestCount = Number(body.guestCount || 1);
-    if (!serviceId || serviceId.length > 180 || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000 || !city || city.length > 100 || eventDate.length > 30 || eventTime.length > 20 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
+    if (!serviceId || serviceId.length > 180 || serviceId.includes("/") || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000 || !city || city.length > 100 || eventDate.length > 30 || eventTime.length > 20 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
       return NextResponse.json({ error: "تحقق من بيانات الطلب والكمية والمدينة." }, { status: 400 });
     }
 
@@ -41,6 +41,7 @@ export async function POST(request: Request) {
       const service = serviceSnapshot.data()!;
       if (service.status !== "published" || service.active !== true) throw new Error("SERVICE_NOT_PUBLISHED");
       const providerId = String(service.providerId || "");
+      if (!providerId) throw new Error("PROVIDER_NOT_FOUND");
       const providerRef = db.doc("providers/" + providerId);
       const providerSnapshot = await transaction.get(providerRef);
       if (!providerSnapshot.exists) throw new Error("PROVIDER_NOT_FOUND");
