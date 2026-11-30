@@ -35,21 +35,24 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
         if (!provider.exists || provider.data()?.ownerUid !== caller.uid || provider.data()?.status !== "approved" || provider.data()?.active !== true || provider.data()?.verificationStatus !== "verified" || provider.data()?.isVerified !== true) throw new Error("PROVIDER_NOT_VERIFIED");
       }
       const lockIds = Array.isArray(order.bookingLockIds) ? order.bookingLockIds as string[] : [];
+      if (lockIds.length > 200 || lockIds.some((id) => typeof id !== "string" || !id || id.includes("/"))) throw new Error("INVALID_BOOKING_LOCKS");
       const lockRefs = lockIds.map((id) => db.doc("bookingSlotLocks/" + id));
       const lockSnapshots = await Promise.all(lockRefs.map((ref) => transaction.get(ref)));
       const slotId = String(order.bookingSlotId || "");
-      if (slotId) {
-        const slotRef = db.doc("bookingSlots/" + slotId);
-        const slot = await transaction.get(slotRef);
-        if (slot.exists) transaction.update(slotRef, { status: nextStatus, updatedAt: FieldValue.serverTimestamp() });
+      const slotRef = slotId && !slotId.includes("/") ? db.doc("bookingSlots/" + slotId) : null;
+      const slotSnapshot = slotRef ? await transaction.get(slotRef) : null;
+      if (["accepted", "confirmed", "in_progress"].includes(nextStatus)) {
+        if (!slotRef || !slotSnapshot?.exists || slotSnapshot.data()?.orderId !== orderId || slotSnapshot.data()?.providerId !== order.providerId || lockIds.length < 1) throw new Error("BOOKING_NOT_ACTIVE");
+        if (lockSnapshots.some((snap) => !snap.exists || snap.data()?.orderId !== orderId || snap.data()?.providerId !== order.providerId || !["new", "pending", "accepted", "confirmed", "in_progress"].includes(String(snap.data()?.status || "")))) throw new Error("BOOKING_NOT_ACTIVE");
       }
+      if (slotRef && slotSnapshot?.exists) transaction.update(slotRef, { status: nextStatus, updatedAt: FieldValue.serverTimestamp() });
       lockSnapshots.forEach((snap, index) => { if (snap.exists) transaction.update(lockRefs[index], { status: nextStatus, updatedAt: FieldValue.serverTimestamp() }); });
       transaction.update(orderRef, { status: nextStatus, updatedAt: FieldValue.serverTimestamp() });
     });
     return NextResponse.json({ ok: true, status: nextStatus });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    const status = code === "ORDER_NOT_FOUND" ? 404 : code === "FORBIDDEN" || code === "PROVIDER_NOT_VERIFIED" ? 403 : code === "INVALID_TRANSITION" ? 409 : 500;
+    const status = code === "ORDER_NOT_FOUND" ? 404 : code === "FORBIDDEN" || code === "PROVIDER_NOT_VERIFIED" ? 403 : code === "INVALID_TRANSITION" || code === "BOOKING_NOT_ACTIVE" ? 409 : 500;
     const message = code === "ORDER_NOT_FOUND" ? "الطلب غير موجود." : code === "FORBIDDEN" ? "غير مصرح لك بتحديث هذا الطلب." : code === "PROVIDER_NOT_VERIFIED" ? "يجب توثيق حساب مقدم الخدمة." : code === "INVALID_TRANSITION" ? "لا يسمح بالانتقال إلى حالة الطلب المطلوبة." : "تعذر تحديث حالة الطلب.";
     return NextResponse.json({ error: message }, { status });
   }
