@@ -15,7 +15,7 @@ import { eventTaxonomy, serviceTaxonomy } from "../../lib/marketplace-taxonomy";
 
 type Row = { id: string; status?: string; createdAt?: unknown; [key: string]: unknown };
 type Profile = { displayName: string; email: string; phone: string; city: string };
-type DiscoveryService = { id: string; slug: string; title: string; providerId: string; provider: string; city: string; category: string; categoryId: string; subcategory: string; subcategoryId: string; eventTypes: string[]; price: number; rating: number };
+type DiscoveryService = { id: string; slug: string; title: string; providerId: string; provider: string; city: string; category: string; categoryId: string; subcategory: string; subcategoryId: string; eventTypes: string[]; price: number; rating: number; featured: boolean };
 const nav = [
   ["overview", "الرئيسية", "⌂"], ["services", "الخدمات", "⌕"], ["providers", "مقدمو الخدمات", "✦"], ["orders", "طلباتي", "▤"],
   ["cart", "السلة", "🛒"], ["favorites", "المفضلة", "♡"],
@@ -60,6 +60,7 @@ function CustomerDashboardContent() {
   const [loading, setLoading] = useState(true);
   const [discoveryServices, setDiscoveryServices] = useState<DiscoveryService[]>([]);
   const [marketplaceCategories, setMarketplaceCategories] = useState<{id:string;name:string;type?:string;parentId?:string|null;level?:string;active?:boolean}[]>([]);
+  const [publishedOffers, setPublishedOffers] = useState<Row[]>([]);
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
   const active = pathname.endsWith("/services") ? "services"
     : pathname.endsWith("/providers") ? "providers"
@@ -118,7 +119,9 @@ function CustomerDashboardContent() {
 
   useEffect(() => {
     if (!firestore) return;
-    return onSnapshot(collection(firestore, "categories"), snapshot => setMarketplaceCategories(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as {id:string;name:string;type?:string;parentId?:string|null;level?:string;active?:boolean})).filter(x => x.active !== false)));
+    const stopCategories = onSnapshot(collection(firestore, "categories"), snapshot => setMarketplaceCategories(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as {id:string;name:string;type?:string;parentId?:string|null;level?:string;active?:boolean})).filter(x => x.active !== false)));
+    const stopOffers = onSnapshot(collection(firestore, "banners"), snapshot => setPublishedOffers(snapshot.docs.map(d => ({id:d.id,...d.data()} as Row)).filter(x => x.status === "published" && (x.placement === "home" || !x.placement))));
+    return () => { stopCategories(); stopOffers(); };
   }, []);
 
   useEffect(() => {
@@ -128,7 +131,7 @@ function CustomerDashboardContent() {
       const mapped = rows.map((row) => {
         const pricing = Array.isArray(row.pricingOptions) ? row.pricingOptions : [];
         const first = pricing[0] || {};
-        return { id: String(row.id || ""), slug: String(row.slug || row.id || ""), title: String(row.title || "خدمة مناسبات"), providerId: String(row.providerId || row.ownerUid || row.providerName || row.id || ""), provider: String(row.providerName || "مقدم خدمة معتمد"), city: String(row.city || ""), category: String(row.category || row.categoryId || ""), categoryId: String(row.categoryId || ""), subcategory: String(row.subcategory || ""), subcategoryId: String(row.subcategoryId || ""), eventTypes: Array.isArray(row.eventTypes) ? row.eventTypes.map(String) : [], price: Number(first.price || 0), rating: Number(row.rating || 0) };
+        return { id: String(row.id || ""), slug: String(row.slug || row.id || ""), title: String(row.title || "خدمة مناسبات"), providerId: String(row.providerId || row.ownerUid || row.providerName || row.id || ""), provider: String(row.providerName || "مقدم خدمة معتمد"), city: String(row.city || ""), category: String(row.category || row.categoryId || ""), categoryId: String(row.categoryId || ""), subcategory: String(row.subcategory || ""), subcategoryId: String(row.subcategoryId || ""), eventTypes: Array.isArray(row.eventTypes) ? row.eventTypes.map(String) : [], price: Number(first.price || 0), rating: Number(row.rating || 0), featured: row.featured === true };
       }).filter((item) => item.title && item.slug);
       setDiscoveryServices(mapped);
       setDiscoveryLoading(false);
@@ -278,10 +281,11 @@ function CustomerDashboardContent() {
   const latest = useMemo(() => orders.slice(0, 4), [orders]);
   const activeOrders = orders.filter(o => !["completed", "cancelled", "rejected"].includes(String(o.status)));
   const discoveryProviders = useMemo(() => {
-    const grouped = new Map<string, { id: string; name: string; city: string; count: number }>();
+    const grouped = new Map<string, { id: string; name: string; city: string; count: number; featured: boolean }>();
     discoveryServices.forEach((service) => {
-      const current = grouped.get(service.providerId) || { id: service.providerId, name: service.provider, city: service.city, count: 0 };
+      const current = grouped.get(service.providerId) || { id: service.providerId, name: service.provider, city: service.city, count: 0, featured: false };
       current.count += 1;
+      current.featured = current.featured || service.featured;
       if (!current.city && service.city) current.city = service.city;
       grouped.set(service.providerId, current);
     });
@@ -311,6 +315,7 @@ function CustomerDashboardContent() {
         {loading ? <section className="customer-panel customer-loading"><span className="customer-spinner" /> جارٍ تحميل مساحة العميل والتحقق من الحساب...</section> : <>
           {active === "overview" && <>
             <section className="customer-welcome"><div><span className="customer-kicker">مساحتك الخاصة لتنظيم مناسبتك</span><h2>كل تفاصيل مناسبتك، في مكان واحد.</h2><p>تابع طلباتك، راجع عروض مقدمي الخدمات، واحتفظ بخياراتك المفضلة بسهولة.</p></div><Link href="/account/dashboard/services">استكشف الخدمات <span>←</span></Link></section>
+            <section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">سوق متكامل للمناسبات</span><h2>تصفح الخدمات حسب التصنيف</h2><p>اختر المجال ثم انتقل إلى التخصصات المتاحة.</p></div><Link href="/account/dashboard/services">عرض الكل ←</Link></div><div className="customer-category-shortcuts">{(marketplaceCategories.some(x=>x.type==="service")?marketplaceCategories.filter(x=>x.type==="service"&&(x.level==="category"||!x.parentId)):serviceTaxonomy).slice(0,12).map(x=><Link key={x.id} href={"/account/dashboard/services?category="+encodeURIComponent(x.id)}>{x.name}<span>←</span></Link>)}</div></section><section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">خطط حسب نوع المناسبة</span><h2>التصفح حسب المناسبة</h2></div></div><div className="customer-event-shortcuts">{eventTaxonomy.map(x=><Link key={x.id} href={"/account/dashboard/services?event="+encodeURIComponent(x.id)}>{x.name}</Link>)}</div></section>
             <div className="customer-stats">
               <article><span className="customer-stat-icon">▤</span><small>إجمالي الطلبات</small><b>{orders.length}</b><em>جميع طلباتك المسجلة</em></article>
               <article><span className="customer-stat-icon">◷</span><small>طلبات قيد المتابعة</small><b>{activeOrders.length}</b><em>بانتظار الإجراء أو التنفيذ</em></article>
@@ -330,6 +335,7 @@ function CustomerDashboardContent() {
                 </article>)}
               </div> : <p className="customer-discovery-empty">لا توجد خدمات منشورة حالياً. ستظهر الخدمات المعتمدة هنا عند نشرها.</p>}
             </section>
+            <section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">اختيارات الإدارة</span><h2>مقدمو الخدمات المميزون</h2></div><Link href="/account/dashboard/services">استكشف الخدمات ←</Link></div>{discoveryProviders.some(x=>x.featured)?<div className="customer-provider-grid">{discoveryProviders.filter(x=>x.featured).slice(0,4).map(provider=><article className="customer-provider-card" key={provider.id}><span className="customer-provider-avatar">✦</span><div><h3>{provider.name}</h3><p>{provider.city||"المملكة العربية السعودية"} · {provider.count} خدمات</p></div><Link href={"/account/dashboard/services?provider="+encodeURIComponent(provider.name)}>عرض الخدمات</Link></article>)}</div>:<p className="customer-discovery-empty">ستظهر هنا حسابات مقدمي الخدمات التي تميزها الإدارة.</p>}</section><section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">الأكثر طلباً</span><h2>الخدمات الأكثر طلباً</h2></div></div>{orders.length&&discoveryServices.some(x=>orders.some(o=>o.serviceId===x.id))?<div className="customer-discovery-grid">{[...discoveryServices].map(service=>({...service,requestCount:orders.filter(o=>o.serviceId===service.id).length})).filter(x=>x.requestCount>0).sort((a,b)=>b.requestCount-a.requestCount).slice(0,4).map(service=><article className="customer-discovery-card" key={service.id}><span className="customer-discovery-tag">{service.category}</span><h3>{service.title}</h3><p>{service.requestCount} طلبات مسجلة</p><Link href={"/services/"+encodeURIComponent(service.slug)}>تفاصيل الخدمة</Link></article>)}</div>:<p className="customer-discovery-empty">ستظهر الخدمات الأكثر طلباً بعد توفر طلبات فعلية مرتبطة بالخدمات المنشورة.</p>}</section>{publishedOffers.length>0&&<section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">عروض المنصة</span><h2>العروض والباقات</h2></div></div><div className="customer-event-shortcuts">{publishedOffers.slice(0,6).map(offer=><article key={offer.id}><strong>{String(offer.title||"عرض خاص")}</strong><p>{String(offer.description||"")}</p></article>)}</div></section>}
             <section className="customer-panel customer-discovery-panel">
               <div className="customer-panel-head"><div><span className="customer-kicker">تعرّف على شركاء مناسبتك</span><h2>مقدمو الخدمات</h2></div><Link href="/account/dashboard/providers">عرض جميع مقدمي الخدمات ←</Link></div>
               {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل مقدمي الخدمات...</p> : discoveryProviders.length ? <div className="customer-provider-grid">
