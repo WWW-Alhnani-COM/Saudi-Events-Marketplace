@@ -73,7 +73,7 @@ service cloud.firestore {
         && (!('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus == 'pending')
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'accountType', 'businessName', 'commercialRegisterNumber', 'displayName',
-          'email', 'phone', 'city', 'categories', 'documentStatus', 'documentUrl', 'documentStoragePath', 'logoUrl',
+          'email', 'phone', 'city', 'categories', 'categoryAssignments', 'documentStatus', 'documentUrl', 'documentStoragePath', 'logoUrl',
           'businessType', 'description', 'status', 'documents', 'verificationStatus', 'createdAt', 'updatedAt'
         ]);
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
@@ -109,7 +109,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'businessName', 'displayName', 'description', 'logoUrl',
             'phone', 'whatsapp', 'email', 'city', 'serviceAreas',
-            'categories', 'website', 'socialLinks', 'updatedAt'
+            'categories', 'categoryAssignments', 'website', 'socialLinks', 'updatedAt'
           ]));
     }
 
@@ -125,7 +125,7 @@ service cloud.firestore {
         && request.resource.data.active == false
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'providerId', 'title', 'slug', 'categoryId', 'category',
-          'kind', 'city', 'description', 'pricingOptions', 'providerName', 'duration', 'minimumQuantity', 'maximumQuantity', 'status', 'active',
+          'kind', 'city', 'description', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'providerName', 'duration', 'minimumQuantity', 'maximumQuantity', 'status', 'active',
           'createdAt', 'updatedAt'
         ]);
       allow update: if isAdmin()
@@ -138,7 +138,7 @@ service cloud.firestore {
           && request.resource.data.active == resource.data.active
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'title', 'slug', 'description', 'categoryId', 'city',
-            'serviceAreas', 'pricingOptions', 'minimumQuantity',
+            'serviceAreas', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'minimumQuantity',
             'maximumQuantity', 'media', 'duration', 'options', 'updatedAt'
           ]));
       allow delete: if isAdmin()
