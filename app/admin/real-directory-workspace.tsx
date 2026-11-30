@@ -6,7 +6,7 @@ import { AdminChrome } from "./admin-chrome";
 import { firebaseAuth, firestore } from "../lib/firebase/client";
 
 type Row = Record<string, unknown> & { id: string };
-type ProviderRow = { id: string; uid: string; name: string; owner: string; commercialRegisterNumber: string; documentUrl: string; hasDocuments: boolean; logoUrl: string; email: string; phone: string; city: string; categories: string[]; accountType: string; status: string; createdAt: string; serviceCount: number; source: string };
+type ProviderRow = { id: string; uid: string; name: string; owner: string; commercialRegisterNumber: string; documentUrl: string; hasDocuments: boolean; logoUrl: string; email: string; phone: string; city: string; categories: string[]; categoryAssignments: {categoryId:string;categoryName:string;subcategoryIds:string[]}[]; accountType: string; status: string; createdAt: string; serviceCount: number; source: string };
 type CustomerRow = { id: string; name: string; email: string; phone: string; city: string; createdAt: string; active: boolean };
 type LeadRow = { id: string; companyName: string; city: string; category: string; website: string; publicPhone: string; publicEmail: string; sourceUrl: string; sourceName: string; status: string; verificationStatus: string; createdAt: string };
 
@@ -149,7 +149,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
           ownerUid: provider.uid, businessName: provider.name, displayName: provider.owner,
           commercialRegisterNumber: provider.commercialRegisterNumber,
           email: provider.email, phone: provider.phone, city: provider.city,
-          categories: provider.categories, accountType: provider.accountType === "شركة / مؤسسة" ? "business" : "individual",
+          categories: provider.categories, categoryAssignments: provider.categoryAssignments, accountType: provider.accountType === "شركة / مؤسسة" ? "business" : "individual",
           status: "approved", active: true, verificationStatus: "pending_manual_review",
           createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
         }, { merge: true });
