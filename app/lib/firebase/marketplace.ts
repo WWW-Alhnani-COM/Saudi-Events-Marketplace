@@ -2,7 +2,7 @@
 
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import {
-  addDoc, collection, doc, getDocs, query, serverTimestamp, where,
+  addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where,
   type DocumentData,
 } from "firebase/firestore";
 import { firebaseAuth, firestore } from "./client";
@@ -76,4 +76,57 @@ export async function getPublishedServices(): Promise<DocumentData[]> {
     where("active", "==", true),
   ));
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+
+export type ProviderWorkspaceData = {
+  profile: DocumentData;
+  providerId: string | null;
+  services: DocumentData[];
+  requests: DocumentData[];
+};
+
+export async function getProviderWorkspaceData(): Promise<ProviderWorkspaceData> {
+  const { auth, db } = requireFirebase();
+  const user = auth.currentUser;
+  if (!user) throw new Error("يجب تسجيل الدخول بحساب مقدم الخدمة.");
+
+  const [profileSnapshot, applicationSnapshot, providerSnapshot, serviceSnapshot] = await Promise.all([
+    getDoc(doc(db, "users", user.uid)),
+    getDoc(doc(db, "providerApplications", user.uid)),
+    getDocs(query(collection(db, "providers"), where("ownerUid", "==", user.uid))),
+    getDocs(query(collection(db, "services"), where("ownerUid", "==", user.uid))),
+  ]);
+
+  if (!profileSnapshot.exists()) throw new Error("لم يتم العثور على ملف الحساب.");
+  const profile = profileSnapshot.data();
+  if (!["provider", "provider_pending"].includes(String(profile.role)) || profile.active !== true) {
+    throw new Error("هذا الحساب غير مفعّل كحساب مقدم خدمة.");
+  }
+
+  const provider = providerSnapshot.docs[0];
+  const providerId = provider?.id ?? null;
+  const requestSnapshot = providerId
+    ? await getDocs(query(collection(db, "orders"), where("providerId", "==", providerId)))
+    : null;
+
+  return {
+    profile: {
+      ...profile,
+      application: applicationSnapshot.exists() ? applicationSnapshot.data() : null,
+      provider: provider?.data() ?? null,
+    },
+    providerId,
+    services: serviceSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
+    requests: requestSnapshot?.docs.map((item) => ({ id: item.id, ...item.data() })) ?? [],
+  };
+}
+
+export async function updateProviderOrderStatus(orderId: string, status: string) {
+  const { auth, db } = requireFirebase();
+  if (!auth.currentUser) throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+  await updateDoc(doc(db, "orders", orderId), {
+    status,
+    updatedAt: serverTimestamp(),
+  });
 }
