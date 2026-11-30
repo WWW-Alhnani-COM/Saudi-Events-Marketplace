@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const notes = String(body.notes || "").trim();
     const guestCount = Number(body.guestCount || 1);
     const customizations = body.customizations && typeof body.customizations === "object" ? body.customizations : {};
-    if (!serviceId || serviceId.length > 180 || serviceId.includes("/") || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000 || !city || city.length > 100 || !isValidEventDate(eventDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventTime) || !customerName || customerName.length > 120 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
+    if (!serviceId || serviceId.length > 180 || serviceId.includes("/") || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 1000 || !city || city.length > 100 || !isValidEventDate(eventDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventTime) || !customerName || customerName.length > 120 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
       return NextResponse.json({ error: "تحقق من اسم العميل وبيانات الطلب والكمية والمدينة." }, { status: 400 });
     }
 
