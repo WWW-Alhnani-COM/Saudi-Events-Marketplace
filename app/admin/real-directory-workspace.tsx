@@ -149,7 +149,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
           ownerUid: provider.uid, businessName: provider.name, displayName: provider.owner,
           commercialRegisterNumber: provider.commercialRegisterNumber,
           email: provider.email, phone: provider.phone, city: provider.city,
-          categories: provider.categories, categoryAssignments: provider.categoryAssignments, accountType: provider.accountType === "شركة / مؤسسة" ? "business" : "individual",
+          categories: provider.categories, categoryAssignments: provider.categoryAssignments, categoryKeys: provider.categoryAssignments.flatMap(item => item.subcategoryIds.map(id => item.categoryId + ":" + id)), accountType: provider.accountType === "شركة / مؤسسة" ? "business" : "individual",
           status: "approved", active: true, verificationStatus: "pending_manual_review",
           createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
         }, { merge: true });
