@@ -1,3 +1,18 @@
+## [0.20.1] - 2026-11-30
+
+### Changed
+- فصل نشر قواعد Firestore وفهارسه عن Firebase Storage حتى لا يمنع عدم تهيئة Storage نشر إعدادات قاعدة البيانات.
+- أصبح GitHub Actions ينشر `firestore:rules` و`firestore:indexes` فقط، مع إظهار إشعار واضح بأن نشر Storage مؤجل خلال الإصدار التجريبي.
+- إزالة اشتراط وجود ملف `storage.rules` من فحوص هذا المسار، مع الإبقاء على إعدادات وقواعد Storage في المستودع دون تعديل.
+
+### Safety
+- لا تتم تهيئة Firebase Storage أو إنشاء bucket أو نشر قواعد Storage ضمن هذا المسار.
+- لا يتم توسيع صلاحيات Firestore أو Storage؛ يستخدم النشر اعتماد حساب الخدمة الحالي.
+
+### Validation
+- التحقق الآلي من وجود ملفات إعداد Firestore وتطابق مساراتها في `firebase.json` قبل النشر.
+- يجب أن ينجح GitHub Actions بعد الدمج لتأكيد نشر قواعد Firestore وفهارسه فعلياً.
+
 ## [0.20.0] - 2026-11-30
 
 ### Added
