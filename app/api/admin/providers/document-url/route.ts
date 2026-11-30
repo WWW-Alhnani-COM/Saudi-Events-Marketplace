@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStorage } from "firebase-admin/storage";
-import { requireAdmin } from "../../../../../lib/firebase/admin-server";
+import { requireAdmin } from "../../../../lib/firebase/admin-server";
 
 export async function POST(request: Request) {
   try {
