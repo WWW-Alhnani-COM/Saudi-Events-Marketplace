@@ -17,7 +17,7 @@ export async function POST(request: Request) {
 
     const body = await request.json() as {
       serviceId?: string; pricingIndex?: number; quantity?: number; eventDate?: string;
-      eventTime?: string; city?: string; venue?: string; guestCount?: number; notes?: string;
+      eventTime?: string; city?: string; venue?: string; guestCount?: number; notes?: string; customizations?: Record<string, unknown>;
     };
     const serviceId = String(body.serviceId || "").trim();
     const pricingIndex = Number(body.pricingIndex);
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     const eventTime = String(body.eventTime || "").trim();
     const venue = String(body.venue || "").trim();
     const notes = String(body.notes || "").trim();
-    const guestCount = Number(body.guestCount || 1);
+    const guestCount = Number(body.guestCount || 1);\n    const customizations = body.customizations && typeof body.customizations === "object" ? body.customizations : {};
     if (!serviceId || serviceId.length > 180 || serviceId.includes("/") || !Number.isInteger(pricingIndex) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100000 || !city || city.length > 100 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(eventTime) || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
       return NextResponse.json({ error: "تحقق من بيانات الطلب والكمية والمدينة." }, { status: 400 });
     }
@@ -61,6 +61,20 @@ export async function POST(request: Request) {
         const slots = Array.isArray(availability.timeSlots) ? availability.timeSlots as {start?:string;end?:string}[] : [];
         if (slots.length && !slots.some((slot) => String(slot.start || "") <= eventTime && String(slot.end || "") > eventTime)) throw new Error("TIME_UNAVAILABLE");
       }
+      const optionDefinitions = Array.isArray(service.options) ? service.options as {id?:string;type?:string;required?:boolean;choices?:string[];min?:number;max?:number}[] : [];
+      const allowedOptionIds = new Set(optionDefinitions.map((option) => String(option.id || "")));
+      if (Object.keys(customizations).some((key) => !allowedOptionIds.has(key))) throw new Error("INVALID_CUSTOMIZATION");
+      for (const option of optionDefinitions) {
+        const value = customizations[String(option.id || "")];
+        if (option.required === true && (value === undefined || value === null || String(value).trim() === "")) throw new Error("INVALID_CUSTOMIZATION");
+        if (value === undefined || value === null || String(value) === "") continue;
+        if (option.type === "select" && (!Array.isArray(option.choices) || !option.choices.includes(String(value)))) throw new Error("INVALID_CUSTOMIZATION");
+        if (option.type === "number") {
+          const numeric = Number(value);
+          if (!Number.isFinite(numeric) || (typeof option.min === "number" && numeric < option.min) || (typeof option.max === "number" && numeric > option.max)) throw new Error("INVALID_CUSTOMIZATION");
+        }
+        if (option.type === "text" && String(value).length > 500) throw new Error("INVALID_CUSTOMIZATION");
+      }
       const pricingOptions = Array.isArray(service.pricingOptions) ? service.pricingOptions as {label?:string;unit?:string;price?:number}[] : [];
       const selected = pricingOptions[pricingIndex];
       if (!selected || !Number.isFinite(Number(selected.price)) || Number(selected.price) < 0) throw new Error("INVALID_PRICING");
@@ -84,7 +98,7 @@ export async function POST(request: Request) {
         city,
         venue,
         guestCount,
-        items: [{ pricingLabel: String(selected.label || ""), unit: String(selected.unit || ""), quantity, unitPrice, total }],
+        items: [{ pricingLabel: String(selected.label || ""), unit: String(selected.unit || ""), quantity, unitPrice, total, customizations }],
         notes,
         status: "new",
         createdAt: FieldValue.serverTimestamp(),
@@ -103,7 +117,7 @@ export async function POST(request: Request) {
     const code = error instanceof Error ? error.message : "";
     const status = code === "SERVICE_NOT_FOUND" || code === "PROVIDER_NOT_FOUND" ? 404
       : code === "SERVICE_NOT_PUBLISHED" || code === "PROVIDER_NOT_VERIFIED" ? 409
-      : code === "INVALID_PRICING" || code === "INVALID_QUANTITY" || code === "INVALID_TOTAL" ? 400
+      : code === "INVALID_PRICING" || code === "INVALID_QUANTITY" || code === "INVALID_TOTAL" || code === "INVALID_CUSTOMIZATION" ? 400
       : code === "SLOT_ALREADY_BOOKED" || code === "DATE_UNAVAILABLE" || code === "TIME_UNAVAILABLE" ? 409
       : code.includes("not configured") ? 503 : 500;
     const message = code === "SERVICE_NOT_FOUND" ? "الخدمة غير موجودة."
@@ -113,6 +127,7 @@ export async function POST(request: Request) {
       : code === "INVALID_PRICING" ? "خيار التسعير غير صالح."
       : code === "INVALID_QUANTITY" ? "الكمية خارج الحدود المسموح بها."
       : code === "INVALID_TOTAL" ? "إجمالي الطلب غير صالح."
+      : code === "INVALID_CUSTOMIZATION" ? "تحقق من خيارات تخصيص الخدمة المطلوبة."
       : code === "SLOT_ALREADY_BOOKED" ? "هذا الموعد محجوز بالفعل. اختر موعداً آخر."
       : code === "DATE_UNAVAILABLE" ? "مقدم الخدمة غير متاح في هذا التاريخ."
       : code === "TIME_UNAVAILABLE" ? "الوقت المحدد خارج أوقات التوافر المسجلة لمقدم الخدمة."
