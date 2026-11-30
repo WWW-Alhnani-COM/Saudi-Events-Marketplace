@@ -90,7 +90,7 @@ export async function POST(request: Request) {
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
-      transaction.create(slotRef, { serviceId, providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+      transaction.set(slotRef, { serviceId, providerId, customerUid: caller.uid, orderId: orderRef.id, eventDate, eventTime, status: "new", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
       transaction.update(serviceRef, {
         popularityCount: FieldValue.increment(1),
         updatedAt: FieldValue.serverTimestamp(),
