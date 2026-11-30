@@ -1,3 +1,24 @@
+## [0.12.0] - 2026-11-30
+
+### Added
+- Connect provider registration, sign-in, password recovery, profile, services, and incoming orders to Firebase.
+- Upload provider business documents and logos to private Firebase Storage paths with owner/admin access rules.
+- Create customer quote requests from published services and store them as Firestore orders tied to approved providers.
+- Add provider quotations, customer accept/reject actions, in-app notifications, and order-linked real-time messaging.
+- Replace seeded admin operational records with Firestore-backed dashboard metrics, order management, categories, subscriptions, banners, notifications, audit visibility, and role visibility.
+- Add admin service moderation and subscription creation/activation after external payment verification.
+- Extend Firestore rules, query indexes, Storage rules, and the Firebase deployment workflow.
+
+### Security
+- Enforce customer/provider ownership checks for orders, quotations, and conversations.
+- Keep provider application documents private to their owner and active administrators.
+- Keep administrator role changes and audit writes outside customer/provider browser permissions.
+
+### Limitations
+- Subscription activation in the admin UI is manual after payment verification; no payment gateway or financial settlement integration is included.
+- Notifications are in-app Firestore records; push, SMS, and WhatsApp delivery are not configured.
+- Service gallery uploads and automated audit event generation remain outside this integration.
+
 ## [0.11.5] - 2026-11-30
 
 ### Added
