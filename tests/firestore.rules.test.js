@@ -350,6 +350,10 @@ test("customers cannot directly forge booking-slot reservations", async () => {
     providerId: "provider-1", customerUid: "customer-1", orderId: "forged-order",
     eventDate: "2027-01-01", eventTime: "18:00", status: "new",
   }));
+  await assertFails(setDoc(doc(db, "bookingSlotLocks/provider-1_2027-01-01_18-00"), {
+    providerId: "provider-1", customerUid: "customer-1", orderId: "forged-order",
+    eventDate: "2027-01-01", eventTime: "18:00", durationMinutes: 60, status: "new",
+  }));
 });
 
 test("providers cannot directly modify server-managed availability records", async () => {
