@@ -19,12 +19,14 @@ export function AvailabilityManager() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    if (!firebaseAuth || !firestore) return;
+    const auth = firebaseAuth;
+    const db = firestore;
+    if (!auth || !db) return;
     let active = true;
-    const unsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (!user) { if (active) { setProviderId(""); setMessage("سجّل الدخول بحساب مقدم الخدمة للوصول إلى إدارة المواعيد."); } return; }
       try {
-        const result = await getDocs(query(collection(firestore, "providers"), where("ownerUid", "==", user.uid)));
+        const result = await getDocs(query(collection(db, "providers"), where("ownerUid", "==", user.uid)));
         if (!active) return;
         if (result.empty) { setProviderId(""); setMessage("لم يتم العثور على ملف مقدم الخدمة."); }
         else setProviderId(result.docs[0].id);
