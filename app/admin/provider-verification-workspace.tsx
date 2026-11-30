@@ -49,11 +49,23 @@ export function ProviderVerificationWorkspace() {
           city: String(app.city || provider.city || ""), businessName: String(app.businessName || provider.businessName || ""),
           accountType: String(app.accountType || provider.accountType || "individual"),
           status: String(app.verificationStatus || provider.verificationStatus || (app.documentStatus === "uploaded" ? "pending" : "not_uploaded")),
-          documents: rawDocs, legacyDocumentUrl: String(app.documentUrl || ""),
-          reason: String(app.verificationReason || ""),
+          documents: rawDocs, legacyDocumentUrl: String(app.documentUrl || provider.documentUrl || ""),
+          reason: String(app.verificationReason || provider.verificationReason || ""),
         } satisfies ProviderVerification;
       });
-      setRows(mapped.sort((a,b) => (a.status === "verified" ? 1 : 0) - (b.status === "verified" ? 1 : 0)));
+      const knownUids = new Set(mapped.map(row => row.uid));
+      const providerOnly = providers.docs.filter(item => !knownUids.has(String(item.data().ownerUid || item.id))).map(item => {
+        const data = item.data();
+        return {
+          uid: String(data.ownerUid || item.id), name: String(data.displayName || "مقدم خدمة"),
+          email: String(data.email || ""), phone: String(data.phone || ""), city: String(data.city || ""),
+          businessName: String(data.businessName || ""), accountType: String(data.accountType || "individual"),
+          status: String(data.verificationStatus || "pending"),
+          documents: Array.isArray(data.documents) ? data.documents as VerificationDocument[] : [],
+          legacyDocumentUrl: String(data.documentUrl || ""), reason: String(data.verificationReason || ""),
+        } satisfies ProviderVerification;
+      });
+      setRows([...mapped,...providerOnly].sort((a,b) => (a.status === "verified" ? 1 : 0) - (b.status === "verified" ? 1 : 0)));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذر تحميل طلبات التوثيق.");
     } finally { setLoading(false); }
@@ -109,7 +121,7 @@ export function ProviderVerificationWorkspace() {
           <td><b>{row.name}</b><small>{row.email}</small><small>{row.phone}</small><small>UID: {row.uid}</small></td>
           <td>{row.businessName || "—"}<small>{row.accountType === "business" ? "شركة / مؤسسة" : "فرد مستقل"} · {row.city || "—"}</small></td>
           <td><div className="verification-documents">
-            {row.documents.map((doc,index) => <a key={index} href={doc.url} target="_blank" rel="noreferrer">{doc.label || documentTypes[String(doc.type)] || "وثيقة مرفوعة"} ↗</a>)}
+            {row.documents.map((doc,index) => <a key={index} href={doc.url || "#"} target="_blank" rel="noreferrer">{doc.label || documentTypes[String(doc.type)] || "وثيقة مرفوعة"} ↗</a>)}
             {row.legacyDocumentUrl && <a href={row.legacyDocumentUrl} target="_blank" rel="noreferrer">وثيقة النشاط السابقة ↗</a>}
             {!row.documents.length && !row.legacyDocumentUrl && <span>لم يرفع مستندات بعد</span>}
           </div></td>
