@@ -156,8 +156,9 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
         batch.update(doc(db, "users", provider.uid), { role: "provider", updatedAt: serverTimestamp() });
       }
       await batch.commit();
-      if (nextStatus === "approved" && firebaseAuth.currentUser) {
-        const token = await firebaseAuth.currentUser.getIdToken();
+      const currentUser = firebaseAuth?.currentUser;
+      if (nextStatus === "approved" && currentUser) {
+        const token = await currentUser.getIdToken();
         const response = await fetch("/api/admin/notifications", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ recipientUid: provider.uid, title: "تم اعتماد حساب مقدم الخدمة", message: "تم اعتماد طلب انضمامك. يمكنك الآن إضافة خدماتك وإدارتها." }) });
         if (!response.ok) setNotice("تم اعتماد حساب مقدم الخدمة، لكن تعذر إرسال إشعار الاعتماد.");
         else setNotice("تم اعتماد حساب مقدم الخدمة وإنشاء ملفه في قاعدة البيانات. حالة التحقق التجاري تبقى بحاجة إلى مراجعة مستقلة.");
