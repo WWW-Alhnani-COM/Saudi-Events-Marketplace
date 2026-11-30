@@ -341,6 +341,9 @@ test("provider can create a quotation only for an order they own", async () => {
   await assertSucceeds(updateDoc(doc(customerDb, "quotations/owned-quote"), {
     status: "revision_requested", customerNotes: "يرجى توضيح تفاصيل التجهيز", updatedAt: Date.now(),
   }));
+  await assertFails(updateDoc(doc(customerDb, "quotations/owned-quote"), {
+    status: "accepted", updatedAt: Date.now(),
+  }));
 });
 
 
