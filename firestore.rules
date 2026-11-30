@@ -80,7 +80,7 @@ service cloud.firestore {
         && (!('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus == 'pending')
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'accountType', 'businessName', 'commercialRegisterNumber', 'displayName',
-          'email', 'phone', 'city', 'categories', 'categoryAssignments', 'categoryKeys', 'documentStatus', 'documentUrl', 'documentStoragePath', 'logoUrl',
+          'email', 'phone', 'city', 'categories', 'categoryAssignments', 'categoryKeys', 'categoryIds', 'documentStatus', 'documentUrl', 'documentStoragePath', 'logoUrl',
           'businessType', 'description', 'status', 'documents', 'verificationStatus', 'createdAt', 'updatedAt'
         ]);
       allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
@@ -116,7 +116,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'businessName', 'displayName', 'description', 'logoUrl',
             'phone', 'whatsapp', 'email', 'city', 'serviceAreas',
-            'categories', 'categoryAssignments', 'categoryKeys', 'website', 'socialLinks', 'updatedAt'
+            'categories', 'categoryAssignments', 'categoryKeys', 'categoryIds', 'website', 'socialLinks', 'updatedAt'
           ]));
     }
 
