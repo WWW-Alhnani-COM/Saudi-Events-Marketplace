@@ -77,6 +77,14 @@ test("provider private profile is readable by its owner", async () => {
   await assertSucceeds(getDoc(doc(db, "providers/provider-1")));
 });
 
+test("provider cannot change administrator-controlled category assignments", async () => {
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  await assertFails(updateDoc(doc(db, "providers/provider-1"), {
+    categoryAssignments: [{ categoryId: "venues", categoryName: "Venues", subcategoryIds: ["wedding-halls"] }],
+    categoryKeys: ["venues:wedding-halls"], categoryIds: ["venues", "wedding-halls"], updatedAt: Date.now(),
+  }));
+});
+
 test("provider private profile is not readable by another customer", async () => {
   const db = testEnv.authenticatedContext("customer-1").firestore();
   await assertFails(getDoc(doc(db, "providers/provider-1")));
