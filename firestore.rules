@@ -143,7 +143,7 @@ service cloud.firestore {
         && request.resource.data.active == false
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'providerId', 'title', 'slug', 'categoryId', 'category',
-          'kind', 'city', 'description', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'providerName', 'duration', 'minimumQuantity', 'maximumQuantity', 'status', 'active',
+          'kind', 'city', 'description', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'providerName', 'duration', 'minimumQuantity', 'maximumQuantity', 'options', 'status', 'active',
           'createdAt', 'updatedAt'
         ]);
       allow update: if isAdmin()
@@ -320,7 +320,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.serviceSlug is string
         && request.resource.data.serviceSlug.size() > 0
-        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceId', 'serviceSlug', 'serviceTitle', 'providerUid', 'providerName', 'city', 'pricingOptionId', 'pricingLabel', 'unit', 'unitPrice', 'quantity', 'estimatedTotal', 'eventDate', 'guestCount', 'customizationNotes', 'createdAt', 'updatedAt']);
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceId', 'serviceSlug', 'serviceTitle', 'providerUid', 'providerName', 'city', 'pricingOptionId', 'pricingLabel', 'unit', 'unitPrice', 'quantity', 'estimatedTotal', 'eventDate', 'guestCount', 'customizationNotes', 'customizations', 'createdAt', 'updatedAt']);
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
