@@ -98,7 +98,8 @@ function CustomerDashboardContent() {
   );
 
   function navigateCustomerSection(key: string) {
-    if (key === "services") router.push("/account/dashboard/services");
+    if (key === "payments") router.push("/account/payments");
+    else if (key === "services") router.push("/account/dashboard/services");
     else if (key === "providers") router.push("/account/dashboard/providers");
     else router.push(`/account/dashboard?section=${encodeURIComponent(key)}`);
   }
