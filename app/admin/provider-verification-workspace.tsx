@@ -49,7 +49,7 @@ export function ProviderVerificationWorkspace() {
           email: String(app.email || provider.email || ""), phone: String(app.phone || provider.phone || ""),
           city: String(app.city || provider.city || ""), businessName: String(app.businessName || provider.businessName || ""),
           accountType: String(app.accountType || provider.accountType || "individual"),
-          status: String(app.verificationStatus || provider.verificationStatus || (app.documentStatus === "uploaded" ? "pending" : "not_uploaded")),
+          status: (() => { const current = String(app.verificationStatus || provider.verificationStatus || "pending"); const hasDocs = applicationDocs.length > 0 || Boolean(app.documentUrl || provider.documentUrl); return current === "pending" && !hasDocs ? "not_uploaded" : current; })(),
           documents: applicationDocs, legacyDocumentUrl: String(app.documentUrl || provider.documentUrl || ""),
           reason: String(app.verificationReason || provider.verificationReason || ""),
         } satisfies ProviderVerification;
