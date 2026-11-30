@@ -34,9 +34,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ revie
           const count = Number(serviceSnap.data()?.ratingCount || 0) + 1;
           tx.update(serviceRef, { ratingSum: sum, ratingCount: count, rating: Number((sum / count).toFixed(2)), updatedAt: FieldValue.serverTimestamp() });
         }
-        const noticeRef = db.collection("notifications").doc();
-        tx.create(noticeRef, { recipientUid: String(review.customerUid), title: "تم اعتماد تقييمك", message: "تمت مراجعة تقييمك ونشره على المنصة.", type: "review_moderated", reviewId, isRead: false, createdAt: FieldValue.serverTimestamp() });
       }
+      const noticeRef = db.collection("notifications").doc();
+      tx.create(noticeRef, { recipientUid: String(review.customerUid), title: status === "approved" ? "تم اعتماد تقييمك" : "لم يتم اعتماد تقييمك", message: status === "approved" ? "تمت مراجعة تقييمك ونشره على المنصة." : "لم يجتز التقييم مراجعة الإدارة ولم يتم نشره.", type: "review_moderated", reviewId, isRead: false, createdAt: FieldValue.serverTimestamp() });
     });
     return NextResponse.json({ ok: true, status });
   } catch (error) {
