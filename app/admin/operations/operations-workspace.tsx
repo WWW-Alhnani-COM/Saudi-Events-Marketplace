@@ -27,7 +27,7 @@ function Metric({label,value,detail}:{label:string;value:number;detail:string}) 
 export function OperationsWorkspace() {
   const [data,setData] = useState<Dataset>(empty);
   const [ready,setReady] = useState(() => !firestore);
-  const [errors,setErrors] = useState<string[]>(() => firestore ? [] : ["Firebase غير مهيأ؛ لا يمكن قراءة البيانات الحية."]);
+  const [errors,setErrors] = useState<string[]>(() => firestore ? [] : ["الخدمة غير متاحة حالياً؛ لا يمكن قراءة البيانات."]);
   const [from,setFrom] = useState(() => { const d=new Date(); d.setDate(d.getDate()-29); return dateKey(d); });
   const [to,setTo] = useState(() => dateKey(new Date()));
   const [entity,setEntity] = useState<keyof Dataset>("orders");
@@ -71,7 +71,7 @@ export function OperationsWorkspace() {
   const total = sources.reduce((sum,key)=>sum+filtered[key].length,0);
   const trackingRows = filtered[entity].filter(item => JSON.stringify(item).toLowerCase().includes(trackingSearch.toLowerCase())).slice(0,50);
   return <AdminChrome page="operations"><main className="ops-page" dir="rtl">
-    <header className="ops-header"><div><small>إدارة المنصة / التحليلات</small><h1>مركز الأداء والتتبع</h1><p>مؤشرات مستمدة من مجموعات Firestore المتاحة لحساب الإدارة.</p></div></header>
+    <header className="ops-header"><div><small>إدارة المنصة / التحليلات</small><h1>مركز الأداء والتتبع</h1><p>مؤشرات تشغيلية مباشرة من بيانات المنصة.</p></div></header>
     <section className="ops-filters"><label>من تاريخ<input type="date" value={from} max={to} onChange={e=>setFrom(e.target.value)}/></label><label>إلى تاريخ<input type="date" value={to} min={from} onChange={e=>setTo(e.target.value)}/></label><label>تحليل الحالة<select value={entity} onChange={e=>setEntity(e.target.value as keyof Dataset)}>{sources.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label><button type="button" onClick={()=>{const d=new Date();setTo(dateKey(d));d.setDate(d.getDate()-29);setFrom(dateKey(d));}}>آخر 30 يوماً</button></section>
     {!ready&&<p className="ops-info">جارٍ تحميل بيانات المنصة...</p>}
     {errors.length>0&&<div className="ops-warning"><strong>بعض مصادر البيانات غير متاحة</strong>{errors.map((e,i)=><p key={i}>{e}</p>)}</div>}
@@ -90,6 +90,6 @@ export function OperationsWorkspace() {
       <article className="ops-panel ops-chart-wide"><div className="ops-panel-head"><h2>مقارنة مجموعات المنصة</h2><span>عدد السجلات ضمن الفترة</span></div><div className="ops-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={sources.map(key=>({name:labels[key],count:filtered[key].length}))}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{fontSize:11}}/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="count" name="السجلات" fill="#168b73" radius={[7,7,0,0]}/></BarChart></ResponsiveContainer></div></article>
     </section>
     <section className="ops-panel ops-tracking"><div className="ops-panel-head"><h2>تتبع السجلات بالتفصيل</h2><span>{labels[entity]} · {trackingRows.length} من أصل {filtered[entity].length}</span></div><input className="ops-search" value={trackingSearch} onChange={e=>setTrackingSearch(e.target.value)} placeholder="ابحث بمعرّف العميل أو مقدم الخدمة أو الطلب أو الحالة..."/><div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>المعرّف</th><th>الاسم أو المرجع</th><th>الحالة</th><th>تاريخ الإنشاء</th></tr></thead><tbody>{trackingRows.map(item=><tr key={item.id}><td>{item.id}</td><td>{String(item.displayName||item.businessName||item.title||item.subject||item.email||item.customerUid||item.providerId||item.ownerUid||"—")}</td><td>{String(item.status||"—")}</td><td>{asDate(item.createdAt)?.toLocaleString("ar-SA")||"—"}</td></tr>)}{trackingRows.length===0&&<tr><td colSpan={4}>لا توجد سجلات مطابقة.</td></tr>}</tbody></table></div></section>
-    <p className="ops-footnote">ملاحظة دقة: الأرقام تعكس المستندات التي يستطيع حساب الإدارة قراءتها حالياً، ولا تُحسب كإحصاءات مكتملة إذا كانت بعض المجموعات غير متاحة أو كانت تواريخ الإنشاء غير مسجلة. بيانات الواجهة التجريبية المحلية لا تظهر هنا.</p>
+    <p className="ops-footnote">تعكس المؤشرات السجلات المتاحة ضمن الفترة المحددة. قد تختلف النتائج عند غياب تواريخ الإنشاء أو تعذر الوصول إلى بعض البيانات.</p>
   </main></AdminChrome>;
 }
