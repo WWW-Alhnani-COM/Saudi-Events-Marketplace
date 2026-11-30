@@ -34,7 +34,7 @@ function statusLabel(value: unknown) {
   const labels: Record<string, string> = {
     new: "طلب جديد", pending: "قيد المراجعة", accepted: "مقبول",
     confirmed: "مؤكد", in_progress: "قيد التنفيذ", completed: "مكتمل",
-    cancelled: "ملغي", rejected: "مرفوض", sent: "عرض سعر مرسل",
+    cancelled: "ملغي", rejected: "مرفوض", sent: "عرض سعر مرسل", revision_requested: "بانتظار تعديل عرض السعر",
   };
   const key = String(value || "new");
   return labels[key] || key;
