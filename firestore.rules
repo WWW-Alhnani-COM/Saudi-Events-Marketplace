@@ -322,14 +322,14 @@ service cloud.firestore {
 
     // Financial records are server-written only; clients can read only their own records.
     match /platformSettings/{settingId} {
-      allow read: if isAdmin();
+      allow read: if canManageFinance();
       allow create, update, delete: if false;
     }
 
     match /financialEntries/{entryId} {
       allow read: if (signedIn()
         && (resource.data.customerUid == request.auth.uid || resource.data.providerUid == request.auth.uid))
-        || isAdmin();
+        || canManageFinance();
       allow create, update, delete: if false;
     }
 
