@@ -98,7 +98,11 @@ export async function POST(request: Request) {
     if (grouped.size > 10) return NextResponse.json({ error: "يمكن تقسيم السلة إلى 10 مقدمي خدمات كحد أقصى في الطلب الواحد." }, { status: 400 });
 
     const orderRefs = [...grouped.keys()].map(() => db.collection("orders").doc());
-    const durationMinutesByProvider = [...grouped.values()].map((providerEntries) => Math.max(5, ...providerEntries.map((entry) => Number(entry.service.durationMinutes || 60))));
+    const durationMinutesByProvider = [...grouped.values()].map((providerEntries) => {
+      const durations = providerEntries.map((entry) => Number(entry.service.durationMinutes ?? 60));
+      if (durations.some((duration) => !Number.isInteger(duration) || duration < 5 || duration > 720)) throw new Error("INVALID_DURATION");
+      return Math.max(...durations);
+    });
     const lockIdsByProvider = [...grouped.entries()].map(([providerId], providerIndex) => {
       const durationMinutes = durationMinutesByProvider[providerIndex];
       if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 720) throw new Error("INVALID_DURATION");
