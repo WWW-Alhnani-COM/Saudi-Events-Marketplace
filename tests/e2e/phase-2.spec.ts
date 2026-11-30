@@ -126,14 +126,44 @@ test.describe("Phase 2 - communication and engagement (Firebase Emulator)", () =
   test("customer can sign in and open the communication, review and complaint screens", async ({ page }) => {
     await signInCustomer(page);
 
-    await page.goto("/account/messages");
-    await expect(page.getByRole("heading", { name: "محادثاتي" })).toBeVisible();
+    await page.goto("/messages/e2e-order-pending");
+    await expect(page.getByRole("heading", { name: "محادثة الطلب" })).toBeVisible();
+    await page.getByLabel("رسالتك").fill("رسالة أُرسلت من واجهة المتصفح");
+    await page.getByRole("button", { name: "إرسال الرسالة" }).click();
+    await expect(page.getByText("رسالة أُرسلت من واجهة المتصفح")).toBeVisible();
 
     await page.goto("/account/reviews");
     await expect(page.getByRole("heading", { name: "تقييماتي" })).toBeVisible();
+    const reviewOrder = page.locator(".team-member").filter({ hasText: "e2e-order-ui-completed" });
+    await expect(reviewOrder).toBeVisible();
+    await reviewOrder.getByRole("button", { name: "إرسال التقييم" }).click();
+    await expect(page.getByText("تم إرسال تقييمك، وهو بانتظار مراجعة الإدارة قبل نشره.")).toBeVisible();
 
     await page.goto("/account/complaints");
     await expect(page.getByRole("heading", { name: "الشكاوى والنزاعات" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "تقديم الشكوى" })).toBeVisible();
+    await page.getByLabel("عنوان الشكوى").fill("شكوى من واجهة المتصفح");
+    await page.getByLabel("تفاصيل الشكوى").fill("تفاصيل شكوى تجريبية أُنشئت من واجهة المستخدم للتحقق من دورة المتابعة.");
+    await page.getByRole("button", { name: "تقديم الشكوى" }).click();
+    await expect(page.getByText("تم تسجيل الشكوى وإضافتها إلى سجل المتابعة.")).toBeVisible();
+
+    await page.goto("/admin/login");
+    await page.getByLabel("البريد الإلكتروني").fill(accounts.admin.email);
+    await page.getByLabel("كلمة المرور").fill(accounts.admin.password);
+    await page.getByRole("button", { name: "تسجيل الدخول" }).click();
+    await expect(page).toHaveURL(/admin\/dashboard/);
+
+    await page.goto("/admin/reviews");
+    const pendingReview = page.locator(".team-member").filter({ hasText: "e2e-order-ui-completed" });
+    await expect(pendingReview).toBeVisible();
+    await pendingReview.getByRole("button", { name: "اعتماد" }).click();
+    await expect(page.getByText("تم اعتماد التقييم وتحديث متوسط التقييم.")).toBeVisible();
+
+    await page.goto("/admin/support");
+    const ticket = page.getByRole("button", { name: /شكوى من واجهة المتصفح/ });
+    await expect(ticket).toBeVisible();
+    await ticket.click();
+    await page.getByLabel("إرسال رد إلى صاحب البلاغ").fill("رد الإدارة التجريبي من واجهة المستخدم.");
+    await page.getByRole("button", { name: "إرسال الرد" }).click();
+    await expect(page.getByText("رد الإدارة التجريبي من واجهة المستخدم.")).toBeVisible();
   });
 });
