@@ -238,7 +238,7 @@ function CustomerDashboardContent() {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "تعذر تحديث عرض السعر.");
-      setMessage(status === "accepted" ? "تم قبول عرض السعر وتحديث الطلب وتأكيد حجز الموعد." : status === "rejected" ? "تم رفض عرض السعر." : "تم إرسال طلب تعديل العرض إلى مقدم الخدمة.");
+      setMessage(status === "accepted" ? "تم قبول عرض السعر وتأكيد الطلب داخلياً وحجز الموعد. لا توجد عملية دفع إلكتروني أو تحصيل أموال." : status === "rejected" ? "تم رفض عرض السعر." : "تم إرسال طلب تعديل العرض إلى مقدم الخدمة.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "تعذر تحديث عرض السعر."); }
   }
 
