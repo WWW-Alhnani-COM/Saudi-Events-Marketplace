@@ -69,6 +69,7 @@ export async function POST(request: Request) {
         if (option.required === true && (value === undefined || value === null || String(value).trim() === "")) throw new Error("INVALID_CUSTOMIZATION");
         if (value === undefined || value === null || String(value) === "") continue;
         if (option.type === "select" && (!Array.isArray(option.choices) || !option.choices.includes(String(value)))) throw new Error("INVALID_CUSTOMIZATION");
+        if (option.type === "boolean" && !["true", "false"].includes(String(value))) throw new Error("INVALID_CUSTOMIZATION");
         if (option.type === "number") {
           const numeric = Number(value);
           if (!Number.isFinite(numeric) || (typeof option.min === "number" && numeric < option.min) || (typeof option.max === "number" && numeric > option.max)) throw new Error("INVALID_CUSTOMIZATION");
