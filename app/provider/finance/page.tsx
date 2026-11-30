@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { onAuthStateChanged } from "firebase/auth";
 import { firebaseAuth } from "../../lib/firebase/client";
@@ -16,7 +16,7 @@ export default function ProviderFinancePage(){
  async function call(method:"GET"|"POST",body?:Record<string,unknown>){const user=firebaseAuth?.currentUser;if(!user)throw new Error("سجّل الدخول للمتابعة.");const token=await user.getIdToken();const response=await fetch("/api/provider/finance",{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});const result=await response.json();if(!response.ok)throw new Error(result.error||"تعذر تنفيذ العملية.");return result;}
  async function refresh(){try{setData(await call("GET") as Finance);}catch(e){setMessage(e instanceof Error?e.message:"تعذر تحميل السجل المالي.");}}
  useEffect(()=>{if(uid)void refresh();},[uid]);
- async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setMessage("");try{await call("POST",{amount:Number(amount),note});setAmount("");setNote("");setMessage("تم إرسال طلب السحب التجريبي للمراجعة. لم يتم تحويل أي أموال.");await refresh();}catch(e){setMessage(e instanceof Error?e.message:"تعذر إرسال الطلب.");}finally{setBusy(false);}}
+ async function submit(e:FormEvent){e.preventDefault();setBusy(true);setMessage("");try{await call("POST",{amount:Number(amount),note});setAmount("");setNote("");setMessage("تم إرسال طلب السحب التجريبي للمراجعة. لم يتم تحويل أي أموال.");await refresh();}catch(e){setMessage(e instanceof Error?e.message:"تعذر إرسال الطلب.");}finally{setBusy(false);}}
  return <main dir="rtl" style={{maxWidth:1100,margin:"32px auto",padding:"0 18px",fontFamily:"inherit"}}>
   <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><div><small>مساحة مقدم الخدمة</small><h1>المستحقات والسجل المالي</h1><p>عرض تجريبي داخلي للمبالغ المسجلة من الطلبات المكتملة.</p></div><Link href="/provider/dashboard">العودة إلى لوحة مقدم الخدمة</Link></header>
   <div role="note" style={{padding:16,border:"1px solid #d9a441",borderRadius:12,margin:"18px 0"}}><strong>تنبيه: نظام مالي تجريبي</strong><p>لا توجد بوابة دفع مرتبطة ولا تحويلات مالية فعلية. طلب السحب هنا يرسل طلب مراجعة داخلياً فقط.</p></div>
