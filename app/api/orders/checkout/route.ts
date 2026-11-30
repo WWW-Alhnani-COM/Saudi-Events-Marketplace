@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminServices } from "../../../lib/firebase/admin-server";
+import { getBookingLockIds, isValidEventDate } from "../../../lib/booking-rules.js";
 
 type CartEntry = { id: string; data: Record<string, unknown> };
 type ServiceEntry = { cart: CartEntry; service: Record<string, unknown>; provider: Record<string, unknown>; providerId: string; serviceId: string; quantity: number; unitPrice: number; total: number; pricingLabel: string; unit: string };
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
     const venue = String(body.venue || "").trim();
     const notes = String(body.notes || "").trim();
     const guestCount = Number(body.guestCount || 1);
-    if (!datePattern.test(eventDate) || !timePattern.test(eventTime) || !city || city.length > 100 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
+    if (!isValidEventDate(eventDate) || !timePattern.test(eventTime) || !city || city.length > 100 || venue.length > 300 || notes.length > 4000 || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000) {
       return NextResponse.json({ error: "تحقق من تاريخ ووقت المناسبة والمدينة وبقية البيانات." }, { status: 400 });
     }
 
@@ -103,17 +104,9 @@ export async function POST(request: Request) {
       if (durations.some((duration) => !Number.isInteger(duration) || duration < 5 || duration > 720)) throw new Error("INVALID_DURATION");
       return Math.max(...durations);
     });
-    const lockIdsByProvider = [...grouped.entries()].map(([providerId], providerIndex) => {
-      const durationMinutes = durationMinutesByProvider[providerIndex];
-      if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 720) throw new Error("INVALID_DURATION");
-      const startMinute = Number(eventTime.slice(0, 2)) * 60 + Number(eventTime.slice(3, 5));
-      const endMinute = startMinute + durationMinutes;
-      if (endMinute > 1440) throw new Error("INVALID_EVENT_TIME");
-      return Array.from({ length: Math.ceil(endMinute / 5) - Math.floor(startMinute / 5) }, (_, index) => {
-        const minute = Math.floor(startMinute / 5) * 5 + index * 5;
-        return `${providerId}_${eventDate}_${String(Math.floor(minute / 60)).padStart(2, "0")}-${String(minute % 60).padStart(2, "0")}`;
-      });
-    });
+    const lockIdsByProvider = [...grouped.entries()].map(([providerId], providerIndex) =>
+      getBookingLockIds(providerId, eventDate, eventTime, durationMinutesByProvider[providerIndex])
+    );
     const lockRefsByProvider = lockIdsByProvider.map((ids) => ids.map((id) => db.collection("bookingSlotLocks").doc(id)));
     const slotRefs = [...grouped.keys()].map((providerId) => {
       const slotId = (providerId + "_" + eventDate + "_" + eventTime.replace(":", "-")).replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -141,7 +134,7 @@ export async function POST(request: Request) {
       const availabilitySnapshots = reads.slice(cursor, cursor += availabilityRefs.length);
       const slotSnapshots = reads.slice(cursor, cursor += slotRefs.length);
       const lockSnapshots = reads.slice(cursor, cursor += lockRefsByProvider.reduce((sum, refs) => sum + refs.length, 0));
-      if (currentCart.some((snap, index) => { const current = snap.data(); const previous = cartEntries[index].data; return !snap.exists || current?.ownerUid !== caller.uid || current?.serviceId !== previous.serviceId || current?.quantity !== previous.quantity || current?.pricingOptionId !== previous.pricingOptionId || current?.unitPrice !== previous.unitPrice || current?.unit !== previous.unit || current?.pricingLabel !== previous.pricingLabel || current?.estimatedTotal !== previous.estimatedTotal || current?.customizationNotes !== previous.customizationNotes || current?.city !== previous.city || current?.guestCount !== previous.guestCount || JSON.stringify(current?.customizations || {}) !== JSON.stringify(previous.customizations || {}); })) throw new Error("CART_CHANGED");
+      if (currentCart.some((snap, index) => { const current = snap.data(); const previous = cartEntries[index].data; return !snap.exists || current?.ownerUid !== caller.uid || current?.serviceId !== previous.serviceId || current?.serviceSlug !== previous.serviceSlug || current?.serviceTitle !== previous.serviceTitle || current?.providerUid !== previous.providerUid || current?.quantity !== previous.quantity || current?.pricingOptionId !== previous.pricingOptionId || current?.unitPrice !== previous.unitPrice || current?.unit !== previous.unit || current?.pricingLabel !== previous.pricingLabel || current?.estimatedTotal !== previous.estimatedTotal || current?.customizationNotes !== previous.customizationNotes || current?.city !== previous.city || current?.eventDate !== previous.eventDate || current?.guestCount !== previous.guestCount || JSON.stringify(current?.customizations || {}) !== JSON.stringify(previous.customizations || {}); })) throw new Error("CART_CHANGED");
       if (currentServices.some((snap) => !snap.exists || snap.data()?.status !== "published" || snap.data()?.active !== true)) throw new Error("SERVICE_NOT_PUBLISHED");
       if (currentProviders.some((snap) => !snap.exists || snap.data()?.status !== "approved" || snap.data()?.active !== true || snap.data()?.verificationStatus !== "verified" || snap.data()?.isVerified !== true)) throw new Error("PROVIDER_NOT_VERIFIED");
       const serviceById = new Map(currentServices.map((snap) => [snap.id, snap.data()!]));
