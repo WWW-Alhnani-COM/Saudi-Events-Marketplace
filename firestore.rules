@@ -216,7 +216,7 @@ service cloud.firestore {
         || (signedIn() && resource.data.customerUid == request.auth.uid)
         || isAdmin();
       allow create: if false;
-      allow update, delete: if isAdmin();
+      allow update, delete: if false;
     }
 
     // Customer-owned saved services and cart entries. Clients cannot write for another UID.
