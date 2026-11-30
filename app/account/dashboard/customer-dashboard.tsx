@@ -12,6 +12,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { firebaseAuth, firestore, firebaseStorage } from "../../lib/firebase/client";
 import { getPublishedServices } from "../../lib/firebase/marketplace";
 import { eventTaxonomy, serviceTaxonomy } from "../../lib/marketplace-taxonomy";
+import { DemoIntegrationNotice } from "../../components/demo-integration-notice";
 
 type Row = { id: string; status?: string; createdAt?: unknown; [key: string]: unknown };
 type Profile = { displayName: string; email: string; phone: string; city: string };
@@ -20,7 +21,7 @@ const nav = [
   ["overview", "الرئيسية", "⌂"], ["services", "الخدمات", "⌕"], ["providers", "مقدمو الخدمات", "✦"], ["orders", "طلباتي", "▤"],
   ["cart", "السلة", "🛒"], ["favorites", "المفضلة", "♡"],
   ["notifications", "الإشعارات", "♢"], ["support", "الدعم", "؟"],
-  ["settings", "حسابي", "⚙"],
+  ["payments", "المدفوعات والفواتير", "ر.س"], ["settings", "حسابي", "⚙"],
 ] as const;
 
 function dateLabel(value: unknown) {
@@ -64,9 +65,11 @@ function CustomerDashboardContent() {
   const [publishedOffers, setPublishedOffers] = useState<Row[]>([]);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
+  const requestedSection = searchParams.get("section") || "";
   const active = pathname.endsWith("/services") ? "services"
     : pathname.endsWith("/providers") ? "providers"
-    : nav.some(([key]) => key === searchParams.get("section")) ? searchParams.get("section") || "overview" : "overview";
+    : requestedSection === "more" ? "more"
+    : nav.some(([key]) => key === requestedSection) ? requestedSection : "overview";
   const providerFilter = pathname.endsWith("/services") ? searchParams.get("provider") || "" : "";
   const categoryFilter = pathname.endsWith("/services") ? searchParams.get("category") || "" : "";
   const subcategoryFilter = pathname.endsWith("/services") ? searchParams.get("subcategory") || "" : "";
@@ -310,7 +313,7 @@ function CustomerDashboardContent() {
     </aside>
     <section className="customer-main">
       <header className="customer-topbar">
-        <div><small>SAUDI EVENTS / مساحة العميل</small><h1>{active === "overview" ? "مرحباً، " + profile.displayName : nav.find(item => item[0] === active)?.[1]}</h1></div>
+        <div><small>SAUDI EVENTS / مساحة العميل</small><h1>{active === "overview" ? "مرحباً، " + profile.displayName : active === "more" ? "المزيد" : nav.find(item => item[0] === active)?.[1]}</h1></div>
         <div className="customer-top-actions"><span className="customer-secure-label">حسابك الشخصي</span><button className="customer-favorites-shortcut" onClick={() => router.push("/account/dashboard?section=favorites")} aria-label="فتح المفضلة">♥{favorites.length > 0 && <i>{favorites.length}</i>}</button><button className="customer-notifications" onClick={() => router.push("/account/dashboard?section=notifications")} aria-label="فتح الإشعارات">♢{unread > 0 && <i>{unread}</i>}</button></div>
       </header>
       <div className="customer-content">
@@ -382,6 +385,26 @@ function CustomerDashboardContent() {
           </section>}
           {active === "support" && <div className="customer-support-layout"><section className="customer-panel"><span className="customer-kicker">نحن هنا للمساعدة</span><h2>إرسال طلب دعم أو شكوى</h2><form className="customer-support-form" onSubmit={submitSupport}><label>عنوان الطلب<input required maxLength={160} value={subject} onChange={e => setSubject(e.target.value)} placeholder="اكتب عنواناً واضحاً للطلب" /></label><label>التصنيف<select value={category} onChange={e => setCategory(e.target.value)}><option>مشكلة في طلب</option><option>شكوى على مقدم خدمة</option><option>بلاغ عن محادثة</option><option>مشكلة تقنية</option><option>استفسار عام</option><option>أخرى</option></select></label><label>رقم المحادثة (اختياري)<input value={conversationId} onChange={e => setConversationId(e.target.value)} placeholder="معرّف المحادثة" /></label><label>التفاصيل<textarea required minLength={10} maxLength={4000} rows={5} value={description} onChange={e => setDescription(e.target.value)} placeholder="اشرح المشكلة أو الاستفسار بالتفصيل..." /></label><label>مرفق صورة (اختياري)<input type="file" accept="image/*" onChange={e => setAttachment(e.target.files?.[0] || null)} /></label><button disabled={busy}>{busy ? "جارٍ الإرسال..." : "إرسال طلب الدعم"}</button></form></section>
             <section className="customer-panel"><span className="customer-kicker">سجل المتابعة</span><h2>طلباتي السابقة</h2>{tickets.length ? tickets.map(t => <div className="customer-row" key={t.id}><div><b>{String(t.subject || "طلب دعم")}</b><small>{dateLabel(t.createdAt)} · {String(t.category || "دعم")}</small></div><span>{statusLabel(t.status)}</span></div>) : <p className="customer-empty">لم ترسل طلبات دعم بعد.</p>}</section></div>}
+          {active === "more" && <section className="customer-panel customer-more-panel">
+            <div className="customer-panel-head"><div><span className="customer-kicker">كل أقسام مساحتك في مكان واحد</span><h2>المزيد</h2></div></div>
+            <p className="customer-more-intro">اختر القسم الذي تريد الانتقال إليه لإدارة حسابك ومتابعة خدمات مناسبتك.</p>
+            <div className="customer-more-grid">
+              {nav.map(([key, label, icon]) => <button type="button" className="customer-more-item" key={key} onClick={() => navigateCustomerSection(key)}>
+                <span aria-hidden="true">{icon}</span><b>{label}</b><small>{key === "overview" ? "ملخص نشاطك" : key === "services" ? "اكتشف الخدمات المتاحة" : key === "providers" ? "تصفح مقدمي الخدمات" : key === "orders" ? "طلباتك وعروض الأسعار" : key === "cart" ? "الخدمات التي أضفتها" : key === "favorites" ? "الخدمات المحفوظة" : key === "notifications" ? "تنبيهات وتحديثات الحساب" : key === "support" ? "المساعدة والشكاوى" : key === "payments" ? "حالة المدفوعات والفواتير" : "بياناتك وإعدادات حسابك"}</small><i>←</i>
+              </button>)}
+            </div>
+            <div className="customer-integration-list">
+              <h3>التكاملات الخارجية في المرحلة التجريبية</h3>
+              <p>لن يتم تفعيل أي تكامل خارجي أو إرسال بيانات إلى مزود خارجي خلال مرحلة التجربة. ستظهر رسالة توضيحية عند الوصول إلى أي وظيفة تحتاج إلى ذلك.</p>
+              <ul><li>بوابات الدفع الإلكتروني المعتمدة.</li><li>خدمات الرسائل النصية وواتساب والإشعارات الفورية.</li><li>خرائط ومزودو خدمات تحديد المواقع.</li><li>خدمات التحقق الحكومي والتجاري.</li></ul>
+            </div>
+          </section>}
+          {active === "payments" && <section className="customer-panel customer-payment-panel">
+            <span className="customer-kicker">المدفوعات والفواتير</span><h2>حالة الدفع في المنصة</h2>
+            <DemoIntegrationNotice serviceName="بوابات الدفع الإلكتروني المعتمدة في المملكة العربية السعودية" detail="هذه صفحة تجريبية فقط. لم يتم ربط منصة Saudi Events حالياً بأي بوابة دفع إلكتروني معتمدة، ولا يمكن تنفيذ أو تحصيل أي دفعات مالية حقيقية من خلال المنصة." />
+            <div className="customer-payment-status"><b>حالة التكامل:</b><span>غير مربوط — وضع تجريبي</span></div>
+            <p className="customer-settings-copy">يمكنك مراجعة عروض الأسعار والطلبات من أقسامها. لا تعتبر أي قيمة ظاهرة في السلة أو عرض السعر عملية دفع أو فاتورة مدفوعة.</p>
+          </section>}
           {active === "settings" && <section className="customer-panel customer-settings-panel"><span className="customer-kicker">بياناتك الشخصية</span><h2>إعدادات الحساب</h2><p className="customer-settings-copy">حدّث بيانات التواصل التي تساعد مقدمي الخدمات على متابعة طلباتك.</p><form className="customer-support-form" onSubmit={saveProfile}><label>الاسم الكامل<input required minLength={2} maxLength={100} value={profile.displayName} onChange={e => setProfile(p => ({ ...p, displayName: e.target.value }))} /></label><label>البريد الإلكتروني<input value={profile.email} readOnly disabled /></label><label>رقم الهاتف<input type="tel" maxLength={25} value={profile.phone} onChange={e => setProfile(p => ({ ...p, phone: e.target.value }))} placeholder="+966..." /></label><label>المدينة<input maxLength={80} value={profile.city} onChange={e => setProfile(p => ({ ...p, city: e.target.value }))} placeholder="مثال: الرياض" /></label><button disabled={busy}>{busy ? "جارٍ الحفظ..." : "حفظ التغييرات"}</button></form><div className="customer-danger-zone"><div><b>تسجيل الخروج</b><small>إنهاء الجلسة الحالية على هذا الجهاز.</small></div><button className="customer-remove" onClick={logout}>تسجيل الخروج</button></div></section>}
         </>}
         {message && <p className="customer-message" role="status">{message}</p>}
@@ -391,7 +414,7 @@ function CustomerDashboardContent() {
         <button type="button" className={active === "services" ? "active" : ""} onClick={() => navigateCustomerSection("services")} aria-current={active === "services" ? "page" : undefined}><span aria-hidden="true">⌕</span><small>الخدمات</small></button>
         <button type="button" className={active === "providers" ? "active" : ""} onClick={() => navigateCustomerSection("providers")} aria-current={active === "providers" ? "page" : undefined}><span aria-hidden="true">✦</span><small>المقدمون</small></button>
         <button type="button" className={active === "cart" ? "active" : ""} onClick={() => navigateCustomerSection("cart")} aria-current={active === "cart" ? "page" : undefined}><span aria-hidden="true">🛒</span><small>السلة{cart.length > 0 ? ` (${cart.length})` : ""}</small></button>
-        <button type="button" className={active === "settings" ? "active" : ""} onClick={() => navigateCustomerSection("settings")} aria-current={active === "settings" ? "page" : undefined}><span aria-hidden="true">♙</span><small>حسابي</small></button>
+        <button type="button" className={active === "more" || active === "settings" || active === "payments" || active === "support" || active === "favorites" || active === "notifications" || active === "orders" ? "active" : ""} onClick={() => navigateCustomerSection("more")} aria-current={active === "more" ? "page" : undefined}><span aria-hidden="true">▦</span><small>المزيد</small></button>
       </nav>
     </section>
   </main>;
