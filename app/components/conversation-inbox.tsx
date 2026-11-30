@@ -4,7 +4,7 @@ import Link from "next/link";
 import {onAuthStateChanged} from "firebase/auth";
 import {collection,onSnapshot,query,where} from "firebase/firestore";
 import {firebaseAuth,firestore} from "../lib/firebase/client";
-type Conversation={id:string;orderId?:string;lastMessage?:string;lastMessageAt?:{toDate?:()=>Date};updatedAt?:{toDate?:()=>Date};participantUids?:string[]};
+type Conversation={id:string;orderId?:string;lastMessage?:string;lastMessageAt?:{toDate?:()=>Date};updatedAt?:{toDate?:()=>Date};participantUids?:string[];unreadBy?:Record<string,number>};
 export function ConversationInbox({backHref}:{backHref:string}){
  const [uid,setUid]=useState("");const [rows,setRows]=useState<Conversation[]>([]);const [error,setError]=useState("");
  useEffect(()=>{if(!firebaseAuth)return;return onAuthStateChanged(firebaseAuth,u=>setUid(u?.uid||""));},[]);
