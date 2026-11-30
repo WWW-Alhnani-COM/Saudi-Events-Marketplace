@@ -21,6 +21,15 @@ service cloud.firestore {
         && get(userPath(request.auth.uid)).data.active == true;
     }
 
+    function canManageFinance() {
+      return signedIn()
+        && exists(userPath(request.auth.uid))
+        && get(userPath(request.auth.uid)).data.active == true
+        && (get(userPath(request.auth.uid)).data.role == 'admin'
+          || (get(userPath(request.auth.uid)).data.role == 'admin_staff'
+            && 'finance.manage' in get(userPath(request.auth.uid)).data.permissions));
+    }
+
     function ownsProvider(providerId) {
       return signedIn()
         && exists(/databases/$(database)/documents/providers/$(providerId))
