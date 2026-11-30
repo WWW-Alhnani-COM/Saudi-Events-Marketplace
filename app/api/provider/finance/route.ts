@@ -45,6 +45,7 @@ export async function POST(request: Request) {
     const entryQuery = db.collection("financialEntries").where("providerUid", "==", caller.uid);
     const payoutQuery = db.collection("payoutRequests").where("providerUid", "==", caller.uid);
     const payoutRef = db.collection("payoutRequests").doc();
+    const auditRef = db.collection("adminLogs").doc();
     await db.runTransaction(async tx => {
       const [entries, payouts] = await Promise.all([tx.get(entryQuery), tx.get(payoutQuery)]);
       const earned = entries.docs.reduce((sum, d) => sum + Number(d.data().providerNetAmount || 0), 0);
@@ -57,10 +58,10 @@ export async function POST(request: Request) {
         demoMode: true, transferStatus: "not_connected",
         notice: "طلب سحب تجريبي للمراجعة فقط؛ لا يتم تحويل أموال حقيقية.",
       });
-    });
-    await db.collection("adminLogs").add({
-      actorUid: caller.uid, action: "finance.payout_requested", entity: "payoutRequests",
-      entityId: payoutRef.id, details: { amount }, createdAt: FieldValue.serverTimestamp(), demoMode: true,
+      tx.create(auditRef, {
+        actorUid: caller.uid, action: "finance.payout_requested", entity: "payoutRequests",
+        entityId: payoutRef.id, details: { amount }, createdAt: FieldValue.serverTimestamp(), demoMode: true,
+      });
     });
     return NextResponse.json({ ok: true, payoutId: payoutRef.id, status: "pending_demo" }, { status: 201 });
   } catch (error) {
