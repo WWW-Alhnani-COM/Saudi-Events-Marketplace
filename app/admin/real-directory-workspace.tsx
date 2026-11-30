@@ -154,6 +154,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
           createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
         }, { merge: true });
         batch.update(doc(db, "users", provider.uid), { role: "provider", updatedAt: serverTimestamp() });
+        batch.set(doc(collection(db, "notifications")), { recipientUid: provider.uid, title: "تم اعتماد حساب مقدم الخدمة", message: "تم اعتماد طلب انضمامك. يمكنك الآن إضافة خدماتك وإدارتها.", type: "provider_approval", isRead: false, createdAt: serverTimestamp() });
       }
       await batch.commit();
       setNotice(nextStatus === "approved" ? "تم اعتماد حساب مقدم الخدمة وإنشاء ملفه في Firestore. حالة التحقق التجاري تبقى بحاجة إلى مراجعة مستقلة." : "تم رفض طلب الانضمام وتحديث حالته في Firestore.");
