@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
-import { doc, getDoc } from "firebase/firestore";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../../lib/firebase/client";
 import type { MarketplaceService } from "../../lib/demo-services";
 import { formatPrice } from "../../lib/demo-services";
@@ -26,8 +26,73 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
   const [guestCount, setGuestCount] = useState("1");
   const [requestError, setRequestError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [cartMessage, setCartMessage] = useState("");
+  const [favorite, setFavorite] = useState(false);
+  const [savingCart, setSavingCart] = useState(false);
   const selectedPricing = service.pricing.find((item) => item.id === pricingId) ?? service.pricing[0];
   const total = useMemo(() => selectedPricing ? selectedPricing.price * quantity : 0, [selectedPricing, quantity]);
+  useEffect(() => {
+    let cancelled = false;
+    async function loadFavoriteState() {
+      const user = firebaseAuth?.currentUser;
+      if (!user || !firestore || !service.slug) return;
+      try {
+        const saved = await getDocs(query(collection(firestore, "customerFavorites"), where("ownerUid", "==", user.uid), where("serviceSlug", "==", service.slug)));
+        if (!cancelled) setFavorite(!saved.empty);
+      } catch { /* The action will report any permission or connectivity issue. */ }
+    }
+    void loadFavoriteState();
+    return () => { cancelled = true; };
+  }, [service.slug]);
+
+  async function requireCustomer() {
+    const user = firebaseAuth?.currentUser;
+    if (!user) { router.push("/account?mode=login&type=customer"); throw new Error("سجّل الدخول أولاً للمتابعة."); }
+    if (!firestore) throw new Error("خدمة قاعدة البيانات غير متاحة حالياً.");
+    const profile = await getDoc(doc(firestore, "users", user.uid));
+    if (!profile.exists() || profile.data().role !== "customer" || profile.data().active !== true) throw new Error("هذه الميزة متاحة لحساب العميل النشط فقط.");
+    return { user, db: firestore };
+  }
+
+  async function addToCart() {
+    setCartMessage(""); setSavingCart(true);
+    try {
+      if (!service.isLive || !service.serviceId) throw new Error("لا يمكن إضافة خدمة غير منشورة إلى السلة.");
+      const { user, db } = await requireCustomer();
+      const found = await getDocs(query(collection(db, "customerCart"), where("ownerUid", "==", user.uid), where("serviceId", "==", service.serviceId), where("pricingOptionId", "==", String(pricingId))));
+      const payload = {
+        ownerUid: user.uid, serviceId: service.serviceId, serviceSlug: service.slug, serviceTitle: service.title,
+        providerUid: service.providerUid || "", providerName: service.provider, city: eventCity || service.city,
+        pricingOptionId: String(pricingId), pricingLabel: selectedPricing?.label || "الخيار الأساسي",
+        unit: selectedPricing?.unit || "خدمة", unitPrice: Number(selectedPricing?.price || 0),
+        quantity, estimatedTotal: total, eventDate, guestCount: Math.max(1, Number(guestCount) || 1),
+        customizationNotes: eventDetails.trim(), updatedAt: serverTimestamp(),
+      };
+      if (found.empty) await addDoc(collection(db, "customerCart"), { ...payload, createdAt: serverTimestamp() });
+      else {
+        await updateDoc(doc(db, "customerCart", found.docs[0].id), { quantity, estimatedTotal: total, updatedAt: serverTimestamp() });
+      }
+      setCartMessage("تم حفظ الخدمة في سلة التسوق بحسابك.");
+    } catch (error) { setCartMessage(error instanceof Error ? error.message : "تعذرت إضافة الخدمة إلى السلة."); }
+    finally { setSavingCart(false); }
+  }
+
+  async function toggleFavorite() {
+    setCartMessage("");
+    try {
+      if (!service.isLive || !service.serviceId) throw new Error("يمكن حفظ الخدمات المنشورة فقط.");
+      const { user, db } = await requireCustomer();
+      const saved = await getDocs(query(collection(db, "customerFavorites"), where("ownerUid", "==", user.uid), where("serviceSlug", "==", service.slug)));
+      if (saved.empty) {
+        await addDoc(collection(db, "customerFavorites"), { ownerUid: user.uid, serviceSlug: service.slug, serviceId: service.serviceId, serviceTitle: service.title, providerName: service.provider, createdAt: serverTimestamp() });
+        setFavorite(true); setCartMessage("أضيفت الخدمة إلى المفضلة.");
+      } else {
+        await Promise.all(saved.docs.map(item => deleteDoc(doc(db, "customerFavorites", item.id))));
+        setFavorite(false); setCartMessage("أزيلت الخدمة من المفضلة.");
+      }
+    } catch (error) { setCartMessage(error instanceof Error ? error.message : "تعذر تحديث المفضلة."); }
+  }
+
 
   async function submitRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setRequestError("");
@@ -59,7 +124,7 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
               </div>
               <div className="detail-title-row">
                 <div><span className="service-category static">{service.category}</span><h1>{service.title}</h1><p>{service.provider} <span>·</span> {service.city}</p></div>
-                <div className="detail-rating">★ {service.rating.toFixed(1)}<small>({service.reviews} تقييم)</small></div>
+                <div className="detail-title-actions"><button type="button" className={"detail-favorite-button" + (favorite ? " selected" : "")} onClick={() => void toggleFavorite()} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}>♥</button><div className="detail-rating">★ {service.rating.toFixed(1)}<small>({service.reviews} تقييم)</small></div></div>
               </div>
               <section className="detail-content-block"><h2>عن الخدمة</h2><p>{service.description}</p></section>
               <section className="detail-content-block"><h2>ما الذي يميز الخدمة؟</h2><div className="tag-list">{service.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></section>
@@ -73,8 +138,8 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
               <div className="detail-price">{selectedPricing?.price ? formatPrice(selectedPricing.price) : "حسب الطلب"} <small>{selectedPricing?.price ? "ر.س" : ""}</small></div>
               <p className="detail-price-unit">{selectedPricing?.price ? `لكل ${selectedPricing.unit}` : "يتم تحديد السعر بعد التواصل"}</p>
               <div className="quantity-control"><span>الكمية</span><div><button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="تقليل الكمية">−</button><strong>{quantity}</strong><button type="button" onClick={() => setQuantity((value) => Math.min(1000, value + 1))} aria-label="زيادة الكمية">+</button></div></div>
-              <div className="estimate-row"><span>الإجمالي التقديري</span><strong>{selectedPricing?.price ? `${formatPrice(total)} ر.س` : "يحدد لاحقاً"}</strong></div>
-              <button type="button" className="button button-primary request-button" disabled={!service.isLive} onClick={() => { setShowRequest(true); setSubmitted(false); }}> {service.isLive ? "اطلب عرض سعر" : "غير متاح للطلب"} </button>
+              <div className="cart-customization-fields"><strong>تفاصيل إضافية للسلة</strong><label>المدينة<input value={eventCity} onChange={event => setEventCity(event.target.value)} placeholder="مدينة تنفيذ الخدمة" /></label><label>تاريخ المناسبة<input type="date" value={eventDate} onChange={event => setEventDate(event.target.value)} /></label><label>عدد الضيوف أو الوحدات<input type="number" min="1" max="100000" value={guestCount} onChange={event => setGuestCount(event.target.value)} /></label><label>قياسات أو متطلبات خاصة<textarea rows={2} value={eventDetails} onChange={event => setEventDetails(event.target.value)} placeholder="مثال: المقاس، اللون، مساحة الموقع، التجهيزات..." /></label></div><div className="estimate-row"><span>الإجمالي التقديري</span><strong>{selectedPricing?.price ? `${formatPrice(total)} ر.س` : "يحدد لاحقاً"}</strong></div>
+              <button type="button" className="button button-outline request-button" disabled={!service.isLive || savingCart} onClick={() => void addToCart()}>{savingCart ? "جارٍ الإضافة..." : "أضف إلى السلة"}</button><button type="button" className="button button-primary request-button" disabled={!service.isLive} onClick={() => { setShowRequest(true); setSubmitted(false); }}> {service.isLive ? "اطلب عرض سعر" : "غير متاح للطلب"} </button>{cartMessage && <p className="cart-feedback" role="status">{cartMessage}</p>}
               <p className="panel-note">{service.isLive ? "سيتم حفظ الطلب في حسابك وإرساله إلى مقدم الخدمة." : "بيانات عرض قديمة؛ لا يمكن إنشاء طلب حقيقي منها."}</p>
               <div className="provider-mini"><span className="provider-avatar">{service.provider.slice(0, 1)}</span><div><strong>{service.provider}</strong><small>مقدم الخدمة</small></div></div>
             </aside>

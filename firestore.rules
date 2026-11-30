@@ -308,7 +308,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.serviceSlug is string
         && request.resource.data.serviceSlug.size() > 0
-        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceSlug', 'createdAt']);
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceSlug', 'serviceId', 'serviceTitle', 'providerName', 'createdAt']);
       allow update: if false;
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
@@ -319,8 +319,15 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.serviceSlug is string
         && request.resource.data.serviceSlug.size() > 0
-        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceSlug', 'createdAt']);
-      allow update: if false;
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceId', 'serviceSlug', 'serviceTitle', 'providerUid', 'providerName', 'city', 'pricingOptionId', 'pricingLabel', 'unit', 'unitPrice', 'quantity', 'estimatedTotal', 'eventDate', 'guestCount', 'customizationNotes', 'createdAt', 'updatedAt']);
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'estimatedTotal', 'updatedAt'])
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity >= 1
+        && request.resource.data.quantity <= 1000
+        && request.resource.data.estimatedTotal is number;
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
