@@ -13,17 +13,18 @@ export function SiteHeader() {
   const [cartCount, setCartCount] = useState(0);
   useEffect(() => {
     if (!firebaseAuth || !firestore) return;
+    const db = firestore;
     let stopCart: (() => void) | undefined;
     const stopAuth = onAuthStateChanged(firebaseAuth, async (user) => {
       stopCart?.(); stopCart = undefined;
       if (!user) { setCustomerName(""); setCartCount(0); return; }
       try {
-        const profile = await getDoc(doc(firestore, "users", user.uid));
+        const profile = await getDoc(doc(db, "users", user.uid));
         if (!profile.exists() || profile.data().role !== "customer" || profile.data().active !== true) {
           setCustomerName(""); setCartCount(0); return;
         }
         setCustomerName(String(profile.data().displayName || user.displayName || user.email?.split("@")[0] || "حسابي"));
-        stopCart = onSnapshot(query(collection(firestore, "customerCart"), where("ownerUid", "==", user.uid)), (snapshot) => setCartCount(snapshot.size));
+        stopCart = onSnapshot(query(collection(db, "customerCart"), where("ownerUid", "==", user.uid)), (snapshot) => setCartCount(snapshot.size));
       } catch { setCustomerName(user.displayName || "حسابي"); }
     });
     return () => { stopAuth(); stopCart?.(); };
