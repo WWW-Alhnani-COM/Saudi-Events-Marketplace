@@ -22,6 +22,13 @@ const nav = [
   ["cart", "السلة", "🛒"], ["favorites", "المفضلة", "♡"],
   ["notifications", "الإشعارات", "♢"], ["support", "الدعم", "؟"],
   ["payments", "المدفوعات والفواتير", "ر.س"], ["settings", "حسابي", "⚙"],
+ ] as const;
+
+const customerMoreGroups = [
+  { title: "اكتشاف الخدمات", description: "ابحث عن الخدمات ومقدميها", keys: ["services", "providers"] },
+  { title: "إدارة المناسبة", description: "تابع طلباتك وخياراتك المحفوظة", keys: ["overview", "orders", "cart", "favorites"] },
+  { title: "التواصل والمتابعة", description: "تابع الرسائل وتحديثات الحساب واطلب المساعدة", keys: ["messages", "notifications", "support"] },
+  { title: "الحساب والمدفوعات", description: "إدارة بياناتك ومراجعة الحالة المالية التجريبية", keys: ["payments", "settings"] },
 ] as const;
 
 function dateLabel(value: unknown) {
@@ -477,10 +484,15 @@ function CustomerDashboardContent() {
           {active === "more" && <section className="customer-panel customer-more-panel">
             <div className="customer-panel-head"><div><span className="customer-kicker">كل أقسام مساحتك في مكان واحد</span><h2>المزيد</h2></div></div>
             <p className="customer-more-intro">اختر القسم الذي تريد الانتقال إليه لإدارة حسابك ومتابعة خدمات مناسبتك.</p>
-            <div className="customer-more-grid">
-              {nav.map(([key, label, icon]) => <button type="button" className="customer-more-item" key={key} onClick={() => navigateCustomerSection(key)}>
-                <span aria-hidden="true">{icon}</span><b>{label}</b><small>{key === "overview" ? "ملخص نشاطك" : key === "services" ? "اكتشف الخدمات المتاحة" : key === "providers" ? "تصفح مقدمي الخدمات" : key === "orders" ? "طلباتك وعروض الأسعار" : key === "cart" ? "الخدمات التي أضفتها" : key === "favorites" ? "الخدمات المحفوظة" : key === "notifications" ? "تنبيهات وتحديثات الحساب" : key === "messages" ? "مراسلة مقدمي الخدمات المرتبطين بطلباتك" : key === "support" ? "المساعدة والشكاوى" : key === "payments" ? "حالة المدفوعات والفواتير" : "بياناتك وإعدادات حسابك"}</small><i>←</i>
-              </button>)}
+            <div className="customer-more-groups">
+              {customerMoreGroups.map(group => <section className="customer-more-group" key={group.title}>
+                <div className="customer-more-group-heading"><h3>{group.title}</h3><p>{group.description}</p></div>
+                <div className="customer-more-grid">
+                  {nav.filter(([key]) => (group.keys as readonly string[]).includes(key)).map(([key, label, icon]) => <button type="button" className="customer-more-item" key={key} onClick={() => navigateCustomerSection(key)}>
+                    <span aria-hidden="true">{icon}</span><b>{label}</b><small>{key === "overview" ? "ملخص نشاطك" : key === "services" ? "اكتشف الخدمات المتاحة" : key === "providers" ? "تصفح مقدمي الخدمات" : key === "orders" ? "طلباتك وعروض الأسعار" : key === "cart" ? "الخدمات التي أضفتها" : key === "favorites" ? "الخدمات المحفوظة" : key === "notifications" ? "تنبيهات وتحديثات الحساب" : key === "messages" ? "مراسلة مقدمي الخدمات المرتبطين بطلباتك" : key === "support" ? "المساعدة والشكاوى" : key === "payments" ? "حالة المدفوعات والفواتير" : "بياناتك وإعدادات حسابك"}</small><i>←</i>
+                  </button>)}
+                </div>
+              </section>)}
             </div>
             <div className="customer-integration-list">
               <h3>التكاملات الخارجية في المرحلة التجريبية</h3>
