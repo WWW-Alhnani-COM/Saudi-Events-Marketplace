@@ -1,3 +1,22 @@
+## [0.21.1] - 2026-12-01
+
+### Improved — Financial workflows and operational readiness
+- Reconcile completed orders in pages of 100 using a persisted cursor, with idempotent per-order transactions and a commission-rate snapshot retained across the full multi-page run.
+- Use the accepted quotation total as the financial gross amount when a completed order references a valid accepted quotation; otherwise use the sum of the order item totals.
+- Add a separate finance audit collection and restrict its read access to administrators with `finance.manage` or full administrator privileges.
+- Limit administrative finance listings to the latest 300 records per collection and expose the first 500 completed orders as a dashboard indicator.
+- Require providers to be approved, active, and verified before reading their demo financial ledger or submitting payout requests.
+- Add security-rule coverage for finance audit-log access and unauthorized writes.
+- Document the operational readiness review, deferred validation plan, and the full demo-finance boundaries.
+
+### Clarifications
+- The reconciliation process is multi-request and paginated; it is not a single-request bulk operation.
+- Approved demo payout requests remain reserved in the demo balance to prevent duplicate withdrawal requests; approval does not indicate a real transfer.
+- The financial dashboard is an internal accounting simulation. Its totals are limited to the latest records returned by the API and are not statutory financial statements.
+
+### Validation
+- No test, lint, build, emulator, browser, or production data operation was run while implementation was being assembled, as requested. The complete validation pass is now the next step.
+
 ## [0.21.0] - 2026-11-30
 
 ### Added — Operational and demo financial workflows
