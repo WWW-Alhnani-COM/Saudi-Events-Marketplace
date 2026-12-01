@@ -1,3 +1,11 @@
+## [0.23.5] - 2026-12-02
+
+### Fixed
+- Scope the customer payments end-to-end heading assertion to the page main content and its level-two heading, avoiding a strict-mode collision with the matching header title.
+
+### Validation
+- GitHub Actions E2E rerun is triggered by this commit; final status will be reported after the workflow completes.
+
 ## [0.23.4] - 2026-12-02
 
 ### Improved
