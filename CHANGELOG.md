@@ -1,5 +1,22 @@
 ## [0.23.2] - 2026-12-02
 
+## [0.23.3] - 2026-12-02
+
+### Fixed
+- Keep the provider workspace header and navigation shell visible on the complaints/disputes and finance pages.
+- Align the demo withdrawal form fields and action button with the shared provider workspace design.
+- Improve the availability checkbox hit area and native checked-state interaction.
+- Replace customer bottom-navigation glyphs with consistent monochrome outline SVG icons and add a direct customer conversations shortcut in the workspace header.
+- Add direct links to the public marketplace homepage from both customer and provider More pages.
+- Route the homepage account identity control to the authenticated user's primary workspace, including provider, customer, and admin roles, without signing out.
+- Unify the public header brand lockup with the provider workspace header and harden workspace overflow and responsive sizing.
+
+### Notes
+- The homepage account control reads the signed-in Firebase user and corresponding Firestore role/profile; it does not create a second session.
+- No external integrations, production records, or Firebase security rules were changed.
+- The deferred Phase 5 work is not included.
+
+
 ### Improved — Responsive provider and customer workspaces
 - Rework provider navigation into an administration-style desktop sidebar and retain the five-item mobile bottom navigation.
 - Keep the provider workspace header sticky across routes, reuse the exact SAUDI EVENTS wordmark and mark from the public site header, and reduce the header actions to the notifications shortcut.
