@@ -11,6 +11,7 @@ type FinanceData = {
   invoices: Array<Record<string, unknown> & { id: string }>;
   expenses: Array<Record<string, unknown> & { id: string }>;
   completedOrders: number;
+  completedOrdersMayHaveMore?: boolean;
 };
 const money = (value: unknown) => Number(value || 0).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ر.س";
 const payoutLabel: Record<string,string> = { pending_demo: "بانتظار المراجعة", approved_demo: "مقبول تجريبياً", rejected_demo: "مرفوض تجريبياً" };
@@ -49,6 +50,7 @@ export function FinanceWorkspace() {
   const grossTotal = data.entries.reduce((sum,row)=>sum+Number(row.grossAmount||0),0);
   const commissionTotal = data.entries.reduce((sum,row)=>sum+Number(row.commissionAmount||0),0);
   const expenseTotal = data.expenses.reduce((sum,row)=>sum+Number(row.amount||0),0);
+  const reconciliationInProgress = Boolean(data.config?.reconcileCursor);
   async function act(body:Record<string,unknown>,success:string) {
     setBusy(true);setError("");setNotice("");
     try { await request("POST",body);setNotice(success);const result=await request("GET") as FinanceData;setData(result);setRate(String(result.config?.commissionRatePercent ?? 0)); }
@@ -68,7 +70,7 @@ export function FinanceWorkspace() {
       <p>النسبة الحالية: <strong>{data.config?.commissionRatePercent == null ? "لم تُحدد بعد" : String(data.config.commissionRatePercent)+"%"}</strong></p>
     </section>
     <section className="ops-metrics">
-      <article className="ops-metric"><span>طلبات مكتملة قابلة للمراجعة</span><strong>{data.completedOrders}</strong><small>جميع الطلبات المكتملة</small></article>
+      <article className="ops-metric"><span>طلبات مكتملة قابلة للمراجعة</span><strong>{data.completedOrders}</strong><small>{data.completedOrdersMayHaveMore ? "يعرض أول 500 طلب فقط" : "عدد الطلبات التي ظهرت في الاستعلام"}</small></article>
       <article className="ops-metric"><span>سجلات مالية</span><strong>{data.entries.length}</strong><small>دفتر تجريبي داخلي</small></article>
       <article className="ops-metric"><span>الفواتير التجريبية</span><strong>{data.invoices.length}</strong><small>مسودات غير ضريبية</small></article>
       <article className="ops-metric"><span>طلبات السحب</span><strong>{data.payouts.length}</strong><small>لا يوجد تحويل أموال</small></article>
@@ -78,8 +80,9 @@ export function FinanceWorkspace() {
       <article className="ops-metric"><span>صافي العمولة بعد المصروفات</span><strong>{money(commissionTotal-expenseTotal)}</strong><small>مؤشر محاسبي تجريبي</small></article>
     </section>
     <section className="ops-panel" style={{marginTop:20}}>
-      <h2>إنشاء السجلات المالية للطلبات المكتملة</h2><p>ينشئ سجلاً مالياً وفاتورة تجريبية لكل طلب مكتمل لم يسبق تسجيله، دون تغيير حالة الطلب أو تسجيل عملية دفع.</p>
-      <button type="button" disabled={busy||data.completedOrders===0||data.config?.commissionRateBps==null} onClick={()=>void act({action:"reconcile_completed"},"اكتملت معالجة الطلبات المكتملة.")}>{busy?"جارٍ التنفيذ...":"إنشاء السجلات والفواتير التجريبية"}</button>
+      <h2>إنشاء السجلات المالية للطلبات المكتملة</h2><p>يعالج الطلبات المكتملة على دفعات من 100 طلب، وينشئ سجلاً مالياً وفاتورة تجريبية لكل طلب لم يسبق تسجيله. لا تتغير حالة الطلب ولا تُسجل عملية دفع. تبقى نسبة العمولة ثابتة طوال دورة المعالجة.</p>
+      {reconciliationInProgress&&<p role="status">توجد دفعات سابقة قيد الاستكمال؛ ستتابع العملية من آخر طلب تمت معالجته.</p>}
+      <button type="button" disabled={busy||data.completedOrders===0||data.config?.commissionRateBps==null} onClick={()=>void act({action:"reconcile_completed"},"تمت معالجة دفعة الطلبات المكتملة. استكمل الدفعة التالية إذا بقيت طلبات.")}>{busy?"جارٍ التنفيذ...":reconciliationInProgress?"استكمال الدفعة التالية":"بدء معالجة الطلبات المكتملة"}</button>
     </section>
     <section className="ops-panel" style={{marginTop:20}}><h2>تسجيل مصروف تشغيلي تجريبي</h2><p>يُسجل المصروف في الدفتر الداخلي فقط ولا ينفذ دفعاً أو حركة بنكية.</p><form onSubmit={e=>{e.preventDefault();void act({action:"add_expense",title:expenseTitle,amount:Number(expenseAmount),category:expenseCategory,note:expenseNote},"تم تسجيل المصروف التجريبي.");setExpenseTitle("");setExpenseAmount("");setExpenseNote("");}} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,alignItems:"end"}}><label>وصف المصروف<input required maxLength={120} value={expenseTitle} onChange={e=>setExpenseTitle(e.target.value)}/></label><label>المبلغ بالريال<input required type="number" min="0.01" step="0.01" value={expenseAmount} onChange={e=>setExpenseAmount(e.target.value)}/></label><label>التصنيف<select value={expenseCategory} onChange={e=>setExpenseCategory(e.target.value)}><option value="operations">تشغيل</option><option value="marketing">تسويق</option><option value="support">دعم</option><option value="other">أخرى</option></select></label><label>ملاحظات<input maxLength={1000} value={expenseNote} onChange={e=>setExpenseNote(e.target.value)}/></label><button disabled={busy}>حفظ المصروف</button></form><div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>الوصف</th><th>التصنيف</th><th>المبلغ</th><th>التاريخ</th></tr></thead><tbody>{data.expenses.map(x=><tr key={x.id}><td>{String(x.title||"—")}</td><td>{String(x.category||"—")}</td><td>{money(x.amount)}</td><td>{x.createdAt&&typeof x.createdAt==="object"&&"toDate" in x.createdAt?(x.createdAt as {toDate:()=>Date}).toDate().toLocaleString("ar-SA"):"—"}</td></tr>)}{!data.expenses.length&&<tr><td colSpan={4}>لا توجد مصروفات مسجلة.</td></tr>}</tbody></table></div></section>
     <section className="ops-panel" style={{marginTop:20}}><h2>طلبات السحب التجريبية</h2><div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>مقدم الخدمة</th><th>المبلغ</th><th>الحالة</th><th>التاريخ</th><th>الإجراء</th></tr></thead><tbody>
