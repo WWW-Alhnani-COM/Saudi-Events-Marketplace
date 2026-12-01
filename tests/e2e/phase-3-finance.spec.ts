@@ -165,19 +165,19 @@ test.describe("Phase 3 - demo financial workflows (Firebase Emulator)", () => {
 
   test("customer, provider, and admin finance pages render their demo notices", async ({ page }) => {
     await signIn(page, "/account?mode=login&type=customer", accounts.customer.email, accounts.customer.password);
-    await expect(page).toHaveURL(/account\/dashboard/);
+    await expect(page).toHaveURL(/account\\/dashboard/);
     await page.goto("/account/payments");
-    await expect(page.getByRole("heading", { name: "المدفوعات والفواتير" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("heading", { name: "المدفوعات والفواتير", level: 2 })).toBeVisible();
     await expect(page.getByText("الدفع الإلكتروني غير متاح حالياً")).toBeVisible();
 
     await signIn(page, "/provider/login", accounts.provider.email, accounts.provider.password);
-    await expect(page).toHaveURL(/provider\/dashboard/);
+    await expect(page).toHaveURL(/provider\\/dashboard/);
     await page.goto("/provider/finance");
     await expect(page.getByRole("heading", { name: "المستحقات والسجل المالي" })).toBeVisible();
     await expect(page.getByText("لا توجد بوابة دفع مرتبطة ولا تحويلات مالية فعلية.")).toBeVisible();
 
     await signIn(page, "/admin/login", accounts.admin.email, accounts.admin.password);
-    await expect(page).toHaveURL(/admin\/dashboard/);
+    await expect(page).toHaveURL(/admin\\/dashboard/);
     await page.goto("/admin/finance");
     await expect(page.getByRole("heading", { name: "الإدارة المالية التجريبية" })).toBeVisible();
     await expect(page.getByText("بوابات الدفع غير مرتبطة. الفواتير مسودات داخلية غير ضريبية، وقرارات السحب لا تنفذ تحويلات مالية.")).toBeVisible();
