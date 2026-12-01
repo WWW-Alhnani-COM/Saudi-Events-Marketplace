@@ -1,3 +1,13 @@
+## [0.23.6] - 2026-12-02
+
+### Improved
+- Expand the provider More-page public marketplace homepage action into a prominent full-width card while preserving the authenticated Firebase session when navigating to `/`.
+- Add a full-width, accessible logout action directly beneath the homepage card, signing out through Firebase Authentication before redirecting to `/provider/login`.
+- Add responsive desktop and mobile styling with clear visual distinction between returning to the marketplace and ending the provider session.
+
+### Validation
+- GitHub Actions will run the repository quality and end-to-end checks for this pull request; results will be reported after completion.
+
 ## [0.23.5] - 2026-12-02
 
 ### Fixed
