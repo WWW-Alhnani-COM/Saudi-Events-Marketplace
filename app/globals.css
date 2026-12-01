@@ -1591,7 +1591,7 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
 .customer-messages-panel .customer-row{gap:14px}
 .customer-messages-panel .customer-row button{flex:none;min-height:38px;padding:8px 13px;border:1px solid #176c58;border-radius:10px;background:#176c58;color:#fff;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
 .customer-messages-panel .customer-row button:disabled{opacity:.55;cursor:wait}
-@media(max-width:760px){
+@media(max-width:900px){
  .provider-sidebar{display:none}
  .provider-main{width:100%;margin:0}
  .provider-topbar{position:sticky;top:0;z-index:65;height:68px;min-height:68px;padding:0 13px}
