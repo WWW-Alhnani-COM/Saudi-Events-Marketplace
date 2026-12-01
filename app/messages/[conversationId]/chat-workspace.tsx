@@ -69,6 +69,6 @@ export function ChatWorkspace({ conversationId }: { conversationId: string }) {
     </>}</section>
   </main>;
   if (accountRole === "provider") return <ProviderStandaloneChrome page="messages">{content}</ProviderStandaloneChrome>;
-  if (accountRole === "customer") return <><SiteHeader />{content}</>;
+  if (accountRole === "customer") return <><SiteHeader /><div className="customer-chat-content">{content}</div><nav className="customer-bottom-nav customer-chat-bottom-nav" aria-label="تنقل حساب العميل"><Link href="/account/dashboard?section=overview"><span aria-hidden="true">⌂</span><small>الرئيسية</small></Link><Link href="/account/dashboard?section=services"><span aria-hidden="true">⌕</span><small>الخدمات</small></Link><Link href="/account/dashboard?section=providers"><span aria-hidden="true">✦</span><small>المقدمون</small></Link><Link href="/account/dashboard?section=cart"><span aria-hidden="true">▣</span><small>السلة</small></Link><Link className="active" href="/account/dashboard?section=more"><span aria-hidden="true">▦</span><small>المزيد</small></Link></nav></>;
   return content;
 }
