@@ -102,5 +102,5 @@ export function AvailabilityManager() {
       </section>
       <p style={{ marginTop: 16, color: "var(--muted, #667085)" }}>يتم التحقق من التوافر عند إنشاء الطلب على الخادم. لا يعني تحديد الفترة وجود حجز مؤكد أو عملية دفع.</p>
     </main>
-  </>;
+  </ProviderStandaloneChrome>;
 }
