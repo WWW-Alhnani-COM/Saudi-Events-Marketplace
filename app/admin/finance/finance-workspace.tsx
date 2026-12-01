@@ -5,7 +5,7 @@ import { firebaseAuth } from "../../lib/firebase/client";
 import { AdminChrome } from "../admin-chrome";
 
 type FinanceData = {
-  config?: { commissionRatePercent?: number | null; commissionRateBps?: number | null };
+  config?: { commissionRatePercent?: number | null; commissionRateBps?: number | null; reconcileCursor?: string | null; reconcileRateBps?: number | null };
   entries: Array<Record<string, unknown> & { id: string }>;
   payouts: Array<Record<string, unknown> & { id: string }>;
   invoices: Array<Record<string, unknown> & { id: string }>;
