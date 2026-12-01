@@ -55,7 +55,7 @@ export function AdminChrome({ page, children }: { page: string; children: ReactN
       <header className="admin-topbar">
         <div className="admin-topbar-heading"><button type="button" className="admin-menu-trigger" onClick={()=>{setCollapsed(false);setMobileOpen(true)}} aria-label="فتح القائمة">☰</button></div>
         <Link href="/admin/dashboard" className="admin-header-brand" aria-label="Saudi Events Dashboard"><span className="brand-mark">✳</span><span><strong>DASHBOARD</strong><small>SAUDI EVENTS</small></span></Link>
-        <div className="admin-topbar-actions"><span className="admin-demo-label">بيانات تشغيلية</span><button type="button" className="admin-topbar-logout" onClick={()=>void logout()}><span aria-hidden="true">↪</span> تسجيل الخروج</button></div>
+        <div className="admin-topbar-actions"><span className="admin-demo-label">بيانات تشغيلية</span></div>
       </header>
       <div className="admin-content admin-shared-content">{children}</div>
     </section>
