@@ -41,6 +41,7 @@ export async function GET(request: Request) {
       invoices: invoices.docs.map(d => ({ id: d.id, ...d.data() })),
       expenses: expenses.docs.map(d => ({ id: d.id, ...d.data() })),
       completedOrders: orders.size,
+      completedOrdersMayHaveMore: orders.size === 500,
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
@@ -104,12 +105,13 @@ export async function POST(request: Request) {
 
     if (body.action === "reconcile_completed") {
       const settings = await db.doc("platformSettings/finance").get();
-      const rateBps = Number(settings.data()?.commissionRateBps);
-      if (!settings.exists || !Number.isInteger(rateBps) || rateBps < 0 || rateBps > 5000) {
+      const configuredRateBps = Number(settings.data()?.commissionRateBps);
+      if (!settings.exists || !Number.isInteger(configuredRateBps) || configuredRateBps < 0 || configuredRateBps > 5000) {
         return NextResponse.json({ error: "حدد نسبة عمولة المنصة أولاً من الإعدادات المالية." }, { status: 409 });
       }
       const settingsRef = db.doc("platformSettings/finance");
       const cursor = String(settings.data()?.reconcileCursor || "");
+      const rateBps = cursor ? Number(settings.data()?.reconcileRateBps ?? configuredRateBps) : configuredRateBps;
       let completedQuery = db.collection("orders").where("status", "==", "completed").orderBy(FieldPath.documentId()).limit(100);
       if (cursor) completedQuery = completedQuery.startAfter(cursor) as typeof completedQuery;
       const completed = await completedQuery.get();
@@ -160,7 +162,7 @@ export async function POST(request: Request) {
         createdAt: FieldValue.serverTimestamp(), demoMode: true,
       });
       const hasMore = completed.size === 100;
-      await settingsRef.set({ reconcileCursor: hasMore ? completed.docs[completed.docs.length - 1].id : null, reconcileUpdatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      await settingsRef.set({ reconcileCursor: hasMore ? completed.docs[completed.docs.length - 1].id : null, reconcileRateBps: hasMore ? rateBps : null, reconcileUpdatedAt: FieldValue.serverTimestamp() }, { merge: true });
       return NextResponse.json({ ok: true, created, skipped, missingAmount, scanned: completed.size, hasMore });
     }
 
