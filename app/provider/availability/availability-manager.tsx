@@ -82,8 +82,8 @@ export function AvailabilityManager() {
       </div>
       <section className="provider-panel" style={{ display: "grid", gap: 18 }}>
         <label>التاريخ<input type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
-        <label style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <input type="checkbox" checked={isAvailable} onChange={event => setIsAvailable(event.target.checked)} />
+        <label className="provider-availability-toggle">
+          <input className="provider-availability-checkbox" type="checkbox" checked={isAvailable} onChange={event => setIsAvailable(event.currentTarget.checked)} aria-label="اليوم متاح لاستقبال الحجوزات" />
           اليوم متاح لاستقبال الحجوزات
         </label>
         {isAvailable && <div style={{ display: "grid", gap: 12 }}>
