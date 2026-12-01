@@ -1,3 +1,17 @@
+## [0.22.0] - 2026-12-01
+
+### Added — Role workspaces and operational navigation
+- Add a dedicated quick-access section to the provider dashboard for orders and quotations, availability, services, customer conversations, notifications, demo finance, complaints, and profile verification.
+- Add an administration dashboard shortcut hub for orders, service review, users and staff, reviews, support and complaints, demo finance, and audit history.
+- Add isolated Firebase Emulator E2E coverage for the customer, provider, and administrator workspace entry points and role-specific navigation.
+
+### Safety
+- Preserve existing role guards, ownership checks, server-side order/finance APIs, and provider verification restrictions.
+- Keep payment, invoice, payout, document-upload, and external-notification limitations unchanged; no external integrations or production records are changed.
+
+### Validation
+- Validation is performed by the pull-request CI after the complete phase-four changes are assembled.
+
 ## [0.21.2] - 2026-12-01
 
 ### Fixed
