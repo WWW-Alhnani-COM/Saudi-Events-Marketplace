@@ -3,7 +3,8 @@ import {useEffect,useState} from "react";
 import Link from "next/link";
 import {onAuthStateChanged} from "firebase/auth";
 import {collection,onSnapshot,orderBy,query,where} from "firebase/firestore";
-import {firebaseAuth,firestore} from "../../lib/firebase/client";\nimport {ProviderStandaloneChrome} from "../provider-standalone-chrome";
+import {firebaseAuth,firestore} from "../../lib/firebase/client";
+import {ProviderStandaloneChrome} from "../provider-standalone-chrome";
 type Notice={id:string;title?:string;message?:string;isRead?:boolean;createdAt?:{toDate?:()=>Date};conversationId?:string;orderId?:string};
 export default function ProviderNotifications(){
  const [items,setItems]=useState<Notice[]>([]);const [uid,setUid]=useState("");const [message,setMessage]=useState("");
