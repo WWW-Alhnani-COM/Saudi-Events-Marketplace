@@ -71,7 +71,7 @@ export default function CustomerPaymentsPage() {
       <Link href="/" className="brand"><span className="brand-mark">✳</span><span>SAUDI EVENTS</span></Link>
       <div className="customer-profile"><span className="customer-avatar">{displayName.slice(0, 1) || "ع"}</span><div><b>{displayName}</b><small>حساب العميل</small></div></div>
       <nav aria-label="قائمة حساب العميل">
-        {customerLinks.map(link => <Link key={link.href} href={link.href} className={link.label === "المزيد" ? "active" : ""}><span aria-hidden="true">{link.icon}</span>{link.label}</Link>)}
+        {customerLinks.map(link => <Link key={link.href} href={link.href} ><span aria-hidden="true">{link.icon}</span>{link.label}</Link>)}
         <Link href="/account/dashboard?section=favorites"><span aria-hidden="true">♡</span>المفضلة</Link>
         <Link href="/account/dashboard?section=notifications"><span aria-hidden="true">♧</span>الإشعارات</Link>
         <Link href="/account/payments" className="active"><span aria-hidden="true">ر.س</span>المدفوعات والفواتير</Link>
