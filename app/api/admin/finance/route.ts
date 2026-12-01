@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       const rate = Number(body.commissionRatePercent);
       if (!Number.isFinite(rate) || rate < 0 || rate > 50) return NextResponse.json({ error: "نسبة العمولة يجب أن تكون بين 0 و50 بالمئة." }, { status: 400 });
       const settingsRef = db.doc("platformSettings/finance");
-      const auditRef = db.collection("adminLogs").doc();
+      const auditRef = db.collection("financeAuditLogs").doc();
       await db.runTransaction(async tx => {
         tx.set(settingsRef, {
           commissionRateBps: Math.round(rate * 100),
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "تحقق من عنوان المصروف وتصنيفه ومبلغه." }, { status: 400 });
       }
       const expenseRef = db.collection("expenses").doc();
-      const auditRef = db.collection("adminLogs").doc();
+      const auditRef = db.collection("financeAuditLogs").doc();
       await db.runTransaction(async tx => {
         tx.create(expenseRef, {
           title, category, amount, note, currency: "SAR", status: "recorded_demo",
@@ -156,7 +156,7 @@ export async function POST(request: Request) {
         });
         if (wasCreated) created++; else skipped++;
       }
-      await db.collection("adminLogs").add({
+      await db.collection("financeAuditLogs").add({
         actorUid: caller.uid, action: "finance.reconcile_completed", entity: "financialEntries",
         details: { created, skipped, missingAmount, commissionRateBps: rateBps, scanned: completed.size },
         createdAt: FieldValue.serverTimestamp(), demoMode: true,
@@ -171,7 +171,7 @@ export async function POST(request: Request) {
       const decision = String(body.decision || "");
       if (!payoutId || payoutId.includes("/") || !["approved_demo", "rejected_demo"].includes(decision)) return NextResponse.json({ error: "بيانات قرار طلب السحب غير صالحة." }, { status: 400 });
       const ref = db.doc("payoutRequests/" + payoutId);
-      const auditRef = db.collection("adminLogs").doc();
+      const auditRef = db.collection("financeAuditLogs").doc();
       await db.runTransaction(async tx => {
         const snap = await tx.get(ref);
         if (!snap.exists) throw new Error("PAYOUT_NOT_FOUND");
