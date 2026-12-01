@@ -73,9 +73,8 @@ export function AvailabilityManager() {
     } finally { setBusy(false); }
   }
 
-  return <>
-    <SiteHeader />
-    <main className="container" dir="rtl" style={{ maxWidth: 920, paddingTop: 36, paddingBottom: 72 }}>
+  return <ProviderStandaloneChrome page="availability">
+    <main className="container provider-standalone-page" dir="rtl" style={{ maxWidth: 920, paddingTop: 24, paddingBottom: 40 }}>
       <div style={{ marginBottom: 24 }}>
         <Link href="/provider/dashboard">مساحة مقدم الخدمة</Link>
         <h1 style={{ margin: "14px 0 8px" }}>إدارة المواعيد والتوافر</h1>
