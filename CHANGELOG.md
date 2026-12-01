@@ -1,3 +1,12 @@
+## [0.23.6] - 2026-12-02
+
+### Improved
+- Make the provider workspace marketplace-home action span the full width of the More page, with a larger touch target and clear supporting text.
+- Add a full-width, visually distinct sign-out action directly below the marketplace-home link; signing out ends the Firebase session and redirects to provider login while the home link preserves the active session.
+
+### Validation
+- GitHub Actions checks will run on the pull request; deployment status will be reported after verification.
+
 ## [0.23.5] - 2026-12-02
 
 ### Fixed
