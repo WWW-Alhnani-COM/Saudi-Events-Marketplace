@@ -1,3 +1,20 @@
+## [0.22.0] - 2026-12-01
+
+### Added — Phase 4 workspace integration
+- Add direct provider workspace access to availability management and the internal demo financial ledger from the shared top navigation.
+- Rebalance the provider mobile navigation around the primary daily workflows: dashboard, requests, availability, demo finance, messages, and support.
+- Add an account-security action in the customer profile settings to request a Firebase Authentication password-reset email without exposing or changing the password in the app.
+- Add an administration dashboard shortcut hub for customer/provider directories, review moderation, support disputes, demo finance, and staff permissions.
+
+### Safety and boundaries
+- Password recovery uses the already-configured Firebase Authentication flow; the app does not receive or store the user's password.
+- Financial views and payout actions remain demo-only; no payment, bank, or transfer integration is introduced.
+- No production records, external provider integrations, file storage configuration, or deployment settings are changed.
+
+### Validation
+- Pending GitHub Actions validation on the dedicated phase-four branch.
+- No production user data was created or modified.
+
 ## [0.21.2] - 2026-12-01
 
 ### Fixed
