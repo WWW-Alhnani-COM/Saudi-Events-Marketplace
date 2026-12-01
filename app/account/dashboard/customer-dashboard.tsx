@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ConversationInbox } from "../../components/conversation-inbox";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -19,7 +19,7 @@ type Row = { id: string; status?: string; createdAt?: unknown; [key: string]: un
 type Profile = { displayName: string; email: string; phone: string; city: string };
 type DiscoveryService = { id: string; slug: string; title: string; providerId: string; provider: string; city: string; category: string; categoryId: string; subcategory: string; subcategoryId: string; eventTypes: string[]; price: number; rating: number; featured: boolean; popularityCount: number };
 function CustomerSectionIcon({name}:{name:string}) {
- const paths:Record<string,React.ReactNode>={
+ const paths:Record<string,ReactNode>={
  overview:<><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
  services:<><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10.8h5.6M10.8 8v5.6"/></>,
  providers:<><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 17c.7-2.2 2-3.3 3.5-3.3s2.8 1.1 3.5 3.3M15 9h3M15 13h3"/></>,
