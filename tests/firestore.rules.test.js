@@ -32,6 +32,12 @@ beforeEach(async () => {
       role: "admin",
       active: true,
     });
+    await setDoc(doc(db, "users/admin-staff-no-finance"), {
+      uid: "admin-staff-no-finance", role: "admin_staff", active: true, permissions: ["orders.manage"],
+    });
+    await setDoc(doc(db, "users/admin-staff-finance"), {
+      uid: "admin-staff-finance", role: "admin_staff", active: true, permissions: ["finance.manage"],
+    });
     await setDoc(doc(db, "users/customer-1"), {
       uid: "customer-1",
       role: "customer",
@@ -445,4 +451,61 @@ test("customers can save and update their own service customizations in the cart
   await assertSucceeds(updateDoc(entry, {
     customizations: { color: "white" }, quantity: 2, estimatedTotal: 1000, updatedAt: Date.now(),
   }));
+});
+
+
+test("financial records are private to their owners and server-write-only", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "financialEntries/order-1"), {
+      orderId: "order-1", customerUid: "customer-1", providerUid: "provider-1",
+      grossAmount: 1000, commissionAmount: 100, providerNetAmount: 900, status: "recorded_demo",
+    });
+    await setDoc(doc(db, "invoices/order-1"), {
+      orderId: "order-1", customerUid: "customer-1", providerUid: "provider-1",
+      invoiceNumber: "DEMO-ORDER-1", status: "draft_demo",
+    });
+    await setDoc(doc(db, "payoutRequests/payout-1"), {
+      providerUid: "provider-1", amount: 200, status: "pending_demo",
+    });
+    await setDoc(doc(db, "platformSettings/finance"), { commissionRateBps: 1000 });
+    await setDoc(doc(db, "expenses/expense-1"), { title: "تشغيل", amount: 50, status: "recorded_demo" });
+    await setDoc(doc(db, "financeAuditLogs/log-1"), { action: "finance.expense_created", actorUid: "admin-1", details: { amount: 50 } });
+  });
+
+  const customerDb = testEnv.authenticatedContext("customer-1").firestore();
+  const providerDb = testEnv.authenticatedContext("provider-1").firestore();
+  const otherDb = testEnv.authenticatedContext("provider-pending-1").firestore();
+  const adminDb = testEnv.authenticatedContext("admin-1").firestore();
+  const staffDb = testEnv.authenticatedContext("admin-staff-no-finance").firestore();
+  const financeStaffDb = testEnv.authenticatedContext("admin-staff-finance").firestore();
+
+  await assertSucceeds(getDoc(doc(customerDb, "financialEntries/order-1")));
+  await assertSucceeds(getDoc(doc(customerDb, "invoices/order-1")));
+  await assertFails(getDoc(doc(customerDb, "payoutRequests/payout-1")));
+  await assertFails(getDoc(doc(otherDb, "financialEntries/order-1")));
+  await assertFails(getDoc(doc(otherDb, "invoices/order-1")));
+  await assertFails(getDoc(doc(otherDb, "payoutRequests/payout-1")));
+  await assertSucceeds(getDoc(doc(providerDb, "financialEntries/order-1")));
+  await assertSucceeds(getDoc(doc(providerDb, "payoutRequests/payout-1")));
+  await assertSucceeds(getDoc(doc(adminDb, "platformSettings/finance")));
+  await assertSucceeds(getDoc(doc(adminDb, "expenses/expense-1")));
+  await assertSucceeds(getDoc(doc(financeStaffDb, "expenses/expense-1")));
+  await assertSucceeds(getDoc(doc(financeStaffDb, "platformSettings/finance")));
+  await assertSucceeds(getDoc(doc(financeStaffDb, "financeAuditLogs/log-1")));
+  await assertFails(getDoc(doc(staffDb, "financeAuditLogs/log-1")));
+  await assertFails(getDoc(doc(customerDb, "financeAuditLogs/log-1")));
+  await assertFails(getDoc(doc(staffDb, "expenses/expense-1")));
+  await assertFails(getDoc(doc(staffDb, "platformSettings/finance")));
+  await assertFails(getDoc(doc(staffDb, "financialEntries/order-1")));
+  await assertFails(getDoc(doc(customerDb, "platformSettings/finance")));
+
+  await assertFails(setDoc(doc(customerDb, "financialEntries/forged"), { customerUid: "customer-1" }));
+  await assertFails(updateDoc(doc(providerDb, "financialEntries/order-1"), { providerNetAmount: 999999 }));
+  await assertFails(setDoc(doc(providerDb, "payoutRequests/forged"), { providerUid: "provider-1", amount: 100 }));
+  await assertFails(updateDoc(doc(providerDb, "payoutRequests/payout-1"), { status: "approved_demo" }));
+  await assertFails(setDoc(doc(adminDb, "invoices/forged"), { customerUid: "customer-1" }));
+  await assertFails(setDoc(doc(adminDb, "expenses/forged"), { title: "مصروف", amount: 10 }));
+  await assertFails(setDoc(doc(adminDb, "financeAuditLogs/forged"), { action: "forged" }));
+  await assertFails(setDoc(doc(adminDb, "platformSettings/forged"), { commissionRateBps: 500 }));
 });

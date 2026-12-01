@@ -1,3 +1,63 @@
+## [0.21.2] - 2026-12-01
+
+### Fixed
+- Route provider payout-request audit events to the finance-only audit collection so the full lifecycle is visible to authorized finance administrators without exposing it through the general admin audit log.
+- Add end-to-end finance coverage for the provider payout audit lifecycle and verify the audit record count.
+
+### Validation
+- GitHub Actions CI run [46714600795](https://github.com/WWW-Alhnani-COM/Saudi-Events-Marketplace/actions/runs/46714600795) passed on the feature branch.
+- Booking lifecycle unit tests: 9 passed.
+- Firestore Rules tests: 25 passed.
+- Playwright E2E against isolated Firebase emulators: 12 passed, including booking/communication and new finance scenarios.
+- ESLint and Next.js production build/TypeScript: passed.
+- No production data was created or modified. Firestore production rules and Render deployment remain pending PR approval and merge.
+
+## [0.21.1] - 2026-12-01
+
+### Improved — Financial workflows and operational readiness
+- Reconcile completed orders in pages of 100 using a persisted cursor, with idempotent per-order transactions and a commission-rate snapshot retained across the full multi-page run.
+- Use the accepted quotation total as the financial gross amount when a completed order references a valid accepted quotation; otherwise use the sum of the order item totals.
+- Add a separate finance audit collection and restrict its read access to administrators with `finance.manage` or full administrator privileges.
+- Limit administrative finance listings to the latest 300 records per collection and expose the first 500 completed orders as a dashboard indicator.
+- Require providers to be approved, active, and verified before reading their demo financial ledger or submitting payout requests.
+- Add security-rule coverage for finance audit-log access and unauthorized writes.
+- Document the operational readiness review, deferred validation plan, and the full demo-finance boundaries.
+
+### Clarifications
+- The reconciliation process is multi-request and paginated; it is not a single-request bulk operation.
+- Approved demo payout requests remain reserved in the demo balance to prevent duplicate withdrawal requests; approval does not indicate a real transfer.
+- The financial dashboard is an internal accounting simulation. Its totals are limited to the latest records returned by the API and are not statutory financial statements.
+
+### Validation
+- No test, lint, build, emulator, browser, or production data operation was run while implementation was being assembled, as requested. The complete validation pass is now the next step.
+
+## [0.21.0] - 2026-11-30
+
+### Added — Operational and demo financial workflows
+- Add a dedicated admin finance workspace to configure the platform commission rate, reconcile completed orders into an internal ledger, create draft demo invoices, and review demo payout requests.
+- Add provider financial history with a calculated demo balance and a server-validated payout-request workflow.
+- Add administrator-only demo expense recording and summary indicators for gross order volume, commission revenue, expenses, and net commission after expenses.
+- Add a dedicated finance.manage staff permission, enforced by both the finance API and Firestore Rules.
+- Add customer invoice and financial-history page, clearly separating internal records from actual payment collection.
+- Add server-only APIs for finance configuration, ledger reconciliation, invoice listing, payout requests, and administrative payout decisions.
+- Generate one idempotent financial ledger entry and one draft demo invoice per eligible completed order; skip orders with missing amount or ownership data.
+- Add audit records for financial reconciliation and keep payout decisions explicitly demo-only.
+
+### Security
+- Keep financial entries, invoices, payout requests, and finance settings read-only to browser clients; all financial writes go through authenticated server APIs.
+- Restrict customer/provider financial reads to records owned by the authenticated account; the primary administrator and staff with finance.manage retain administrative access.
+- Validate commission percentage and payout amount on the server, and prevent provider payout requests from exceeding the unreserved demo balance.
+
+### Demo and compliance boundaries
+- No payment gateway, bank, wallet, tax authority, or external service is connected.
+- Invoice records are internal draft documents, not tax invoices, payment receipts, or proof of settlement.
+- Payout requests and approvals are internal workflow statuses only; no real money is transferred.
+- Commission rate is intentionally unset until configured by an administrator; reconciliation is blocked until then.
+- Completed orders are reconciled in a single reconciliation request to stay within Firestore batch-write limits.
+
+### Validation
+- Per user instruction, no tests, lint, build, emulator run, or production smoke checks have been executed during implementation. All validation is deferred until the complete implementation is assembled.
+
 ## [0.20.1] - 2026-11-30
 
 ### Changed
