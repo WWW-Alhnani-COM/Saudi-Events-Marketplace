@@ -1,3 +1,17 @@
+## [0.23.1] - 2026-12-01
+
+### Improved — Provider workspace visual consistency
+- Replace the provider mobile navigation's repeated bullet with monochrome inline SVG icons and align its five-item interaction pattern with the customer workspace.
+- Add a compact More menu for provider sections that do not fit in the primary mobile navigation.
+- Apply consistent provider button, form-field, card, table, spacing, and mobile sizing rules using the existing design tokens.
+- Bring provider availability, notifications, and support pages into a shared provider header and mobile navigation shell so those routes no longer appear detached from the workspace.
+- Preserve provider-specific routes, labels, workflows, and authorization logic.
+
+### Validation and boundaries
+- Pending CI validation on this branch.
+- No production records, Firebase rules, external integrations, storage settings, or deployment settings changed.
+- This is a UI-only change; it does not implement Phase 5.
+
 ## [0.22.0] - 2026-12-01
 
 ### Added — Phase 4 workspace integration

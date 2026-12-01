@@ -5,7 +5,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import Link from "next/link";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../../lib/firebase/client";
-import { SiteHeader } from "../../components/site-header";
+import { ProviderStandaloneChrome } from "../provider-standalone-chrome";
 
 type Slot = { start: string; end: string };
 
@@ -73,9 +73,8 @@ export function AvailabilityManager() {
     } finally { setBusy(false); }
   }
 
-  return <>
-    <SiteHeader />
-    <main className="container" dir="rtl" style={{ maxWidth: 920, paddingTop: 36, paddingBottom: 72 }}>
+  return <ProviderStandaloneChrome page="availability">
+    <main className="container provider-standalone-page" dir="rtl" style={{ maxWidth: 920, paddingTop: 24, paddingBottom: 40 }}>
       <div style={{ marginBottom: 24 }}>
         <Link href="/provider/dashboard">مساحة مقدم الخدمة</Link>
         <h1 style={{ margin: "14px 0 8px" }}>إدارة المواعيد والتوافر</h1>
@@ -102,5 +101,5 @@ export function AvailabilityManager() {
       </section>
       <p style={{ marginTop: 16, color: "var(--muted, #667085)" }}>يتم التحقق من التوافر عند إنشاء الطلب على الخادم. لا يعني تحديد الفترة وجود حجز مؤكد أو عملية دفع.</p>
     </main>
-  </>;
+  </ProviderStandaloneChrome>;
 }
