@@ -10,6 +10,7 @@ type FinanceData = {
   payouts: Array<Record<string, unknown> & { id: string }>;
   invoices: Array<Record<string, unknown> & { id: string }>;
   expenses: Array<Record<string, unknown> & { id: string }>;
+  auditLogs: Array<Record<string, unknown> & { id: string }>;
   completedOrders: number;
   completedOrdersMayHaveMore?: boolean;
 };
@@ -17,7 +18,7 @@ const money = (value: unknown) => Number(value || 0).toLocaleString("ar-SA", { m
 const payoutLabel: Record<string,string> = { pending_demo: "بانتظار المراجعة", approved_demo: "مقبول تجريبياً", rejected_demo: "مرفوض تجريبياً" };
 
 export function FinanceWorkspace() {
-  const [data,setData] = useState<FinanceData>({entries:[],payouts:[],invoices:[],expenses:[],completedOrders:0});
+  const [data,setData] = useState<FinanceData>({entries:[],payouts:[],invoices:[],expenses:[],auditLogs:[],completedOrders:0});
   const [rate,setRate] = useState("0");
   const [notice,setNotice] = useState("");
   const [error,setError] = useState("");
@@ -90,6 +91,7 @@ export function FinanceWorkspace() {
       {!data.payouts.length&&<tr><td colSpan={5}>لا توجد طلبات سحب.</td></tr>}
     </tbody></table></div></section>
     <section className="ops-panel" style={{marginTop:20}}><h2>الفواتير التجريبية</h2><div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>رقم المستند</th><th>الطلب</th><th>العميل</th><th>الإجمالي</th><th>الحالة</th></tr></thead><tbody>{data.invoices.map(x=><tr key={x.id}><td>{String(x.invoiceNumber||x.id)}</td><td>{String(x.orderId||"—")}</td><td>{String(x.customerName||x.customerUid||"—")}</td><td>{money(x.grossAmount)}</td><td>مسودة تجريبية · غير ضريبية</td></tr>)}{!data.invoices.length&&<tr><td colSpan={5}>لا توجد فواتير تجريبية بعد.</td></tr>}</tbody></table></div></section>
+    <section className="ops-panel" style={{marginTop:20}}><h2>سجل تدقيق الشؤون المالية</h2><div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>الإجراء</th><th>المنفذ</th><th>المعرف المرتبط</th><th>التفاصيل</th><th>التاريخ</th></tr></thead><tbody>{data.auditLogs.map(x=><tr key={x.id}><td>{String(x.action||"—")}</td><td>{String(x.actorUid||"—")}</td><td>{String(x.entityId||"—")}</td><td>{JSON.stringify(x.details||{})}</td><td>{x.createdAt&&typeof x.createdAt==="object"&&"toDate" in x.createdAt?(x.createdAt as {toDate:()=>Date}).toDate().toLocaleString("ar-SA"):"—"}</td></tr>)}{!data.auditLogs.length&&<tr><td colSpan={5}>لا توجد أحداث تدقيق مالية.</td></tr>}</tbody></table></div></section>
     <section className="ops-panel" style={{marginTop:20}}><h2>آخر السجلات المالية</h2><div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>رقم الطلب</th><th>مقدم الخدمة</th><th>الإجمالي</th><th>العمولة</th><th>صافي المستحق</th><th>حالة الدفع</th></tr></thead><tbody>
       {data.entries.map(x=><tr key={x.id}><td>{String(x.orderId||x.id)}</td><td>{String(x.providerName||x.providerUid||"—")}</td><td>{money(x.grossAmount)}</td><td>{money(x.commissionAmount)}</td><td>{money(x.providerNetAmount)}</td><td>غير مرتبط</td></tr>)}
       {!data.entries.length&&<tr><td colSpan={6}>لم تُنشأ سجلات مالية بعد.</td></tr>}
