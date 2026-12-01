@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, FieldPath } from "firebase-admin/firestore";
 import { requireAdmin } from "../../../lib/firebase/admin-server";
 
 async function requireFinanceAdmin(request: Request) {
@@ -27,11 +27,11 @@ export async function GET(request: Request) {
     const { db } = await requireFinanceAdmin(request);
     const [settings, ledger, payouts, invoices, expenses, orders] = await Promise.all([
       db.doc("platformSettings/finance").get(),
-      db.collection("financialEntries").orderBy("createdAt", "desc").get(),
-      db.collection("payoutRequests").orderBy("createdAt", "desc").get(),
-      db.collection("invoices").orderBy("createdAt", "desc").get(),
-      db.collection("expenses").orderBy("createdAt", "desc").get(),
-      db.collection("orders").where("status", "==", "completed").get(),
+      db.collection("financialEntries").orderBy("createdAt", "desc").limit(300).get(),
+      db.collection("payoutRequests").orderBy("createdAt", "desc").limit(300).get(),
+      db.collection("invoices").orderBy("createdAt", "desc").limit(300).get(),
+      db.collection("expenses").orderBy("createdAt", "desc").limit(300).get(),
+      db.collection("orders").where("status", "==", "completed").limit(500).get(),
     ]);
     const config = settings.exists ? settings.data()! : { commissionRateBps: null, currency: "SAR" };
     return NextResponse.json({
@@ -108,7 +108,11 @@ export async function POST(request: Request) {
       if (!settings.exists || !Number.isInteger(rateBps) || rateBps < 0 || rateBps > 5000) {
         return NextResponse.json({ error: "حدد نسبة عمولة المنصة أولاً من الإعدادات المالية." }, { status: 409 });
       }
-      const completed = await db.collection("orders").where("status", "==", "completed").get();
+      const settingsRef = db.doc("platformSettings/finance");
+      const cursor = String(settings.data()?.reconcileCursor || "");
+      let completedQuery = db.collection("orders").where("status", "==", "completed").orderBy(FieldPath.documentId()).limit(100);
+      if (cursor) completedQuery = completedQuery.startAfter(cursor) as typeof completedQuery;
+      const completed = await completedQuery.get();
       let created = 0, skipped = 0, missingAmount = 0;
       for (const orderDoc of completed.docs) {
         const order = orderDoc.data();
@@ -152,10 +156,12 @@ export async function POST(request: Request) {
       }
       await db.collection("adminLogs").add({
         actorUid: caller.uid, action: "finance.reconcile_completed", entity: "financialEntries",
-        details: { created, skipped, missingAmount, commissionRateBps: rateBps },
+        details: { created, skipped, missingAmount, commissionRateBps: rateBps, scanned: completed.size },
         createdAt: FieldValue.serverTimestamp(), demoMode: true,
       });
-      return NextResponse.json({ ok: true, created, skipped, missingAmount, scanned: completed.size });
+      const hasMore = completed.size === 100;
+      await settingsRef.set({ reconcileCursor: hasMore ? completed.docs[completed.docs.length - 1].id : null, reconcileUpdatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      return NextResponse.json({ ok: true, created, skipped, missingAmount, scanned: completed.size, hasMore });
     }
 
     if (body.action === "decide_payout") {
