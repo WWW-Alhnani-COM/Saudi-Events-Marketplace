@@ -1,3 +1,19 @@
+## [0.23.2] - 2026-12-02
+
+### Improved — Responsive provider and customer workspaces
+- Rework provider navigation into an administration-style desktop sidebar and retain the five-item mobile bottom navigation.
+- Keep the provider workspace header sticky across routes, reuse the exact SAUDI EVENTS wordmark and mark from the public site header, and reduce the header actions to the notifications shortcut.
+- Replace provider More popovers with a dedicated all-sections page and expose the same navigation shell on standalone provider pages and the provider conversation inbox.
+- Preserve provider navigation and header chrome when opening a conversation route as a provider.
+- Add a customer conversations section to the customer workspace More page; customers can open a conversation for one of their existing orders through the authenticated conversation API.
+- Keep the customer mobile bottom navigation unchanged and place conversations in the More sections alongside orders and account communication tools.
+
+### Validation and boundaries
+- Pending GitHub Actions validation on this feature branch.
+- Conversation access continues to use the existing authenticated API and participant authorization checks.
+- No production records, Firestore rules, external integrations, storage settings, or deployment settings changed.
+- No Phase 5 work is included.
+
 ## [0.23.1] - 2026-12-01
 
 ### Improved — Provider workspace visual consistency
@@ -674,6 +690,20 @@
 - واجهة إدارة الحسابات الإدارية الإضافية ورفع مرفقات الدعم تتطلبان خدمة خلفية موثوقة وFirebase Storage Rules؛ لا يتم إنشاء حسابات إدارية بصلاحيات مرتفعة من المتصفح.
 - مؤشرات الفترة الزمنية تستخدم تاريخ الإنشاء عند توفره؛ السجلات التي لا تحتوي تاريخاً ستظهر ضمن العد الإجمالي للفترة دون إدخالها في الرسم الزمني.
 - لم يتم بعد إثبات نجاح البناء أو نشر المعاينة.
+
+## [0.23.2] - 2026-12-02
+
+### Changed
+- تثبيت هيدر مساحة مقدم الخدمة وشريط التنقل في صفحات المساحة، بما فيها صندوق المحادثات وصفحة المحادثة المنفصلة.
+- توحيد رأس مقدم الخدمة مع شعار الموقع الأصلي وإبقاء اختصار الإشعارات فقط في الهيدر.
+- تحويل تنقل مقدم الخدمة على الشاشات الكبيرة إلى قائمة جانبية مستوحاة من لوحة الإدارة، مع الإبقاء على نمط التنقل السفلي في الهواتف.
+- استبدال قائمة «المزيد» المنبثقة بصفحة مستقلة تعرض جميع أقسام مقدم الخدمة.
+- إضافة المحادثات إلى مساحة العميل، وتجميع عناصر صفحة «المزيد» ضمن أقسام واضحة، مع وضع المحادثات تحت «التواصل والمتابعة».
+
+### Notes
+- فتح محادثة العميل يبدأ من طلب قائم؛ ويظل إنشاء المحادثة وإرسال الرسائل خاضعاً لتحقق الخادم من أطراف الطلب وصلاحيات الحساب.
+- لم تتم إضافة تكاملات خارجية أو تغيير إعدادات Firebase أو بيانات الإنتاج.
+- لم يتم دمج التغييرات إلى `main` ضمن هذا الطلب.
 
 # سجل التغييرات
 
