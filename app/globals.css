@@ -1612,3 +1612,19 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
 @media(max-width:380px){.provider-more-grid{grid-template-columns:1fr}.provider-topbar{padding-inline:10px}}
 
 .provider-sidebar nav a>span{width:auto;flex:1;text-align:right;font-size:12px}
+
+
+/* Grouped customer More navigation and safe mobile workspace spacing */
+.customer-more-groups{display:grid;gap:24px}
+.customer-more-group{display:grid;gap:11px}
+.customer-more-group-heading{display:grid;gap:4px}
+.customer-more-group-heading h3{margin:0;color:var(--color-primary);font-size:14px;font-weight:850}
+.customer-more-group-heading p{margin:0;color:var(--color-muted);font-size:11px;line-height:1.7}
+.customer-more-group .customer-more-grid{margin:0}
+@media(max-width:760px){
+ .provider-shell:not(.provider-standalone-shell) .provider-content{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+ .provider-standalone-shell .provider-standalone-content{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+ .customer-more-groups{gap:20px}
+ .customer-more-group .customer-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:380px){.customer-more-group .customer-more-grid{grid-template-columns:1fr}}
