@@ -13,7 +13,7 @@ export function ProviderStandaloneChrome({page,children}:{page:string;children:R
   <header className="provider-topbar"><div><small>SAUDI EVENTS / مساحة مقدم الخدمة</small><strong>{title}</strong></div><div className="provider-top-actions"><Link href="/provider/dashboard">لوحة مقدم الخدمة</Link><Link href="/provider/messages">محادثاتي</Link></div></header>
   <div className="provider-standalone-content">{children}</div>
   <nav className="provider-bottom-nav" aria-label="تنقل مقدم الخدمة">
-   {primary.map(([href,label,icon])=><Link key={href} href={href} className={page===href.split("/").at(-1)?"active":""}><Icon name={icon}/><small>{label}</small></Link>)}
+   {primary.map(([href,label,icon])=><Link key={href} href={href} className={page===href.split("/")[2]?"active":""}><Icon name={icon}/><small>{label}</small></Link>)}
    <button type="button" className={moreOpen||!["dashboard","requests","services","messages"].includes(page)?"active":""} aria-expanded={moreOpen} onClick={()=>setMoreOpen(value=>!value)}><Icon name="more"/><small>المزيد</small></button>
    {moreOpen&&<div className="provider-more-menu" role="menu">{more.map(([href,label])=><Link key={href} role="menuitem" href={href} onClick={()=>setMoreOpen(false)}>{label}<span aria-hidden="true">‹</span></Link>)}</div>}
   </nav>
