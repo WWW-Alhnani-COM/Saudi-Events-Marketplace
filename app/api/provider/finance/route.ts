@@ -10,6 +10,9 @@ export async function GET(request: Request) {
     const caller = await auth.verifyIdToken(token);
     const profile = await db.doc("users/" + caller.uid).get();
     if (!profile.exists || profile.data()?.role !== "provider" || profile.data()?.active !== true) return NextResponse.json({ error: "الحساب غير نشط أو ليس حساب مقدم خدمة." }, { status: 403 });
+    const providerSnapshot = await db.collection("providers").where("ownerUid", "==", caller.uid).limit(1).get();
+    const provider = providerSnapshot.docs[0]?.data();
+    if (!provider || provider.status !== "approved" || provider.active !== true || provider.verificationStatus !== "verified" || provider.isVerified !== true) return NextResponse.json({ error: "يجب أن يكون حساب مقدم الخدمة معتمداً وموثقاً لعرض المستحقات التجريبية." }, { status: 403 });
     const [entries, payouts] = await Promise.all([
       db.collection("financialEntries").where("providerUid", "==", caller.uid).get(),
       db.collection("payoutRequests").where("providerUid", "==", caller.uid).get(),
