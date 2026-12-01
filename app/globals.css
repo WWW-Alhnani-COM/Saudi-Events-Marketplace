@@ -1639,7 +1639,7 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
 
 /* Responsive workspace repair and shared account header */
 .provider-shell,.provider-main,.provider-standalone-shell,.provider-standalone-content,.customer-workspace,.customer-content{min-width:0;max-width:100%;box-sizing:border-box}
-.provider-main{width:calc(100% - 260px);margin-inline-start:260px;overflow-x:clip}
+.provider-main{width:calc(100% - 260px);overflow-x:clip}
 .provider-standalone-shell .provider-main{width:calc(100% - 260px)}
 .provider-standalone-content{width:100%;max-width:100%;overflow-x:clip}
 .provider-standalone-page,.provider-standalone-page>*{box-sizing:border-box;min-width:0;max-width:100%}
