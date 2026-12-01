@@ -5,7 +5,8 @@ import {onAuthStateChanged,signOut} from "firebase/auth";
 import {addDoc,collection,doc,getDoc,serverTimestamp} from "firebase/firestore";
 import {getDownloadURL,ref,uploadBytes} from "firebase/storage";
 import {useRouter} from "next/navigation";
-import {firebaseAuth,firestore,firebaseStorage} from "../../lib/firebase/client";\nimport {ProviderStandaloneChrome} from "../provider-standalone-chrome";
+import {firebaseAuth,firestore,firebaseStorage} from "../../lib/firebase/client";
+import {ProviderStandaloneChrome} from "../provider-standalone-chrome";
 export default function ProviderSupportPage(){
  const router=useRouter();const [uid,setUid]=useState("");const [role,setRole]=useState("");const [subject,setSubject]=useState("");const [description,setDescription]=useState("");const [conversationId,setConversationId]=useState("");const [file,setFile]=useState<File|null>(null);const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
  useEffect(()=>{const auth=firebaseAuth;const db=firestore;if(!auth||!db){router.replace("/provider/register");return;}return onAuthStateChanged(auth,async user=>{if(!user){router.replace("/provider/register");return;}const profile=await getDoc(doc(db,"users",user.uid));const r=profile.data()?.role;if(!profile.exists()||!["provider_pending","provider"].includes(r)||profile.data()?.active!==true){router.replace("/provider/register");return;}setUid(user.uid);setRole(r);});},[router]);
