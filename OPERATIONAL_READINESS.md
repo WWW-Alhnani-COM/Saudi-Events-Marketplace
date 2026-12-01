@@ -44,3 +44,15 @@ The E2E tests used only emulator-seeded test accounts and records. No production
 2. Inspect the Render deployment and confirm its commit matches the merged main commit.
 3. Perform read-only production smoke checks only. Do not create or alter real customer/provider data or run financial reconciliation against production data without separate explicit approval.
 4. Keep Firebase Storage deferred and do not connect payment gateways or external services.
+
+
+## Phase 5 — security and quality hardening
+- Provider password-reset failures return a generic user-facing message rather than forwarding Firebase Authentication error details.
+- Firestore Rules regression coverage includes inactive administrator access and inactive finance staff with an otherwise valid `finance.manage` permission.
+- Tests use isolated Firebase Emulator fixtures; they do not create or modify production accounts or financial records.
+- CI validation includes booking lifecycle tests, Firestore Rules tests, ESLint, a production build, and Playwright E2E against isolated Auth/Firestore emulators.
+
+## Release gate
+- This phase is based directly on the merged phase-four main commit.
+- No production writes are part of automated validation. Production smoke checks must remain read-only unless separately authorized.
+- Firebase Storage remains deferred; no payment, bank, email-provider, SMS, or messaging integration is introduced.
