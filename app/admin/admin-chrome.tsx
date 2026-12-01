@@ -2,6 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { signOut } from "firebase/auth";
+import { firebaseAuth } from "../lib/firebase/client";
 
 const items = [
   ["/admin/dashboard","نظرة عامة","⌂"],
@@ -25,6 +28,12 @@ const items = [
 export function AdminChrome({ page, children }: { page: string; children: ReactNode }) {
   const [mobileOpen,setMobileOpen]=useState(false);
   const [collapsed,setCollapsed]=useState(false);
+  const router=useRouter();
+  async function logout(){
+    if(!firebaseAuth)return;
+    try{await signOut(firebaseAuth);router.replace("/admin/login");}
+    catch{window.alert("تعذر تسجيل الخروج حالياً. حاول مرة أخرى.");}
+  }
   const active=page==="dashboard"?"/admin/dashboard":"/admin/"+page;
 
   return <div className="admin-shell" dir="rtl">
@@ -46,7 +55,7 @@ export function AdminChrome({ page, children }: { page: string; children: ReactN
       <header className="admin-topbar">
         <div className="admin-topbar-heading"><button type="button" className="admin-menu-trigger" onClick={()=>{setCollapsed(false);setMobileOpen(true)}} aria-label="فتح القائمة">☰</button></div>
         <Link href="/admin/dashboard" className="admin-header-brand" aria-label="Saudi Events Dashboard"><span className="brand-mark">✳</span><span><strong>DASHBOARD</strong><small>SAUDI EVENTS</small></span></Link>
-        <div className="admin-topbar-actions"><span className="admin-demo-label">بيانات تشغيلية</span></div>
+        <div className="admin-topbar-actions"><span className="admin-demo-label">بيانات تشغيلية</span><button type="button" className="admin-topbar-logout" onClick={()=>void logout()}><span aria-hidden="true">↪</span> تسجيل الخروج</button></div>
       </header>
       <div className="admin-content admin-shared-content">{children}</div>
     </section>
