@@ -479,7 +479,7 @@ function CustomerDashboardContent() {
             <p className="customer-more-intro">اختر القسم الذي تريد الانتقال إليه لإدارة حسابك ومتابعة خدمات مناسبتك.</p>
             <div className="customer-more-grid">
               {nav.map(([key, label, icon]) => <button type="button" className="customer-more-item" key={key} onClick={() => navigateCustomerSection(key)}>
-                <span aria-hidden="true">{icon}</span><b>{label}</b><small>{key === "overview" ? "ملخص نشاطك" : key === "services" ? "اكتشف الخدمات المتاحة" : key === "providers" ? "تصفح مقدمي الخدمات" : key === "orders" ? "طلباتك وعروض الأسعار" : key === "cart" ? "الخدمات التي أضفتها" : key === "favorites" ? "الخدمات المحفوظة" : key === "notifications" ? "تنبيهات وتحديثات الحساب" : key === "support" ? "المساعدة والشكاوى" : key === "payments" ? "حالة المدفوعات والفواتير" : "بياناتك وإعدادات حسابك"}</small><i>←</i>
+                <span aria-hidden="true">{icon}</span><b>{label}</b><small>{key === "overview" ? "ملخص نشاطك" : key === "services" ? "اكتشف الخدمات المتاحة" : key === "providers" ? "تصفح مقدمي الخدمات" : key === "orders" ? "طلباتك وعروض الأسعار" : key === "cart" ? "الخدمات التي أضفتها" : key === "favorites" ? "الخدمات المحفوظة" : key === "notifications" ? "تنبيهات وتحديثات الحساب" : key === "messages" ? "مراسلة مقدمي الخدمات المرتبطين بطلباتك" : key === "support" ? "المساعدة والشكاوى" : key === "payments" ? "حالة المدفوعات والفواتير" : "بياناتك وإعدادات حسابك"}</small><i>←</i>
               </button>)}
             </div>
             <div className="customer-integration-list">
