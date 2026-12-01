@@ -1,3 +1,14 @@
+## [0.23.7] - 2026-12-02
+
+### Improved
+- Rename the customer More-page support shortcut to “المساعدة والشكاوى” while retaining its existing support workflow.
+- Add a prominent sign-out action beneath the public marketplace homepage link in the customer More page; it uses the existing Firebase session logout flow.
+- Add a persistent sign-out action to the administration top bar, ending the Firebase session and returning to the admin login page.
+
+### Validation and boundaries
+- No Firestore records, Firebase security rules, payment integrations, or external services are changed.
+- GitHub Actions validation will run on the dedicated feature branch; production deployment will be reported separately.
+
 ## [0.23.6] - 2026-12-02
 
 ### Improved
