@@ -25,12 +25,13 @@ const orderGross = (order: Record<string, unknown>) => {
 export async function GET(request: Request) {
   try {
     const { db } = await requireFinanceAdmin(request);
-    const [settings, ledger, payouts, invoices, expenses, orders] = await Promise.all([
+    const [settings, ledger, payouts, invoices, expenses, auditLogs, orders] = await Promise.all([
       db.doc("platformSettings/finance").get(),
       db.collection("financialEntries").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("payoutRequests").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("invoices").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("expenses").orderBy("createdAt", "desc").limit(300).get(),
+      db.collection("financeAuditLogs").orderBy("createdAt", "desc").limit(300).get(),
       db.collection("orders").where("status", "==", "completed").limit(500).get(),
     ]);
     const config = settings.exists ? settings.data()! : { commissionRateBps: null, currency: "SAR" };
@@ -40,6 +41,7 @@ export async function GET(request: Request) {
       payouts: payouts.docs.map(d => ({ id: d.id, ...d.data() })),
       invoices: invoices.docs.map(d => ({ id: d.id, ...d.data() })),
       expenses: expenses.docs.map(d => ({ id: d.id, ...d.data() })),
+      auditLogs: auditLogs.docs.map(d => ({ id: d.id, ...d.data() })),
       completedOrders: orders.size,
       completedOrdersMayHaveMore: orders.size === 500,
     });
