@@ -6,7 +6,7 @@
 - Keep the provider workspace header and navigation shell visible on the complaints/disputes and finance pages.
 - Align the demo withdrawal form fields and action button with the shared provider workspace design.
 - Improve the availability checkbox hit area and native checked-state interaction.
-- Replace customer bottom-navigation glyphs with consistent monochrome outline SVG icons.
+- Replace customer bottom-navigation glyphs with consistent monochrome outline SVG icons and add a direct customer conversations shortcut in the workspace header.
 - Add direct links to the public marketplace homepage from both customer and provider More pages.
 - Route the homepage account identity control to the authenticated user's primary workspace, including provider, customer, and admin roles, without signing out.
 - Unify the public header brand lockup with the provider workspace header and harden workspace overflow and responsive sizing.
