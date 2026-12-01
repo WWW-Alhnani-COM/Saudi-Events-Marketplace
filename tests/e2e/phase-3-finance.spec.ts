@@ -167,7 +167,7 @@ test.describe("Phase 3 - demo financial workflows (Firebase Emulator)", () => {
     await signIn(page, "/account?mode=login&type=customer", accounts.customer.email, accounts.customer.password);
     await expect(page).toHaveURL(/account\/dashboard/);
     await page.goto("/account/payments");
-    await expect(page.getByRole("heading", { name: "المدفوعات والفواتير" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("heading", { name: "المدفوعات والفواتير", level: 2 })).toBeVisible();
     await expect(page.getByText("الدفع الإلكتروني غير متاح حالياً")).toBeVisible();
 
     await signIn(page, "/provider/login", accounts.provider.email, accounts.provider.password);
