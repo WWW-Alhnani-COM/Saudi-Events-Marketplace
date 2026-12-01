@@ -1,6 +1,6 @@
 # Operational Validation Plan
 
-This checklist is intentionally scheduled for execution only after the implementation work is complete, as requested.
+The implementation is complete. Feature-branch automated validation has now run successfully; the remaining checklist below focuses on any additional release checks and production-only confirmation.
 
 ## Identity and permissions
 - Customer sign-in, session restoration, profile access, and customer-only APIs.
@@ -34,4 +34,4 @@ This checklist is intentionally scheduled for execution only after the implement
 - Render deployment status and production smoke checks.
 - Verify the explicit demo notices for payments, payouts, file uploads, and deferred external integrations.
 
-No tests, lint, build, emulator execution, or production smoke checks should be run before the implementation phase is declared complete.
+Completed on the feature branch: 9 booking unit tests, 25 Firestore Rules tests, 12 Playwright E2E tests against isolated Firebase emulators, ESLint, and Next.js production build. See OPERATIONAL_READINESS.md for the run link and exact scope. Production checks remain deferred until PR approval/merge; they must be read-only and must not create or alter real user data.
