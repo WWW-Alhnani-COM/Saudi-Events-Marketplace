@@ -1,3 +1,17 @@
+## [0.21.2] - 2026-12-01
+
+### Fixed
+- Route provider payout-request audit events to the finance-only audit collection so the full lifecycle is visible to authorized finance administrators without exposing it through the general admin audit log.
+- Add end-to-end finance coverage for the provider payout audit lifecycle and verify the audit record count.
+
+### Validation
+- GitHub Actions CI run [46714600795](https://github.com/WWW-Alhnani-COM/Saudi-Events-Marketplace/actions/runs/46714600795) passed on the feature branch.
+- Booking lifecycle unit tests: 9 passed.
+- Firestore Rules tests: 25 passed.
+- Playwright E2E against isolated Firebase emulators: 12 passed, including booking/communication and new finance scenarios.
+- ESLint and Next.js production build/TypeScript: passed.
+- No production data was created or modified. Firestore production rules and Render deployment remain pending PR approval and merge.
+
 ## [0.21.1] - 2026-12-01
 
 ### Improved — Financial workflows and operational readiness
