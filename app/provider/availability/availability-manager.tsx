@@ -5,7 +5,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import Link from "next/link";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../../lib/firebase/client";
-import { SiteHeader } from "../../components/site-header";
+import { ProviderStandaloneChrome } from "../provider-standalone-chrome";
 
 type Slot = { start: string; end: string };
 
