@@ -32,6 +32,12 @@ beforeEach(async () => {
       role: "admin",
       active: true,
     });
+    await setDoc(doc(db, "users/admin-inactive"), {
+      uid: "admin-inactive", role: "admin", active: false,
+    });
+    await setDoc(doc(db, "users/admin-staff-finance-inactive"), {
+      uid: "admin-staff-finance-inactive", role: "admin_staff", active: false, permissions: ["finance.manage"],
+    });
     await setDoc(doc(db, "users/admin-staff-no-finance"), {
       uid: "admin-staff-no-finance", role: "admin_staff", active: true, permissions: ["orders.manage"],
     });
@@ -508,4 +514,24 @@ test("financial records are private to their owners and server-write-only", asyn
   await assertFails(setDoc(doc(adminDb, "expenses/forged"), { title: "مصروف", amount: 10 }));
   await assertFails(setDoc(doc(adminDb, "financeAuditLogs/forged"), { action: "forged" }));
   await assertFails(setDoc(doc(adminDb, "platformSettings/forged"), { commissionRateBps: 500 }));
+});
+
+
+test("inactive administrator cannot use administrator-only Firestore access", async () => {
+  const db = testEnv.authenticatedContext("admin-inactive").firestore();
+  await assertFails(getDoc(doc(db, "providers/provider-1")));
+  await assertFails(getDoc(doc(db, "supportTicketEvents/event-1")));
+});
+
+test("inactive finance staff cannot read finance settings or audit records", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "platformSettings/finance"), { commissionRateBps: 1000 });
+    await setDoc(doc(db, "financeAuditLogs/finance-log-1"), {
+      action: "finance.reconciliation", actorUid: "admin-1", createdAt: Date.now(),
+    });
+  });
+  const db = testEnv.authenticatedContext("admin-staff-finance-inactive").firestore();
+  await assertFails(getDoc(doc(db, "platformSettings/finance")));
+  await assertFails(getDoc(doc(db, "financeAuditLogs/finance-log-1")));
 });
