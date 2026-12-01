@@ -28,14 +28,19 @@ This document records a source-level review of the existing booking, communicati
 - Firebase Storage uploads remain deferred; the existing release notice for unavailable file uploads must remain in place.
 - Do not create test users, mutate customer/provider records, or generate demo financial records in production as part of automated validation.
 
-## Validation intentionally deferred
-Per the user's instruction, no tests, lint, production build, emulator checks, browser smoke tests, or production data mutations are to be run until the implementation in this branch is complete. The final validation pass should run against this branch and use Firebase emulators/test fixtures where possible. Production verification must be read-only and must not create or alter real user data.
+## Validation completed on the feature branch
+Implementation was completed before validation began, as requested. GitHub Actions CI run [46714600795](https://github.com/WWW-Alhnani-COM/Saudi-Events-Marketplace/actions/runs/46714600795) completed successfully on commit `8728ebe9703bc3cd09cc635cabf829fcb1c1838a`.
 
-## Remaining validation required after implementation
-1. Run repository lint and production build.
-2. Run booking lifecycle unit tests and Firestore rules tests, including the financial-record permission tests.
-3. Run Playwright E2E and Firebase Emulator scenarios for customer/provider/admin flows.
-4. Confirm the finance reconciliation API is idempotent across multiple 100-order pages, keeps a stable commission rate during a run, and does not change order/payment status.
-5. Confirm payout requests cannot exceed the provider's available demo balance and that approved/rejected decisions are one-time only.
-6. Confirm financial records and finance audit logs are inaccessible to unrelated users and staff without `finance.manage`.
-7. After PR approval and merge, confirm the Firestore deployment workflow succeeds, then inspect the Render deployment status. Do not report deployment success until both are observed.
+- Booking lifecycle unit tests: 9 passed, 0 failed.
+- Firestore security rules tests: 25 passed, 0 failed, including financial record ownership, server-only writes, finance staff permission checks, and finance audit-log restrictions.
+- Playwright E2E against isolated Firebase Auth/Firestore emulators: 12 passed, 0 failed. This includes the phase-2 communications journeys and phase-3 finance scenarios for multi-page reconciliation, commission snapshot consistency, invoices, payout limits and decisions, staff permissions, and customer/provider/admin finance screens.
+- ESLint: completed successfully.
+- Next.js production build and TypeScript: completed successfully.
+
+The E2E tests used only emulator-seeded test accounts and records. No production user data was created or modified.
+
+## Remaining production validation
+1. After explicit approval to merge PR #30, verify the Firestore Rules/indexes deployment workflow succeeds.
+2. Inspect the Render deployment and confirm its commit matches the merged main commit.
+3. Perform read-only production smoke checks only. Do not create or alter real customer/provider data or run financial reconciliation against production data without separate explicit approval.
+4. Keep Firebase Storage deferred and do not connect payment gateways or external services.
