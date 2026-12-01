@@ -470,6 +470,7 @@ test("financial records are private to their owners and server-write-only", asyn
     });
     await setDoc(doc(db, "platformSettings/finance"), { commissionRateBps: 1000 });
     await setDoc(doc(db, "expenses/expense-1"), { title: "تشغيل", amount: 50, status: "recorded_demo" });
+    await setDoc(doc(db, "financeAuditLogs/log-1"), { action: "finance.expense_created", actorUid: "admin-1", details: { amount: 50 } });
   });
 
   const customerDb = testEnv.authenticatedContext("customer-1").firestore();
@@ -491,6 +492,9 @@ test("financial records are private to their owners and server-write-only", asyn
   await assertSucceeds(getDoc(doc(adminDb, "expenses/expense-1")));
   await assertSucceeds(getDoc(doc(financeStaffDb, "expenses/expense-1")));
   await assertSucceeds(getDoc(doc(financeStaffDb, "platformSettings/finance")));
+  await assertSucceeds(getDoc(doc(financeStaffDb, "financeAuditLogs/log-1")));
+  await assertFails(getDoc(doc(staffDb, "financeAuditLogs/log-1")));
+  await assertFails(getDoc(doc(customerDb, "financeAuditLogs/log-1")));
   await assertFails(getDoc(doc(staffDb, "expenses/expense-1")));
   await assertFails(getDoc(doc(staffDb, "platformSettings/finance")));
   await assertFails(getDoc(doc(staffDb, "financialEntries/order-1")));
@@ -502,5 +506,6 @@ test("financial records are private to their owners and server-write-only", asyn
   await assertFails(updateDoc(doc(providerDb, "payoutRequests/payout-1"), { status: "approved_demo" }));
   await assertFails(setDoc(doc(adminDb, "invoices/forged"), { customerUid: "customer-1" }));
   await assertFails(setDoc(doc(adminDb, "expenses/forged"), { title: "مصروف", amount: 10 }));
+  await assertFails(setDoc(doc(adminDb, "financeAuditLogs/forged"), { action: "forged" }));
   await assertFails(setDoc(doc(adminDb, "platformSettings/forged"), { commissionRateBps: 500 }));
 });
