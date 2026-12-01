@@ -1,3 +1,15 @@
+## [0.23.0] - 2026-12-01
+
+### Security and quality hardening
+- Make the provider password-reset failure response generic so Firebase Authentication error details are not exposed in the public login interface.
+- Add Firestore Rules regression tests proving inactive administrator accounts cannot use administrator-only access.
+- Add regression tests proving inactive staff accounts remain blocked from finance settings and finance audit records even when their stored permissions include finance.manage.
+
+### Validation boundaries
+- Automated checks run against isolated Firebase emulators and test accounts only.
+- No production records, Firestore configuration, external integrations, or Render deployment settings are modified.
+- Production smoke testing remains read-only and requires a separate controlled validation step.
+
 ## [0.22.0] - 2026-12-01
 
 ### Added — Phase 4 workspace integration
