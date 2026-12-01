@@ -345,6 +345,11 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    match /financeAuditLogs/{logId} {
+      allow read: if canManageFinance();
+      allow create, update, delete: if false;
+    }
+
     match /payoutRequests/{payoutId} {
       allow read: if (signedIn() && resource.data.providerUid == request.auth.uid) || canManageFinance();
       allow create, update, delete: if false;
