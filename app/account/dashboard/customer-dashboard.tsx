@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ConversationInbox } from "../../components/conversation-inbox";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -18,6 +18,24 @@ import { DemoIntegrationNotice } from "../../components/demo-integration-notice"
 type Row = { id: string; status?: string; createdAt?: unknown; [key: string]: unknown };
 type Profile = { displayName: string; email: string; phone: string; city: string };
 type DiscoveryService = { id: string; slug: string; title: string; providerId: string; provider: string; city: string; category: string; categoryId: string; subcategory: string; subcategoryId: string; eventTypes: string[]; price: number; rating: number; featured: boolean; popularityCount: number };
+function CustomerSectionIcon({name}:{name:string}) {
+ const paths:Record<string,ReactNode>={
+ overview:<><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
+ services:<><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10.8h5.6M10.8 8v5.6"/></>,
+ providers:<><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 17c.7-2.2 2-3.3 3.5-3.3s2.8 1.1 3.5 3.3M15 9h3M15 13h3"/></>,
+ orders:<><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></>,
+ messages:<><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.5-4A8.3 8.3 0 0 1 3 12c0-4.7 4-8.5 9-8.5s9 3.3 9 8Z"/><path d="M8 12h8M8 15h5"/></>,
+ cart:<><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></>,
+ favorites:<><path d="M20.8 8.8c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11A4.8 4.8 0 0 1 12 6.2a4.8 4.8 0 0 1 8.8 2.6Z"/></>,
+ notifications:<><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></>,
+ support:<><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.5 1.5c-1.2 1.1-2 1.5-2 3M12 17h.01"/></>,
+ payments:<><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M16 14h2"/></>,
+ settings:<><circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1-1 2h-4l-1-2-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1 1-2h4l1 2 2 1 2-1 2 4-2 1z"/></>,
+ more:<><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>
+ };
+ return <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]||paths.more}</svg>;
+}
+
 const nav = [
   ["overview", "الرئيسية", "⌂"], ["services", "الخدمات", "⌕"], ["providers", "مقدمو الخدمات", "✦"], ["orders", "طلباتي", "▤"], ["messages", "المحادثات", "✉"],
   ["cart", "السلة", "🛒"], ["favorites", "المفضلة", "♡"],
@@ -397,7 +415,7 @@ function CustomerDashboardContent() {
     <section className="customer-main">
       <header className="customer-topbar">
         <div><small>SAUDI EVENTS / مساحة العميل</small><h1>{active === "overview" ? "مرحباً، " + profile.displayName : active === "more" ? "المزيد" : nav.find(item => item[0] === active)?.[1]}</h1></div>
-        <div className="customer-top-actions"><span className="customer-secure-label">حسابك الشخصي</span><button className="customer-favorites-shortcut" onClick={() => router.push("/account/dashboard?section=favorites")} aria-label="فتح المفضلة">♥{favorites.length > 0 && <i>{favorites.length}</i>}</button><button className="customer-notifications" onClick={() => router.push("/account/dashboard?section=notifications")} aria-label="فتح الإشعارات">♢{unread > 0 && <i>{unread}</i>}</button></div>
+        <div className="customer-top-actions"><span className="customer-secure-label">حسابك الشخصي</span><button className="customer-messages-shortcut" onClick={() => router.push("/account/dashboard?section=messages")} aria-label="فتح المحادثات"><CustomerSectionIcon name="messages"/></button><button className="customer-favorites-shortcut" onClick={() => router.push("/account/dashboard?section=favorites")} aria-label="فتح المفضلة">♥{favorites.length > 0 && <i>{favorites.length}</i>}</button><button className="customer-notifications" onClick={() => router.push("/account/dashboard?section=notifications")} aria-label="فتح الإشعارات">♢{unread > 0 && <i>{unread}</i>}</button></div>
       </header>
       <div className="customer-content">
         {loading ? <section className="customer-panel customer-loading"><span className="customer-spinner" /> جارٍ تحميل مساحة العميل والتحقق من الحساب...</section> : <>
@@ -490,11 +508,12 @@ function CustomerDashboardContent() {
                 <div className="customer-more-group-heading"><h3>{group.title}</h3><p>{group.description}</p></div>
                 <div className="customer-more-grid">
                   {nav.filter(([key]) => (group.keys as readonly string[]).includes(key)).map(([key, label, icon]) => <button type="button" className="customer-more-item" key={key} onClick={() => navigateCustomerSection(key)}>
-                    <span aria-hidden="true">{icon}</span><b>{label}</b><small>{key === "overview" ? "ملخص نشاطك" : key === "services" ? "اكتشف الخدمات المتاحة" : key === "providers" ? "تصفح مقدمي الخدمات" : key === "orders" ? "طلباتك وعروض الأسعار" : key === "cart" ? "الخدمات التي أضفتها" : key === "favorites" ? "الخدمات المحفوظة" : key === "notifications" ? "تنبيهات وتحديثات الحساب" : key === "messages" ? "مراسلة مقدمي الخدمات المرتبطين بطلباتك" : key === "support" ? "المساعدة والشكاوى" : key === "payments" ? "حالة المدفوعات والفواتير" : "بياناتك وإعدادات حسابك"}</small><i>←</i>
+                    <span aria-hidden="true"><CustomerSectionIcon name={key}/></span><b>{label}</b><small>{key === "overview" ? "ملخص نشاطك" : key === "services" ? "اكتشف الخدمات المتاحة" : key === "providers" ? "تصفح مقدمي الخدمات" : key === "orders" ? "طلباتك وعروض الأسعار" : key === "cart" ? "الخدمات التي أضفتها" : key === "favorites" ? "الخدمات المحفوظة" : key === "notifications" ? "تنبيهات وتحديثات الحساب" : key === "messages" ? "مراسلة مقدمي الخدمات المرتبطين بطلباتك" : key === "support" ? "المساعدة والشكاوى" : key === "payments" ? "حالة المدفوعات والفواتير" : "بياناتك وإعدادات حسابك"}</small><i>←</i>
                   </button>)}
                 </div>
               </section>)}
             </div>
+            <div className="customer-more-grid customer-more-home-grid"><Link className="customer-more-item customer-more-home-link" href="/"><span aria-hidden="true"><CustomerSectionIcon name="overview"/></span><b>الصفحة الرئيسية للمنصة</b><small>العودة إلى واجهة المنصة العامة مع الاحتفاظ بتسجيل الدخول</small><i>←</i></Link></div>
             <div className="customer-integration-list">
               <h3>التكاملات الخارجية في المرحلة التجريبية</h3>
               <p>لن يتم تفعيل أي تكامل خارجي أو إرسال بيانات إلى مزود خارجي خلال مرحلة التجربة. ستظهر رسالة توضيحية عند الوصول إلى أي وظيفة تحتاج إلى ذلك.</p>
@@ -512,11 +531,11 @@ function CustomerDashboardContent() {
         {message && <p className="customer-message" role="status">{message}</p>}
       </div>
       <nav className="customer-bottom-nav" aria-label="تنقل حساب العميل">
-        <button type="button" className={active === "overview" ? "active" : ""} onClick={() => navigateCustomerSection("overview")} aria-current={active === "overview" ? "page" : undefined}><span aria-hidden="true">⌂</span><small>الرئيسية</small></button>
-        <button type="button" className={active === "services" ? "active" : ""} onClick={() => navigateCustomerSection("services")} aria-current={active === "services" ? "page" : undefined}><span aria-hidden="true">⌕</span><small>الخدمات</small></button>
-        <button type="button" className={active === "providers" ? "active" : ""} onClick={() => navigateCustomerSection("providers")} aria-current={active === "providers" ? "page" : undefined}><span aria-hidden="true">✦</span><small>المقدمون</small></button>
-        <button type="button" className={active === "cart" ? "active" : ""} onClick={() => navigateCustomerSection("cart")} aria-current={active === "cart" ? "page" : undefined}><span aria-hidden="true">🛒</span><small>السلة{cart.length > 0 ? ` (${cart.length})` : ""}</small></button>
-        <button type="button" className={active === "more" || active === "settings" || active === "payments" || active === "support" || active === "favorites" || active === "notifications" || active === "orders" || active === "messages" ? "active" : ""} onClick={() => navigateCustomerSection("more")} aria-current={active === "more" ? "page" : undefined}><span aria-hidden="true">▦</span><small>المزيد</small></button>
+        <button type="button" className={active === "overview" ? "active" : ""} onClick={() => navigateCustomerSection("overview")} aria-current={active === "overview" ? "page" : undefined}><CustomerSectionIcon name="overview"/><small>الرئيسية</small></button>
+        <button type="button" className={active === "services" ? "active" : ""} onClick={() => navigateCustomerSection("services")} aria-current={active === "services" ? "page" : undefined}><CustomerSectionIcon name="services"/><small>الخدمات</small></button>
+        <button type="button" className={active === "providers" ? "active" : ""} onClick={() => navigateCustomerSection("providers")} aria-current={active === "providers" ? "page" : undefined}><CustomerSectionIcon name="providers"/><small>المقدمون</small></button>
+        <button type="button" className={active === "cart" ? "active" : ""} onClick={() => navigateCustomerSection("cart")} aria-current={active === "cart" ? "page" : undefined}><CustomerSectionIcon name="cart"/><small>السلة{cart.length > 0 ? ` (${cart.length})` : ""}</small></button>
+        <button type="button" className={active === "more" || active === "settings" || active === "payments" || active === "support" || active === "favorites" || active === "notifications" || active === "orders" || active === "messages" ? "active" : ""} onClick={() => navigateCustomerSection("more")} aria-current={active === "more" ? "page" : undefined}><CustomerSectionIcon name="more"/><small>المزيد</small></button>
       </nav>
     </section>
   </main>;
