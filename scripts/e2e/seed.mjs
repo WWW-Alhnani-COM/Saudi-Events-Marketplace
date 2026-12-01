@@ -12,6 +12,8 @@ const accounts = [
   { uid: "e2e-provider", email: "provider.e2e@example.test", password: "E2eProvider!2026", role: "provider" },
   { uid: "e2e-admin", email: "admin.e2e@example.test", password: "E2eAdmin!2026", role: "admin" },
   { uid: "e2e-outsider", email: "outsider.e2e@example.test", password: "E2eOutsider!2026", role: "customer" },
+  { uid: "e2e-finance-staff", email: "finance.staff.e2e@example.test", password: "E2eFinanceStaff!2026", role: "admin_staff", permissions: ["finance.manage"] },
+  { uid: "e2e-basic-staff", email: "basic.staff.e2e@example.test", password: "E2eBasicStaff!2026", role: "admin_staff", permissions: ["orders.manage"] },
 ];
 
 for (const account of accounts) {
@@ -32,6 +34,7 @@ for (const account of accounts) {
     email: account.email,
     displayName: "E2E " + account.role,
     role: account.role,
+    ...(account.permissions ? { permissions: account.permissions } : {}),
     active: true,
     createdAt: Timestamp.now(),
     updatedAt: Timestamp.now(),
@@ -79,5 +82,30 @@ await db.doc("notifications/e2e-customer-notification").set({
   isRead: false,
   createdAt: Timestamp.now(),
 }, { merge: true });
+
+
+const acceptedQuoteId = "finance-accepted-quote";
+await db.doc("quotations/" + acceptedQuoteId).set({
+  orderId: "finance-order-000",
+  customerUid: "e2e-customer",
+  providerUid: "e2e-provider",
+  providerId: "e2e-provider-record",
+  subtotal: 1500,
+  discount: 0,
+  total: 1500,
+  status: "accepted",
+  createdAt: Timestamp.now(),
+});
+
+for (let index = 0; index <= 100; index++) {
+  const orderId = "finance-order-" + String(index).padStart(3, "0");
+  await db.doc("orders/" + orderId).set({
+    ...baseOrder,
+    status: "completed",
+    serviceTitle: "خدمة مالية تجريبية",
+    acceptedQuotationId: index === 0 ? acceptedQuoteId : null,
+    items: [{ serviceTitle: "خدمة مالية تجريبية", quantity: 1, unitPrice: 1000, total: 1000 }],
+  }, { merge: true });
+}
 
 console.log("Seeded isolated Firebase Auth and Firestore emulator data.");
