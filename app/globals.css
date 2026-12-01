@@ -1762,3 +1762,18 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
 .provider-more-home-link b,.provider-more-home-link small{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal;white-space:normal;line-height:1.65}
 @media(max-width:900px){.provider-more-home-link{grid-template-columns:36px minmax(0,1fr) 12px;padding:11px;gap:4px 8px}.provider-more-home-link b{font-size:11px}.provider-more-home-link small{font-size:10px}}
 @media(max-width:380px){.provider-more-grid{grid-template-columns:1fr}.provider-more-home-link{grid-template-columns:38px minmax(0,1fr) 14px;padding:12px}.provider-more-home-link b{font-size:12px}.provider-more-home-link small{font-size:11px}}
+
+
+/* Provider More page: prominent marketplace return and sign-out actions */
+.provider-more-home-link{grid-column:1/-1;width:100%;min-height:92px;padding:18px 20px;grid-template-columns:48px minmax(0,1fr) 20px;gap:10px 14px;border-color:#b8d8c9!important;background:linear-gradient(110deg,#f0f8f3 0%,#fff 78%)!important;box-shadow:0 7px 22px rgba(25,91,69,.07)}
+.provider-more-home-link>span{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#dcefe4;color:#176c58}
+.provider-more-home-link>span svg{width:23px;height:23px}
+.provider-more-home-link b{font-size:14px;line-height:1.6}
+.provider-more-home-link small{font-size:12px;color:#61766b}
+.provider-more-home-link>i{font-size:20px;color:#176c58}
+.provider-more-logout-button{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin-top:2px;padding:13px 18px;border:1px solid #f0caca;border-radius:14px;background:#fff7f7;color:#a43c43;font:inherit;font-size:14px;font-weight:800;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.provider-more-logout-button svg{width:20px;height:20px}
+.provider-more-logout-button:hover{transform:translateY(-1px);border-color:#dfa7aa;background:#fff0f0;box-shadow:0 6px 16px rgba(164,60,67,.08)}
+.provider-more-logout-button:focus-visible{outline:3px solid rgba(164,60,67,.25);outline-offset:3px}
+@media(max-width:900px){.provider-more-home-link{min-height:84px;padding:14px;grid-template-columns:42px minmax(0,1fr) 16px;gap:7px 10px}.provider-more-home-link>span{width:40px;height:40px}.provider-more-home-link b{font-size:13px}.provider-more-home-link small{font-size:11px}.provider-more-logout-button{min-height:50px;font-size:13px}}
+@media(max-width:380px){.provider-more-home-link{grid-template-columns:38px minmax(0,1fr) 14px;padding:12px}.provider-more-home-link b{font-size:12px}.provider-more-home-link small{font-size:10px}.provider-more-logout-button{min-height:48px;padding:11px;font-size:12px}}

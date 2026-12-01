@@ -1,3 +1,12 @@
+## [0.23.6] - 2026-12-02
+
+### Improved
+- Expand the provider More-page marketplace-home action into a full-width card for clear, easy access while preserving the authenticated session.
+- Add a dedicated full-width sign-out action directly beneath the homepage action, with a clear visual distinction and safe error feedback.
+
+### Validation
+- GitHub Actions checks will run on the feature branch; deployment and visual verification will be reported separately.
+
 ## [0.23.5] - 2026-12-02
 
 ### Fixed
