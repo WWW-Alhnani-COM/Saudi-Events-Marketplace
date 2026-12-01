@@ -1762,3 +1762,18 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
 .provider-more-home-link b,.provider-more-home-link small{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal;white-space:normal;line-height:1.65}
 @media(max-width:900px){.provider-more-home-link{grid-template-columns:36px minmax(0,1fr) 12px;padding:11px;gap:4px 8px}.provider-more-home-link b{font-size:11px}.provider-more-home-link small{font-size:10px}}
 @media(max-width:380px){.provider-more-grid{grid-template-columns:1fr}.provider-more-home-link{grid-template-columns:38px minmax(0,1fr) 14px;padding:12px}.provider-more-home-link b{font-size:12px}.provider-more-home-link small{font-size:11px}}
+
+
+/* Provider More page: prominent full-width public-home and logout actions */
+.provider-more-grid .provider-more-home-link{grid-column:1/-1;grid-template-columns:52px minmax(0,1fr) 22px;min-height:96px;padding:20px 22px;border-color:var(--color-border-strong,#cbded4);background:linear-gradient(110deg,rgba(23,108,88,.09),rgba(255,255,255,.98));box-shadow:0 8px 24px rgba(23,78,62,.07)}
+.provider-more-grid .provider-more-home-link>span{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#176c58;color:#fff}
+.provider-more-grid .provider-more-home-link>span svg{width:24px;height:24px}
+.provider-more-grid .provider-more-home-link b{font-size:15px;font-weight:850;color:var(--color-text,#203c34)}
+.provider-more-grid .provider-more-home-link small{font-size:12px;color:var(--color-muted,#71827a)}
+.provider-more-grid .provider-more-home-link i{font-size:22px;color:#176c58}
+.provider-more-logout-button{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:11px;width:100%;min-height:54px;padding:13px 20px;border:1px solid #e6c9cc;border-radius:14px;background:linear-gradient(180deg,#fffafa,#fff5f5);color:#a43d46;font:inherit;font-size:14px;font-weight:800;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.provider-more-logout-button svg{width:20px;height:20px}
+.provider-more-logout-button:hover{transform:translateY(-1px);border-color:#d99ca2;background:#fff0f1;box-shadow:0 7px 18px rgba(164,61,70,.09)}
+.provider-more-logout-button:focus-visible{outline:3px solid rgba(164,61,70,.22);outline-offset:3px}
+@media(max-width:900px){.provider-more-grid .provider-more-home-link{grid-column:1/-1;grid-template-columns:42px minmax(0,1fr) 18px;min-height:86px;padding:15px}.provider-more-grid .provider-more-home-link>span{width:40px;height:40px}.provider-more-grid .provider-more-home-link b{font-size:13px}.provider-more-grid .provider-more-home-link small{font-size:11px}.provider-more-logout-button{min-height:50px}}
+@media(max-width:380px){.provider-more-grid .provider-more-home-link{grid-column:1;grid-template-columns:40px minmax(0,1fr) 16px;padding:13px}.provider-more-logout-button{grid-column:1}}
