@@ -1,3 +1,12 @@
+## [0.23.8] - 2026-12-02
+
+### Fixed
+- Move the administration sign-out action from the top bar into the persistent sidebar footer, alongside the administrator account and homepage link.
+- Reuse the dedicated sidebar logout styling and retain Firebase sign-out followed by navigation to `/admin/login`.
+
+### Validation and boundaries
+- This is a placement-only correction; no authentication flow, Firestore data, security rules, payment integrations, or external services are changed.
+
 ## [0.23.7] - 2026-12-02
 
 ### Improved
