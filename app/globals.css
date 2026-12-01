@@ -1628,3 +1628,11 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
  .customer-more-group .customer-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:380px){.customer-more-group .customer-more-grid{grid-template-columns:1fr}}
+
+
+.customer-chat-content{min-height:calc(100vh - 80px);padding-bottom:24px}
+.customer-chat-bottom-nav a{display:grid;place-items:center;align-content:center;gap:4px;min-height:54px;color:#66756e;text-decoration:none;font-size:10px;font-weight:650}
+.customer-chat-bottom-nav a>span{font-size:19px;line-height:1.2}
+.customer-chat-bottom-nav a.active{color:#fff;background:#176c58;border-radius:13px;font-weight:800;box-shadow:0 5px 14px rgba(23,108,88,.2);transform:translateY(-4px)}
+.customer-chat-bottom-nav a.active>span{color:#fff}
+@media(max-width:800px){.customer-chat-content{padding-bottom:calc(78px + env(safe-area-inset-bottom))}.customer-chat-bottom-nav{padding:6px 4px calc(6px + env(safe-area-inset-bottom))}.customer-chat-content .ops-page{padding:14px 12px 24px}}
