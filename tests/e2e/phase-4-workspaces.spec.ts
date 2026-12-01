@@ -18,8 +18,8 @@ test.describe("Phase 4 - role workspaces (Firebase Emulator)", () => {
     await signIn(page, "/account?mode=login&type=customer", accounts.customer.email, accounts.customer.password);
     await expect(page).toHaveURL(/account\/dashboard/);
     await expect(page.getByRole("navigation", { name: "قائمة حساب العميل" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /طلباتي/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /المفضلة/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /طلباتي/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /المفضلة/ })).toBeVisible();
     await page.goto("/account/dashboard?section=settings");
     await expect(page.getByRole("heading", { name: "إعدادات الحساب" })).toBeVisible();
     await expect(page.getByRole("button", { name: "حفظ التغييرات" })).toBeVisible();
