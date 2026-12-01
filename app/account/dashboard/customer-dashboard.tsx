@@ -18,6 +18,11 @@ import { DemoIntegrationNotice } from "../../components/demo-integration-notice"
 type Row = { id: string; status?: string; createdAt?: unknown; [key: string]: unknown };
 type Profile = { displayName: string; email: string; phone: string; city: string };
 type DiscoveryService = { id: string; slug: string; title: string; providerId: string; provider: string; city: string; category: string; categoryId: string; subcategory: string; subcategoryId: string; eventTypes: string[]; price: number; rating: number; featured: boolean; popularityCount: number };
+function CustomerNavIcon({name}:{name:string}) {
+ const paths:Record<string,React.ReactNode>={home:<><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,services:<><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10.8h5.6M10.8 8v5.6"/></>,providers:<><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 17c.7-2.2 2-3.3 3.5-3.3s2.8 1.1 3.5 3.3M15 9h3M15 13h3"/></>,cart:<><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></>,more:<><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>};
+ return <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]||paths.more}</svg>;
+}
+
 const nav = [
   ["overview", "الرئيسية", "⌂"], ["services", "الخدمات", "⌕"], ["providers", "مقدمو الخدمات", "✦"], ["orders", "طلباتي", "▤"], ["messages", "المحادثات", "✉"],
   ["cart", "السلة", "🛒"], ["favorites", "المفضلة", "♡"],
@@ -495,6 +500,7 @@ function CustomerDashboardContent() {
                 </div>
               </section>)}
             </div>
+            <div className="customer-more-grid customer-more-home-grid"><Link className="customer-more-item customer-more-home-link" href="/"><span aria-hidden="true"><CustomerNavIcon name="home"/></span><b>الصفحة الرئيسية للمنصة</b><small>العودة إلى واجهة المنصة العامة مع الاحتفاظ بتسجيل الدخول</small><i>←</i></Link></div>
             <div className="customer-integration-list">
               <h3>التكاملات الخارجية في المرحلة التجريبية</h3>
               <p>لن يتم تفعيل أي تكامل خارجي أو إرسال بيانات إلى مزود خارجي خلال مرحلة التجربة. ستظهر رسالة توضيحية عند الوصول إلى أي وظيفة تحتاج إلى ذلك.</p>
@@ -512,11 +518,11 @@ function CustomerDashboardContent() {
         {message && <p className="customer-message" role="status">{message}</p>}
       </div>
       <nav className="customer-bottom-nav" aria-label="تنقل حساب العميل">
-        <button type="button" className={active === "overview" ? "active" : ""} onClick={() => navigateCustomerSection("overview")} aria-current={active === "overview" ? "page" : undefined}><span aria-hidden="true">⌂</span><small>الرئيسية</small></button>
-        <button type="button" className={active === "services" ? "active" : ""} onClick={() => navigateCustomerSection("services")} aria-current={active === "services" ? "page" : undefined}><span aria-hidden="true">⌕</span><small>الخدمات</small></button>
-        <button type="button" className={active === "providers" ? "active" : ""} onClick={() => navigateCustomerSection("providers")} aria-current={active === "providers" ? "page" : undefined}><span aria-hidden="true">✦</span><small>المقدمون</small></button>
-        <button type="button" className={active === "cart" ? "active" : ""} onClick={() => navigateCustomerSection("cart")} aria-current={active === "cart" ? "page" : undefined}><span aria-hidden="true">🛒</span><small>السلة{cart.length > 0 ? ` (${cart.length})` : ""}</small></button>
-        <button type="button" className={active === "more" || active === "settings" || active === "payments" || active === "support" || active === "favorites" || active === "notifications" || active === "orders" || active === "messages" ? "active" : ""} onClick={() => navigateCustomerSection("more")} aria-current={active === "more" ? "page" : undefined}><span aria-hidden="true">▦</span><small>المزيد</small></button>
+        <button type="button" className={active === "overview" ? "active" : ""} onClick={() => navigateCustomerSection("overview")} aria-current={active === "overview" ? "page" : undefined}><CustomerNavIcon name="home"/><small>الرئيسية</small></button>
+        <button type="button" className={active === "services" ? "active" : ""} onClick={() => navigateCustomerSection("services")} aria-current={active === "services" ? "page" : undefined}><CustomerNavIcon name="services"/><small>الخدمات</small></button>
+        <button type="button" className={active === "providers" ? "active" : ""} onClick={() => navigateCustomerSection("providers")} aria-current={active === "providers" ? "page" : undefined}><CustomerNavIcon name="providers"/><small>المقدمون</small></button>
+        <button type="button" className={active === "cart" ? "active" : ""} onClick={() => navigateCustomerSection("cart")} aria-current={active === "cart" ? "page" : undefined}><CustomerNavIcon name="cart"/><small>السلة{cart.length > 0 ? ` (${cart.length})` : ""}</small></button>
+        <button type="button" className={active === "more" || active === "settings" || active === "payments" || active === "support" || active === "favorites" || active === "notifications" || active === "orders" || active === "messages" ? "active" : ""} onClick={() => navigateCustomerSection("more")} aria-current={active === "more" ? "page" : undefined}><CustomerNavIcon name="more"/><small>المزيد</small></button>
       </nav>
     </section>
   </main>;
