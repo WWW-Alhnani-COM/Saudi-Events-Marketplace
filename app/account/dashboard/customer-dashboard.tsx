@@ -18,7 +18,7 @@ type Row = { id: string; status?: string; createdAt?: unknown; [key: string]: un
 type Profile = { displayName: string; email: string; phone: string; city: string };
 type DiscoveryService = { id: string; slug: string; title: string; providerId: string; provider: string; city: string; category: string; categoryId: string; subcategory: string; subcategoryId: string; eventTypes: string[]; price: number; rating: number; featured: boolean; popularityCount: number };
 const nav = [
-  ["overview", "الرئيسية", "⌂"], ["services", "الخدمات", "⌕"], ["providers", "مقدمو الخدمات", "✦"], ["orders", "طلباتي", "▤"],
+  ["overview", "الرئيسية", "⌂"], ["services", "الخدمات", "⌕"], ["providers", "مقدمو الخدمات", "✦"], ["orders", "طلباتي", "▤"], ["messages", "المحادثات", "✉"],
   ["cart", "السلة", "🛒"], ["favorites", "المفضلة", "♡"],
   ["notifications", "الإشعارات", "♢"], ["support", "الدعم", "؟"],
   ["payments", "المدفوعات والفواتير", "ر.س"], ["settings", "حسابي", "⚙"],
@@ -102,6 +102,20 @@ function CustomerDashboardContent() {
     else if (key === "services") router.push("/account/dashboard/services");
     else if (key === "providers") router.push("/account/dashboard/providers");
     else router.push(`/account/dashboard?section=${encodeURIComponent(key)}`);
+  }
+
+  async function openCustomerConversation(order: Row) {
+    const user = firebaseAuth?.currentUser;
+    if (!user) { setMessage("سجّل الدخول للمتابعة."); return; }
+    setBusy(true); setMessage("");
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ orderId: order.id }) });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "تعذر فتح المحادثة.");
+      router.push("/messages/" + encodeURIComponent(order.id));
+    } catch (failure) { setMessage(failure instanceof Error ? failure.message : "تعذر فتح المحادثة."); }
+    finally { setBusy(false); }
   }
 
   useEffect(() => {
@@ -457,6 +471,7 @@ function CustomerDashboardContent() {
           {active === "notifications" && <section className="customer-panel"><div className="customer-panel-head"><div><span className="customer-kicker">ابقَ على اطلاع</span><h2>الإشعارات</h2></div><span className="customer-count">{unread} غير مقروء</span></div>
             {notices.length ? notices.map(n => <button type="button" className={"customer-row customer-notice-row " + (n.isRead === true ? "read" : "unread")} key={n.id} onClick={() => markNotificationRead(n)}><div><b>{String(n.title || n.message || "إشعار من المنصة")}</b><small>{dateLabel(n.createdAt)}</small></div><span>{n.isRead === true ? "مقروء" : "تحديد كمقروء"}</span></button>) : <div className="customer-empty-state"><span>♢</span><b>لا توجد إشعارات</b><p>ستظهر هنا التحديثات المرتبطة بحسابك وطلباتك.</p></div>}
           </section>}
+          {active === "messages" && <section className="customer-panel customer-messages-panel"><div className="customer-panel-head"><div><span className="customer-kicker">التواصل مع مقدمي الخدمات</span><h2>المحادثات</h2></div></div><p className="customer-more-intro">اختر أحد طلباتك لفتح محادثة آمنة مع مقدم الخدمة المرتبط به.</p>{orders.length ? orders.map(order => <article className="customer-row" key={order.id}><div><b>{String(order.eventType || order.serviceTitle || "محادثة الطلب")}</b><small>الطلب: {order.id.slice(0, 10)} · {dateLabel(order.createdAt)}</small></div><button type="button" disabled={busy} onClick={() => void openCustomerConversation(order)}>فتح المحادثة</button></article>) : <p className="customer-empty">لا توجد طلبات يمكن بدء محادثة بشأنها حالياً.</p>}</section>}
           {active === "support" && <div className="customer-support-layout"><section className="customer-panel"><span className="customer-kicker">نحن هنا للمساعدة</span><h2>إرسال طلب دعم أو شكوى</h2><p><Link href="/account/complaints">تقديم شكوى مرتبطة بطلب ومتابعة حالتها</Link></p><form className="customer-support-form" onSubmit={submitSupport}><label>عنوان الطلب<input required maxLength={160} value={subject} onChange={e => setSubject(e.target.value)} placeholder="اكتب عنواناً واضحاً للطلب" /></label><label>التصنيف<select value={category} onChange={e => setCategory(e.target.value)}><option>مشكلة في طلب</option><option>شكوى على مقدم خدمة</option><option>بلاغ عن محادثة</option><option>مشكلة تقنية</option><option>استفسار عام</option><option>أخرى</option></select></label><label>رقم المحادثة (اختياري)<input value={conversationId} onChange={e => setConversationId(e.target.value)} placeholder="معرّف المحادثة" /></label><label>التفاصيل<textarea required minLength={10} maxLength={4000} rows={5} value={description} onChange={e => setDescription(e.target.value)} placeholder="اشرح المشكلة أو الاستفسار بالتفصيل..." /></label><label>مرفق صورة (اختياري)<input type="file" accept="image/*" onChange={e => setAttachment(e.target.files?.[0] || null)} /></label><button disabled={busy}>{busy ? "جارٍ الإرسال..." : "إرسال طلب الدعم"}</button></form></section>
             <section className="customer-panel"><span className="customer-kicker">سجل المتابعة</span><h2>طلباتي السابقة</h2>{tickets.length ? tickets.map(t => <div className="customer-row" key={t.id}><div><b>{String(t.subject || "طلب دعم")}</b><small>{dateLabel(t.createdAt)} · {String(t.category || "دعم")}</small></div><span>{statusLabel(t.status)}</span></div>) : <p className="customer-empty">لم ترسل طلبات دعم بعد.</p>}</section></div>}
           {active === "more" && <section className="customer-panel customer-more-panel">
@@ -488,7 +503,7 @@ function CustomerDashboardContent() {
         <button type="button" className={active === "services" ? "active" : ""} onClick={() => navigateCustomerSection("services")} aria-current={active === "services" ? "page" : undefined}><span aria-hidden="true">⌕</span><small>الخدمات</small></button>
         <button type="button" className={active === "providers" ? "active" : ""} onClick={() => navigateCustomerSection("providers")} aria-current={active === "providers" ? "page" : undefined}><span aria-hidden="true">✦</span><small>المقدمون</small></button>
         <button type="button" className={active === "cart" ? "active" : ""} onClick={() => navigateCustomerSection("cart")} aria-current={active === "cart" ? "page" : undefined}><span aria-hidden="true">🛒</span><small>السلة{cart.length > 0 ? ` (${cart.length})` : ""}</small></button>
-        <button type="button" className={active === "more" || active === "settings" || active === "payments" || active === "support" || active === "favorites" || active === "notifications" || active === "orders" ? "active" : ""} onClick={() => navigateCustomerSection("more")} aria-current={active === "more" ? "page" : undefined}><span aria-hidden="true">▦</span><small>المزيد</small></button>
+        <button type="button" className={active === "more" || active === "settings" || active === "payments" || active === "support" || active === "favorites" || active === "notifications" || active === "orders" || active === "messages" ? "active" : ""} onClick={() => navigateCustomerSection("more")} aria-current={active === "more" ? "page" : undefined}><span aria-hidden="true">▦</span><small>المزيد</small></button>
       </nav>
     </section>
   </main>;
