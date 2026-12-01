@@ -1,3 +1,16 @@
+## [0.23.4] - 2026-12-02
+
+### Improved
+- Restore a consistent customer account header and mobile bottom navigation on the payments and invoices page.
+- Replace customer favorites and notifications glyphs with accessible outline icons and clearer count badges.
+- Refresh service-category and event-type discovery cards with clearer hierarchy, responsive grids, and compact mobile layouts.
+- Prevent the provider More-page marketplace-home link from overflowing narrow mobile cards.
+
+### Validation and boundaries
+- Payment records and notices remain demo-only; no payment gateway or external integration was added.
+- No production Firebase records, security rules, storage settings, or external integrations were changed.
+- Responsive styles cover desktop, tablet, and narrow mobile breakpoints; visual browser verification is pending CI and manual review.
+
 ## [0.23.2] - 2026-12-02
 
 ## [0.23.3] - 2026-12-02
