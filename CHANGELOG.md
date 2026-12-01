@@ -1,3 +1,16 @@
+## [0.23.4] - 2026-12-02
+
+### Fixed
+- Restore the customer workspace header, sidebar, and mobile bottom navigation on the payments and invoices page while preserving the demo-only payment disclosure and authenticated finance data.
+- Replace customer header favorites and notifications glyphs with consistent accessible outline icons.
+- Improve the visual hierarchy, spacing, and responsive layout of customer service categories and browse-by-occasion shortcuts.
+- Make the provider More-page marketplace homepage card span the available mobile width and wrap its text without clipping or overflow.
+
+### Notes
+- Payment processing remains disconnected and all customer financial documents remain demo records.
+- No external integrations, production Firebase records, Firestore rules, or storage settings changed.
+- No Phase 5 work is included.
+
 ## [0.23.2] - 2026-12-02
 
 ## [0.23.3] - 2026-12-02
