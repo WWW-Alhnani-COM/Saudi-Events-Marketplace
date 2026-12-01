@@ -44,3 +44,12 @@ The E2E tests used only emulator-seeded test accounts and records. No production
 2. Inspect the Render deployment and confirm its commit matches the merged main commit.
 3. Perform read-only production smoke checks only. Do not create or alter real customer/provider data or run financial reconciliation against production data without separate explicit approval.
 4. Keep Firebase Storage deferred and do not connect payment gateways or external services.
+
+
+## Phase 4 — role workspaces and administration
+
+The customer workspace includes marketplace discovery, provider discovery, cart and order submission, order history and quotation responses, favorites, notifications, internal messages, reviews, complaints/support, invoice history, demo payment notices, and customer profile settings. The provider workspace includes onboarding/profile and verification status, service and pricing management, order and quotation handling, availability, subscriptions, demo finance, conversations, notifications, complaints, and support. The administration workspace includes marketplace metrics, service moderation, orders, taxonomy, subscriptions and provider account creation, content, internal notifications, team/roles, operations, finance, reviews, support, and audit history.
+
+Phase-four navigation improvements add explicit dashboard shortcuts for providers and administrators. Role-specific authentication guards and server APIs remain authoritative; UI links do not grant permissions. Provider service/order/quotation/conversation actions remain gated by the existing verified-provider state. Financial actions remain demo-only and uploads/external integrations remain deferred as documented above.
+
+Automated emulator/browser validation for phase four is recorded in the phase-four CI run and does not constitute a manual production-user acceptance test.
