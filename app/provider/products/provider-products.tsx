@@ -92,6 +92,12 @@ export default function ProviderProductsPage() {
     if (variants.some(v => !v.name || !v.value || !Number.isFinite(v.priceDelta) || !Number.isInteger(v.stock) || v.stock < 0)) {
       setMessage("صيغة الخيارات غير صحيحة. استخدم: اسم الخيار|القيمة|SKU|فرق السعر|المخزون."); return;
     }
+    if (variants.length > 50) { setMessage("الحد الأقصى لمتغيرات المنتج هو 50 خياراً."); return; }
+    if (variants.some(v => numericPrice + v.priceDelta <= 0)) { setMessage("يجب أن يكون السعر النهائي لكل متغير أكبر من صفر."); return; }
+    const normalizedSku = sku.trim().toLocaleLowerCase("ar");
+    if (normalizedSku && items.some(item => item.id !== editing && String(item.sku || "").trim().toLocaleLowerCase("ar") === normalizedSku)) {
+      setMessage("رمز SKU مستخدم بالفعل في منتج آخر ضمن نشاطك."); return;
+    }
     if (gallery.length + galleryFiles.length > 8 || galleryFiles.some(file => file.size > 5*1024*1024 || !["image/jpeg","image/png","image/webp"].includes(file.type))) { setMessage("يسمح بثماني صور كحد أقصى، بصيغ JPG أو PNG أو WebP وبحجم 5 ميجابايت للصورة."); return; }
     setBusy(true); setMessage("");
     try {
