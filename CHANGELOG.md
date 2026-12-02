@@ -1,3 +1,15 @@
+## [0.24.15] - 2026-12-02
+
+### Improved
+- Add searchable, newest-first provider finance ledger entries and status filtering for demo payout requests.
+- Display payout and ledger timestamps, and clarify that available demo balance is revalidated transactionally by the server.
+- Add subscription status filtering and an expiry reminder for active plans approaching or passing their recorded end date.
+- Provide a direct support route for subscription renewal review without initiating payment or automatic renewal.
+
+### Boundaries
+- Finance remains a demo ledger; no real payout, payment collection, or bank integration is enabled.
+- Subscription plan selection, pricing, activation, and renewal remain subject to manual administration.
+
 ## [0.24.14] - 2026-12-02
 
 ### Improved
