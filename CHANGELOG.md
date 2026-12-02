@@ -1,3 +1,20 @@
+## [0.24.4] - 2026-12-02
+
+### Added
+- Add image and document attachments to conversations for JPG, PNG, WebP, PDF, TXT, and DOCX files up to 10 MB.
+- Add participant-scoped Storage access for conversation attachments and server-side validation of attachment ownership, metadata, and size.
+- Add provider account settings for display name, phone, and city, plus Firebase password-reset email and current-device sign-out actions.
+- Add a monthly availability calendar and bulk date-range schedule application with partial-save reporting.
+
+### Security and boundaries
+- Conversation attachment access is restricted to authenticated conversation participants; message writes remain server-mediated.
+- Account settings update only fields already permitted by the user's own Firestore record rules.
+- Password reset uses Firebase's email flow; no passwords are displayed or stored by the page.
+- Bulk availability applies the selected schedule to explicit dates and is not represented as a permanent recurring rule.
+
+### Validation
+- Development build and attachment/storage access checks are pending confirmation.
+
 ## [0.24.3] - 2026-12-02
 
 ### Added
