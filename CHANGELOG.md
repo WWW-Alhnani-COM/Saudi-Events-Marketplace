@@ -1,3 +1,10 @@
+## [0.24.17] - 2026-12-02
+
+### Improved
+- Add search across provider orders by order ID, customer, event, city, and venue.
+- Add status filtering to the provider requests workspace and show the matching result count.
+- Preserve the existing order status transition controls, quotation actions, and customer messaging actions.
+
 ## [0.24.16] - 2026-12-02
 
 ### Improved
