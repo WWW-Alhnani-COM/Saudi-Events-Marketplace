@@ -5,7 +5,8 @@ import Link from "next/link";
 
 const sections=[
  ["/provider/dashboard","الرئيسية","home"],
- ["/provider/profile","الملف والوثائق","profile"],
+ ["/provider/profile","الوثائق والتوثيق","profile"],
+ ["/provider/business-profile","الملف التجاري","profile"],
  ["/provider/services","إدارة الخدمات","services"],
  ["/provider/products","إدارة المنتجات","products"],
  ["/provider/customers","العملاء","customers"],
