@@ -22,8 +22,8 @@ export async function POST(request: Request) {
     const subtotal = items.length ? Math.round(items.reduce((sum, item) => sum + item.total, 0) * 100) / 100 : Math.round(Number(body.total) * 100) / 100;
     const discount = Math.round(Number(body.discount || 0) * 100) / 100;
     const total = Math.round((subtotal - discount) * 100) / 100;
-    const validUntil = body.validUntil ? new Date(body.validUntil) : null;
-    if (!orderId || orderId.includes("/") || notes.length > 2000 || !Number.isFinite(subtotal) || subtotal <= 0 || subtotal > 1000000000 || !Number.isFinite(discount) || discount < 0 || discount > subtotal || total <= 0 || items.length > 30 || items.some(item => !item.label || item.label.length > 160 || item.description.length > 500 || !Number.isFinite(item.quantity) || item.quantity <= 0 || item.quantity > 10000 || !Number.isFinite(item.unitPrice) || item.unitPrice < 0) || (validUntil && Number.isNaN(validUntil.getTime()))) return NextResponse.json({ error: "تحقق من بنود العرض والكميات والأسعار والخصم وصلاحية العرض." }, { status: 400 });
+    const validUntil = body.validUntil ? new Date(/^\\d{4}-\\d{2}-\\d{2}$/.test(body.validUntil) ? body.validUntil + "T23:59:59.999Z" : body.validUntil) : null;
+    if (!orderId || orderId.includes("/") || notes.length > 2000 || !Number.isFinite(subtotal) || subtotal <= 0 || subtotal > 1000000000 || !Number.isFinite(discount) || discount < 0 || discount > subtotal || total <= 0 || items.length > 30 || items.some(item => !item.label || item.label.length > 160 || item.description.length > 500 || !Number.isFinite(item.quantity) || item.quantity <= 0 || item.quantity > 10000 || !Number.isFinite(item.unitPrice) || item.unitPrice < 0) || (validUntil && (Number.isNaN(validUntil.getTime()) || validUntil.getTime() <= Date.now()))) return NextResponse.json({ error: "تحقق من بنود العرض والكميات والأسعار والخصم وصلاحية العرض." }, { status: 400 });
     const quotationItems = items.length ? items : [{ label: "عرض سعر إجمالي", description: "", quantity: 1, unitPrice: total, total }];
     const orderRef = db.doc("orders/" + orderId);
     const quotationRef = db.collection("quotations").doc();
