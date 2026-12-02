@@ -23,9 +23,9 @@ const statusNames: Record<string, string> = {
 
 export default function ProviderAnalyticsPage() {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(firebaseAuth ? "" : "خدمة تسجيل الدخول غير مهيأة حالياً.");
   const [period, setPeriod] = useState("all");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(firebaseAuth));
   const [retryKey, setRetryKey] = useState(0);
   const [now, setNow] = useState(() => Date.now());
 
@@ -36,11 +36,7 @@ export default function ProviderAnalyticsPage() {
 
   useEffect(() => {
     const auth = firebaseAuth;
-    if (!auth) {
-      setMessage("خدمة تسجيل الدخول غير مهيأة حالياً.");
-      setLoading(false);
-      return;
-    }
+    if (!auth) return;
 
     let active = true;
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
