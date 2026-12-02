@@ -1,3 +1,14 @@
+## [0.24.13] - 2026-12-02
+
+### Improved
+- Replace the raw JSON service-pricing editor with structured fields for option name, billing unit, price, and note.
+- Preserve existing pricing option records while supporting add/remove actions and a 30-option limit.
+- Validate every pricing option before saving service changes.
+
+### Validation
+- GitHub quality and phase-2 end-to-end checks will run on the provider development branch.
+- Render development deployment and service-edit behavior will be verified after the commit.
+
 ## [0.24.12] - 2026-12-02
 
 ### Improved
