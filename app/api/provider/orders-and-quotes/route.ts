@@ -40,6 +40,10 @@ export async function GET(request: Request) {
       const data = serialize(item.data()) as Record<string, unknown>;
       return { id: item.id, ...data };
     });
+    const newestFirst = (left: Record<string, unknown>, right: Record<string, unknown>) =>
+      new Date(String(right.createdAt || 0)).getTime() - new Date(String(left.createdAt || 0)).getTime();
+    orderRows.sort(newestFirst);
+    quoteRows.sort(newestFirst);
     return NextResponse.json({
       providerId: provider.id,
       verified: provider.data().verificationStatus === "verified" && provider.data().isVerified === true,
