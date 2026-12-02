@@ -1,3 +1,18 @@
+## [0.24.3] - 2026-12-02
+
+### Added
+- Add a dedicated detailed quotation builder for provider orders, supporting multiple line items, descriptions, quantities, unit prices, discounts, notes, and validity dates.
+- Extend the authenticated quotation API to calculate itemized subtotals and totals server-side while retaining compatibility with existing total-only quotation submissions.
+- Add a provider quotation history view and navigation entry.
+
+### Security and boundaries
+- Quotation creation remains server-side and verifies provider ownership, active status, approval, verification, and order eligibility.
+- The API recalculates line totals and discount amounts instead of trusting a client-supplied final total.
+- No payment collection or external document delivery is introduced.
+
+### Validation
+- Render build and quotation API regression checks are pending.
+
 ## [0.24.2] - 2026-12-02
 
 ### Added
