@@ -185,7 +185,7 @@ service cloud.firestore {
         && (!('media' in request.resource.data) || (request.resource.data.media is list && request.resource.data.media.size() <= 8))
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'providerId', 'title', 'slug', 'categoryId', 'category',
-          'kind', 'city', 'description', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'providerName', 'duration', 'durationMinutes', 'minimumQuantity', 'maximumQuantity', 'options', 'status', 'active',
+          'kind', 'city', 'description', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'providerName', 'duration', 'durationMinutes', 'minimumQuantity', 'maximumQuantity', 'options', 'media', 'status', 'active',
           'createdAt', 'updatedAt'
         ]);
       allow update: if isAdmin()
@@ -330,7 +330,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.serviceSlug is string
         && request.resource.data.serviceSlug.size() > 0
-        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceSlug', 'serviceId', 'serviceTitle', 'providerName', 'createdAt']);
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceSlug', 'serviceId', 'serviceTitle', 'providerName', 'serviceImageUrl', 'createdAt']);
       allow update: if false;
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
@@ -341,7 +341,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.serviceSlug is string
         && request.resource.data.serviceSlug.size() > 0
-        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceId', 'serviceSlug', 'serviceTitle', 'providerUid', 'providerName', 'city', 'pricingOptionId', 'pricingLabel', 'unit', 'unitPrice', 'quantity', 'estimatedTotal', 'eventDate', 'guestCount', 'customizationNotes', 'customizations', 'createdAt', 'updatedAt']);
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceId', 'serviceSlug', 'serviceTitle', 'providerUid', 'providerName', 'city', 'pricingOptionId', 'pricingLabel', 'unit', 'unitPrice', 'quantity', 'estimatedTotal', 'eventDate', 'guestCount', 'customizationNotes', 'customizations', 'serviceImageUrl', 'createdAt', 'updatedAt']);
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
