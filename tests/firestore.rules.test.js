@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { after, before, beforeEach, test } = require("node:test");
+const { after, before, beforeEach, test } = require("node:test");\nconst assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
@@ -7,7 +7,7 @@ const {
   assertFails,
   assertSucceeds,
 } = require("@firebase/rules-unit-testing");
-const { doc, getDoc, setDoc, updateDoc, deleteDoc } = require("firebase/firestore");
+const { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where } = require("firebase/firestore");
 
 const PROJECT_ID = "demo-saudi-events";
 let testEnv;
@@ -162,6 +162,24 @@ test("customer cannot create an order for an unverified provider", async () => {
     city: "Riyadh", venue: "Venue", guestCount: 100, items: [], notes: "", status: "new",
     createdAt: Date.now(), updatedAt: Date.now(),
   }));
+});
+
+test("provider can read only orders assigned to their provider UID", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "orders/provider-order"), {
+      customerUid: "customer-1", providerUid: "provider-1", providerId: "provider-1",
+      status: "new", createdAt: Date.now(),
+    });
+    await setDoc(doc(db, "orders/other-provider-order"), {
+      customerUid: "customer-1", providerUid: "other-provider", providerId: "other-provider",
+      status: "new", createdAt: Date.now(),
+    });
+  });
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  const own = await getDocs(query(collection(db, "orders"), where("providerUid", "==", "provider-1")));
+  assert.equal(own.size, 1);
+  await assertFails(getDoc(doc(db, "orders/other-provider-order")));
 });
 
 test("customers and providers cannot directly change order lifecycle states", async () => {
