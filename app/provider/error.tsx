@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 export default function ProviderError({error,reset}:{error:Error&{digest?:string};reset:()=>void}){
+ const permissionIssue=/missing or insufficient permissions|permission-denied/i.test(error.message||"");
  return <main className="provider-content" dir="rtl" style={{minHeight:"60vh",display:"grid",placeItems:"center"}}>
   <section className="provider-panel" role="alert" style={{width:"min(100%,560px)",textAlign:"center"}}>
    <h1 style={{margin:"0 0 10px",fontSize:"1.35rem"}}>تعذر تحميل هذا القسم</h1>
