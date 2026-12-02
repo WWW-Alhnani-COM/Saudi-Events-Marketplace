@@ -36,70 +36,79 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
     let cancelled = false;
     async function loadFavoriteState() {
       const user = firebaseAuth?.currentUser;
-      if (!user || !firestore || !service.slug) return;
+      if (!user || !service.serviceId) return;
       try {
-        const saved = await getDocs(query(collection(firestore, "customerFavorites"), where("ownerUid", "==", user.uid), where("serviceSlug", "==", service.slug)));
-        if (!cancelled) setFavorite(!saved.empty);
-      } catch { /* The action will report any permission or connectivity issue. */ }
+        const token = await user.getIdToken();
+        const response = await fetch("/api/customer/saved-items?serviceId=" + encodeURIComponent(service.serviceId), {
+          headers: { Authorization: "Bearer " + token },
+          cache: "no-store",
+        });
+        const result = await response.json() as { isFavorite?: boolean };
+        if (response.ok && !cancelled) setFavorite(result.isFavorite === true);
+      } catch { /* The action reports authentication or connectivity errors. */ }
     }
     void loadFavoriteState();
     return () => { cancelled = true; };
   }, [service.slug]);
 
-  async function requireCustomer() {
-    const user = firebaseAuth?.currentUser;
-    if (!user) { router.push("/account?mode=login&type=customer"); throw new Error("سجّل الدخول أولاً للمتابعة."); }
-    if (!firestore) throw new Error("خدمة قاعدة البيانات غير متاحة حالياً.");
-    const profile = await getDoc(doc(firestore, "users", user.uid));
-    if (!profile.exists() || profile.data().role !== "customer" || profile.data().active !== true) throw new Error("هذه الميزة متاحة لحساب العميل النشط فقط.");
-    return { user, db: firestore };
-  }
-
   async function addToCart() {
-    setCartMessage(""); setSavingCart(true);
+    setCartMessage("");
+    setSavingCart(true);
     try {
       if (!service.isLive || !service.serviceId) throw new Error("لا يمكن إضافة خدمة غير منشورة إلى السلة.");
-      const { user, db } = await requireCustomer();
-      const found = await getDocs(query(collection(db, "customerCart"), where("ownerUid", "==", user.uid), where("serviceId", "==", service.serviceId), where("pricingOptionId", "==", String(pricingId))));
-      const payload = {
-        ownerUid: user.uid, serviceId: service.serviceId, serviceSlug: service.slug, serviceTitle: service.title,
-        providerUid: service.providerUid || "", providerName: service.provider, city: eventCity || service.city, serviceImageUrl: service.imageUrl || "",
-        pricingOptionId: String(pricingId), pricingLabel: selectedPricing?.label || "الخيار الأساسي",
-        unit: selectedPricing?.unit || "خدمة", unitPrice: Number(selectedPricing?.price || 0),
-        quantity, estimatedTotal: total, eventDate, guestCount: Math.max(1, Number(guestCount) || 1),
-        customizationNotes: eventDetails.trim(), customizations, updatedAt: serverTimestamp(),
-      };
-      if (found.empty) await addDoc(collection(db, "customerCart"), { ...payload, createdAt: serverTimestamp() });
-      else {
-        const existingQuantity = Number(found.docs[0].data().quantity || 0);
-        const mergedQuantity = Math.min(1000, Math.max(0, existingQuantity) + quantity);
-        await updateDoc(doc(db, "customerCart", found.docs[0].id), {
-          quantity: mergedQuantity,
-          estimatedTotal: Number(selectedPricing?.price || 0) * mergedQuantity,
-          customizations, eventDate, guestCount: Math.max(1, Number(guestCount) || 1),
-          customizationNotes: eventDetails.trim(), city: eventCity || service.city,
-          updatedAt: serverTimestamp(),
-        });
+      const user = firebaseAuth?.currentUser;
+      if (!user) {
+        router.push("/account?mode=login&type=customer");
+        throw new Error("سجّل الدخول أولاً للمتابعة.");
       }
-      setCartMessage("تم حفظ الخدمة في سلة التسوق بحسابك.");
-    } catch (error) { setCartMessage(error instanceof Error ? error.message : "تعذرت إضافة الخدمة إلى السلة."); }
-    finally { setSavingCart(false); }
+      const token = await user.getIdToken();
+      const response = await fetch("/api/customer/saved-items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({
+          action: "cart_add",
+          serviceId: service.serviceId,
+          pricingOptionId: String(pricingId),
+          quantity,
+          city: eventCity || service.city,
+          eventDate,
+          guestCount: Math.max(1, Number(guestCount) || 1),
+          customizationNotes: eventDetails.trim(),
+          customizations,
+        }),
+      });
+      const result = await response.json() as { error?: string; message?: string };
+      if (!response.ok) throw new Error(result.error || "تعذرت إضافة الخدمة إلى السلة.");
+      setCartMessage(result.message || "تمت إضافة الخدمة إلى سلة التسوق بحسابك.");
+    } catch (error) {
+      setCartMessage(error instanceof Error ? error.message : "تعذرت إضافة الخدمة إلى السلة.");
+    } finally {
+      setSavingCart(false);
+    }
   }
 
   async function toggleFavorite() {
     setCartMessage("");
     try {
       if (!service.isLive || !service.serviceId) throw new Error("يمكن حفظ الخدمات المنشورة فقط.");
-      const { user, db } = await requireCustomer();
-      const saved = await getDocs(query(collection(db, "customerFavorites"), where("ownerUid", "==", user.uid), where("serviceSlug", "==", service.slug)));
-      if (saved.empty) {
-        await addDoc(collection(db, "customerFavorites"), { ownerUid: user.uid, serviceSlug: service.slug, serviceId: service.serviceId, serviceTitle: service.title, providerName: service.provider, serviceImageUrl: service.imageUrl || "", createdAt: serverTimestamp() });
-        setFavorite(true); setCartMessage("أضيفت الخدمة إلى المفضلة.");
-      } else {
-        await Promise.all(saved.docs.map(item => deleteDoc(doc(db, "customerFavorites", item.id))));
-        setFavorite(false); setCartMessage("أزيلت الخدمة من المفضلة.");
+      const user = firebaseAuth?.currentUser;
+      if (!user) {
+        router.push("/account?mode=login&type=customer");
+        throw new Error("سجّل الدخول أولاً للمتابعة.");
       }
-    } catch (error) { setCartMessage(error instanceof Error ? error.message : "تعذر تحديث المفضلة."); }
+      const token = await user.getIdToken();
+      const response = await fetch("/api/customer/saved-items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ action: "favorite_toggle", serviceId: service.serviceId }),
+      });
+      const result = await response.json() as { error?: string; message?: string; isFavorite?: boolean };
+      if (!response.ok) throw new Error(result.error || "تعذر تحديث المفضلة.");
+      setFavorite(result.isFavorite === true);
+      setCartMessage(result.message || (result.isFavorite ? "أضيفت الخدمة إلى المفضلة." : "أزيلت الخدمة من المفضلة."));
+    } catch (error) {
+      setCartMessage(error instanceof Error ? error.message : "تعذر تحديث المفضلة.");
+    }
   }
 
 
