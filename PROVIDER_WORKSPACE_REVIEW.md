@@ -28,6 +28,7 @@ This review covers four provider-facing areas: dashboard, business profile, serv
 9. Hardened business-profile phone, email, website, and social-link validation; reset editable fields when the account changes and redirect signed-out users to provider login.
 10. Added regression tests for legacy product updates and pending-provider account-settings permissions.
 11. Added an emulator-backed Playwright journey for provider dashboard metrics, business-profile updates, service editing, legacy-product editing, account phone validation, and mobile bottom navigation.
+12. Prevented the business-profile form from becoming editable before its first Firestore snapshot has hydrated, avoiding user edits being overwritten by the initial data load.
 
 ## Security and data preservation
 
@@ -49,6 +50,7 @@ These are not silently represented as completed features:
 
 ## Validation record
 
-- Previous baseline CI run `46801845711` passed for commit `8b1b96b400caa1837b875346048eab29f8557487`, including booking tests, Firestore rules tests, ESLint, production build, and Phase 2 E2E.
-- The fixes documented above, including the new provider Playwright journey, are newer than that baseline. Their CI run must be checked against the final branch HEAD before declaring this review validated.
+- GitHub Actions run [#46805854472](https://github.com/WWW-Alhnani-COM/Saudi-Events-Marketplace/actions/runs/46805854472) passed for code commit `7c2d89591c79aed11b0f90220dea9c9bbc8c3e9a`.
+- Booking lifecycle tests passed; Firestore security rules tests passed (33 tests); ESLint passed with 0 errors and 9 warnings; production build passed; all 13 Playwright E2E tests passed, including provider dashboard, business-profile update, service edit, legacy-product edit, account phone validation, and mobile navigation.
+- The nine ESLint warnings are non-blocking: five are in existing customer/admin code and four are `<img>` optimization warnings in provider profile, product, and service components.
 - No pull request, merge to `main`, or production deployment is part of this review.
