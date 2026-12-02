@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     // Publish only sanitized business fields; never copy private contact or verification data.
     const providerData = provider.data() || {};
     const profileSource = { ...providerData, ...(application.data() || {}) };
-    const businessName = String(profileSource.businessName || "").trim().slice(0, 120);
+    const businessName = String(application.data()?.businessName || providerData.businessName || profileSource.businessName || "").trim().slice(0, 120);
     const publicCategories = Array.isArray(profileSource.categories)
       ? [...new Set(profileSource.categories.filter((value): value is string => typeof value === "string").map(value => value.trim()).filter(Boolean))].slice(0, 50)
       : [];
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
       createdAt: now,
     });
     await batch.commit();
-    return NextResponse.json({ ok: true, uid, verificationStatus: decision, publicProfilePublished: decision === "verified" && Boolean(String((application.data() || provider.data() || {}).businessName || provider.data()?.businessName || "").trim()) });
+    return NextResponse.json({ ok: true, uid, verificationStatus: decision, publicProfilePublished: decision === "verified" && Boolean(businessName) });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     const status = code === "AUTH_REQUIRED" ? 401 : code === "ADMIN_REQUIRED" ? 403 : code.includes("not configured") ? 503 : 400;
