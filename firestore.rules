@@ -147,6 +147,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.providerId == providerId
         && request.resource.data.isPublic is bool
+        && (!request.resource.data.isPublic || isProviderApproved(providerId))
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'providerId', 'isPublic', 'businessName', 'description',
           'logoUrl', 'city', 'serviceAreas', 'categories', 'workingHours',
