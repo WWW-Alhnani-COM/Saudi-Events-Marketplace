@@ -1,3 +1,21 @@
+## [0.24.21] - 2026-12-02
+
+### Improved
+- Harden provider business-profile loading by preferring the active approved provider record, confirming document ownership before hydrating the editor, and validating website/social links.
+- Normalize service-area and business-category entries to avoid duplicate values while preserving the existing provider document and verification fields.
+- Add search and matching-result counts to provider service management across service names, descriptions, cities, and pricing labels.
+- Add product catalog search across title, SKU, category, and description, plus a low-stock indicator for published, active products.
+- Improve account-settings loading feedback and validate phone input before saving the existing owner-editable user fields.
+
+### Security and boundaries
+- Keep Firestore security rules and Storage permissions unchanged; provider ownership, verification, moderation, and administrator controls remain authoritative.
+- Preserve provider IDs, owner UIDs, approval/verification state, service/product publication state, existing records, and current account role.
+- Do not introduce payment, messaging, or other external integrations.
+
+### Validation
+- GitHub Actions and Render development deployment are pending for this change set.
+- No production deployment or merge to main was performed.
+
 ## [0.24.20] - 2026-12-02
 
 ### Fixed
