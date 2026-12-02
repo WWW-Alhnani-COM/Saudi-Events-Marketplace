@@ -314,7 +314,7 @@ export function ExploreClient() {
                         <div className="provider-discovery-tags">{Array.from(provider.categories).slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
                         {!!provider.services.length && <div className="provider-discovery-media">{provider.services.slice(0, 3).map(service => {
                           const media = service as MarketplaceService & {imageUrl?:string;videoUrl?:string};
-                          return media.imageUrl ? <img key={service.slug} src={media.imageUrl} alt={service.title} loading="lazy"/> : media.videoUrl ? <video key={service.slug} src={media.videoUrl} controls preload="metadata"/> : null;
+                          return media.imageUrl ? <img key={service.slug} src={media.imageUrl} alt={service.title} loading="lazy"/> : media.videoUrl ? <video key={service.slug} src={media.videoUrl} muted playsInline preload="metadata"/> : null;
                         })}</div>}
                       </div>
                     </Link>
