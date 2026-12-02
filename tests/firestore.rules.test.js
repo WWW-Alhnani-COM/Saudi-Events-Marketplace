@@ -660,3 +660,55 @@ test("provider can pause a published service without changing its moderation sta
     status: "pending", active: false, providerPaused: false, updatedAt: Date.now(),
   }));
 });
+
+
+test("public provider profile exposes only the sanitized public document", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "publicProviderProfiles/provider-1"), {
+      ownerUid: "provider-1", providerId: "provider-1", isPublic: true,
+      businessName: "Public business", description: "Public description",
+      logoUrl: "", city: "Riyadh", serviceAreas: ["Riyadh"],
+      categories: ["Photography"], workingHours: "", website: "",
+      socialLinks: {}, portfolio: [], updatedAt: Date.now(),
+    });
+  });
+  const customerDb = testEnv.authenticatedContext("customer-1").firestore();
+  const visitorDb = testEnv.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(customerDb, "publicProviderProfiles/provider-1")));
+  await assertSucceeds(getDoc(doc(visitorDb, "publicProviderProfiles/provider-1")));
+  await assertFails(getDoc(doc(customerDb, "providers/provider-1")));
+});
+
+test("provider owner can save a non-public profile draft but cannot self-publish", async () => {
+  const ownerDb = testEnv.authenticatedContext("provider-1").firestore();
+  const profile = {
+    ownerUid: "provider-1", providerId: "provider-1", isPublic: false,
+    businessName: "Draft business", description: "", logoUrl: "", city: "Riyadh",
+    serviceAreas: [], categories: [], workingHours: "", website: "",
+    socialLinks: {}, portfolio: [], updatedAt: Date.now(),
+  };
+  await assertSucceeds(setDoc(doc(ownerDb, "publicProviderProfiles/provider-1"), profile));
+  await assertFails(setDoc(doc(ownerDb, "publicProviderProfiles/provider-1"), {
+    ...profile, isPublic: true,
+  }));
+});
+
+test("unverified provider cannot publish a public provider profile", async () => {
+  const ownerDb = testEnv.authenticatedContext("provider-unverified").firestore();
+  await assertFails(setDoc(doc(ownerDb, "publicProviderProfiles/provider-unverified"), {
+    ownerUid: "provider-unverified", providerId: "provider-unverified", isPublic: true,
+    businessName: "Unverified business", description: "", logoUrl: "", city: "Riyadh",
+    serviceAreas: [], categories: [], workingHours: "", website: "",
+    socialLinks: {}, portfolio: [], updatedAt: Date.now(),
+  }));
+});
+
+test("customer cannot create or modify a public provider profile", async () => {
+  const customerDb = testEnv.authenticatedContext("customer-1").firestore();
+  await assertFails(setDoc(doc(customerDb, "publicProviderProfiles/provider-1"), {
+    ownerUid: "customer-1", providerId: "provider-1", isPublic: true,
+    businessName: "Fake business", description: "", logoUrl: "", city: "Riyadh",
+    serviceAreas: [], categories: [], workingHours: "", website: "",
+    socialLinks: {}, portfolio: [], updatedAt: Date.now(),
+  }));
+});
