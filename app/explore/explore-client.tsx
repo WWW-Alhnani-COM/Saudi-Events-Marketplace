@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, query as firestoreQuery, serverTimestamp, where } from "firebase/firestore";
+import { collection, getDocs, onSnapshot, query as firestoreQuery, where } from "firebase/firestore";
 import Link from "next/link";
 import { categories, cities, formatPrice, type MarketplaceService } from "../lib/demo-services";
 import { getPublishedServices } from "../lib/firebase/marketplace";
@@ -22,7 +22,6 @@ export function ExploreClient() {
   const [maxPrice, setMaxPrice] = useState("all");
   const [favorites, setFavorites] = useState<string[]>([]);
   const [customerUid, setCustomerUid] = useState("");
-  const [favoriteDocs, setFavoriteDocs] = useState<Record<string, string>>({});
   const [services, setServices] = useState<MarketplaceService[]>([]);
   const [providerProfiles, setProviderProfiles] = useState<PublicProviderProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,7 +57,6 @@ export function ExploreClient() {
       stopFavorites = () => {};
       if (!user) {
         setCustomerUid("");
-        setFavoriteDocs({});
         try {
           const saved = JSON.parse(localStorage.getItem("se-favorites") || "[]");
           setFavorites(Array.isArray(saved) ? saved.filter((item): item is string => typeof item === "string") : []);
@@ -76,16 +74,13 @@ export function ExploreClient() {
       );
       stopFavorites = onSnapshot(favoritesQuery, (snapshot) => {
         const nextFavorites: string[] = [];
-        const nextDocs: Record<string, string> = {};
         snapshot.docs.forEach((item) => {
           const slug = item.data().serviceSlug;
           if (typeof slug === "string" && slug) {
             nextFavorites.push(slug);
-            nextDocs[slug] = item.id;
           }
         });
         setFavorites(nextFavorites);
-        setFavoriteDocs(nextDocs);
       }, () => setLoadError("تعذر تحميل المفضلة من حسابك."));
     });
 
@@ -111,7 +106,7 @@ export function ExploreClient() {
           const first = pricing[0] || {};
           const media = Array.isArray(row.media) ? row.media as Array<{url?:string;mediaType?:string}> : [];
           return {
-            slug: String(row.slug || row.id), title: String(row.title || ""),
+            id: String(row.id || ""), slug: String(row.slug || row.id), title: String(row.title || ""),
             providerId: String(row.providerId || ""),
             category: String(row.category || row.categoryId || ""),
             provider: String(row.providerName || "مقدم خدمة معتمد"), city: String(row.city || ""),
@@ -194,23 +189,23 @@ export function ExploreClient() {
 
   async function toggleFavorite(slug: string) {
     const isSaved = favorites.includes(slug);
-    if (customerUid && firestore) {
+    if (customerUid && firebaseAuth?.currentUser) {
       try {
-        if (isSaved && favoriteDocs[slug]) {
-          await deleteDoc(doc(firestore, "customerFavorites", favoriteDocs[slug]));
-        } else if (!isSaved) {
-          const selected = services.find(item => item.slug === slug);
-          await addDoc(collection(firestore, "customerFavorites"), {
-            ownerUid: customerUid, serviceSlug: slug,
-            serviceId: selected ? (selected as MarketplaceService & {id?:string}).id || "" : "",
-            serviceTitle: selected?.title || "",
-            providerName: selected?.provider || "",
-            serviceImageUrl: selected ? (selected as MarketplaceService & {imageUrl?:string}).imageUrl || "" : "",
-            createdAt: serverTimestamp(),
-          });
-        }
-      } catch {
-        setLoadError("تعذر حفظ المفضلة في حسابك. تحقق من نشر قواعد قاعدة البيانات.");
+        const selected = services.find(item => item.slug === slug) as (MarketplaceService & { id?: string }) | undefined;
+        if (!selected?.id) throw new Error("تعذر تحديد الخدمة لإضافتها إلى المفضلة.");
+        const token = await firebaseAuth.currentUser.getIdToken();
+        const response = await fetch("/api/customer/saved-items", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+          body: JSON.stringify({ action: "favorite_toggle", serviceId: selected.id }),
+        });
+        const result = await response.json() as { error?: string; isFavorite?: boolean };
+        if (!response.ok) throw new Error(result.error || "تعذر حفظ المفضلة.");
+        setFavorites(current => result.isFavorite
+          ? (current.includes(slug) ? current : [...current, slug])
+          : current.filter(item => item !== slug));
+      } catch (error) {
+        setLoadError(error instanceof Error ? error.message : "تعذر حفظ المفضلة في حسابك.");
       }
       return;
     }
@@ -294,7 +289,7 @@ export function ExploreClient() {
                 <div><h2>{view === "services" ? "الخدمات المتاحة" : "مقدمو الخدمات"}</h2><p>{loading ? "جارٍ تحميل البيانات المنشورة..." : view === "services" ? `تم العثور على ${filtered.length} خدمة منشورة` : `تم العثور على ${providerCards.length} ملف مقدم خدمة منشور`}</p></div>
                 <span className="results-badge">{favorites.length} مفضلة</span>
               </div>
-              {loading ? <div className="empty-results"><h3>جارٍ تحميل البيانات...</h3></div> : loadError ? <div className="empty-results"><h3>تعذر تحميل البيانات</h3><p>{loadError}</p></div> : view === "providers" ? (
+              {loading ? <div className="empty-results page-loading-state" role="status"><span className="loading-spinner" aria-hidden="true"/><span>جارٍ تحميل الخدمات ومقدمي الخدمات...</span></div> : loadError ? <div className="empty-results"><h3>تعذر تحميل البيانات</h3><p>{loadError}</p></div> : view === "providers" ? (
                 providerCards.length ? <div className="provider-discovery-grid">
                   {providerCards.map((provider) => (
                     <Link className="provider-discovery-card provider-discovery-card-rich" key={provider.id} href={`/providers/${encodeURIComponent(provider.id)}`}>
