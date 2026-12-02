@@ -34,8 +34,15 @@ export async function POST(request: Request) {
       .where("ownerUid", "==", caller.uid)
       .limit(1)
       .get();
-    if (providerSnapshot.empty) {
-      return NextResponse.json({ error: "لم يتم العثور على ملف مقدم خدمة مرتبط بهذا الحساب." }, { status: 403 });
+    const applicationSnapshot = role === "provider_pending"
+      ? await db.doc("providerApplications/" + caller.uid).get()
+      : null;
+    const ownsProviderRecord = !providerSnapshot.empty;
+    const ownsPendingApplication = Boolean(applicationSnapshot?.exists
+      && applicationSnapshot.data()?.ownerUid === caller.uid
+      && applicationSnapshot.data()?.status === "pending");
+    if (!ownsProviderRecord && !ownsPendingApplication) {
+      return NextResponse.json({ error: "لم يتم العثور على ملف مقدم خدمة أو طلب انضمام مرتبط بهذا الحساب." }, { status: 403 });
     }
 
     const body = await request.json() as { mimeType?: string; fileSize?: number };
