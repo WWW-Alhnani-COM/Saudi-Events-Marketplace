@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAdminServices } from "../../../../lib/firebase/admin-server";
+import { getAdminServices } from "../../../lib/firebase/admin-server";
 
 export const dynamic = "force-dynamic";
 
