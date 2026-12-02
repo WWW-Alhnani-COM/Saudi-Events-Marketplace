@@ -1,3 +1,7 @@
+# Arabic service detail URL resolution
+- Resolve published service detail pages by document ID, stored slug, normalized stored slug, or normalized Arabic service title.
+- Normalize Arabic hamza variants, diacritics, tatweel, and separators so older title-based links continue to work.
+
 # Provider business profile permission fix
 - Added an authenticated server-side GET endpoint for the provider's own business profile.
 - Removed direct client Firestore reads/listeners for private provider documents from the business profile page.
