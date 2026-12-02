@@ -1,3 +1,13 @@
+## [0.24.11] - 2026-12-02
+
+### Fixed
+- Replace the notification listener's write-once mutable cleanup variable with a constant unsubscribe function.
+- Start the Firestore notification subscription synchronously within the effect so cleanup is registered reliably even when preference loading is still pending.
+
+### Validation
+- The prior quality workflow identified one ESLint error (`prefer-const`) in the provider notifications page; the fix is committed for a fresh quality run.
+- Booking lifecycle unit tests, Firestore security rules tests, and the production Next.js build had passed on the preceding commit.
+
 ## [0.24.10] - 2026-12-02
 
 ### Added
