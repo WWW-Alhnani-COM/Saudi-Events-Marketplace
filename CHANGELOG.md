@@ -1,3 +1,13 @@
+## [0.24.16] - 2026-12-02
+
+### Improved
+- Add quotation status summaries and filtering across sent, accepted, rejected, revision-requested, and expired offers.
+- Detect expired sent quotations from their recorded validity date without mutating customer or order records.
+- Show quotation terms, validity dates, and customer revision notes in the provider's quotation history.
+
+### Boundaries
+- Quotation expiry is a display-side status derived from the stored validity date; no automatic order cancellation or payment action is performed.
+
 ## [0.24.15] - 2026-12-02
 
 ### Improved
