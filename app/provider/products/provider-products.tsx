@@ -11,7 +11,7 @@ import { ProviderStandaloneChrome } from "../provider-standalone-chrome";
 type Product = {
   id: string; ownerUid: string; providerId: string; title: string; description: string;
   sku: string; category: string; price: number; stock: number; status: string;
-  active: boolean; providerPaused?: boolean; imageUrl?: string; imageStoragePath?: string;
+  active: boolean; providerPaused?: boolean; imageUrl?: string; imageStoragePath?: string; images?: Array<{url:string;storagePath:string}>;
   variants?: Array<{ name: string; value: string; sku?: string; priceDelta?: number; stock?: number }>;
 };
 const money = (value: number) => Number(value || 0).toLocaleString("ar-SA", { maximumFractionDigits: 2 }) + " ر.س";
@@ -32,6 +32,8 @@ export default function ProviderProductsPage() {
   const [stock, setStock] = useState("0");
   const [variantsText, setVariantsText] = useState("");
   const [image, setImage] = useState<File | null>(null);
+  const [gallery, setGallery] = useState<Array<{url:string;storagePath:string}>>([]);
+  const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [filter, setFilter] = useState("all");
@@ -64,12 +66,13 @@ export default function ProviderProductsPage() {
 
   const visibleItems = useMemo(() => items.filter(item => filter === "all" || (filter === "paused" ? item.providerPaused === true : item.status === filter)), [items, filter]);
   function resetForm() {
-    setEditing(""); setTitle(""); setDescription(""); setSku(""); setCategory(""); setPrice(""); setStock("0"); setVariantsText(""); setImage(null);
+    setEditing(""); setTitle(""); setDescription(""); setSku(""); setCategory(""); setPrice(""); setStock("0"); setVariantsText(""); setImage(null); setGallery([]); setGalleryFiles([]);
   }
   function startEdit(item: Product) {
     setEditing(item.id); setTitle(item.title); setDescription(item.description); setSku(item.sku);
     setCategory(item.category); setPrice(String(item.price)); setStock(String(item.stock));
     setVariantsText((item.variants || []).map(v => [v.name, v.value, v.sku || "", v.priceDelta ?? 0, v.stock ?? 0].join("|")).join("\n"));
+    setGallery(item.images || (item.imageUrl ? [{url:item.imageUrl,storagePath:item.imageStoragePath||""}] : [])); setGalleryFiles([]);
     setMessage("");
   }
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -87,6 +90,7 @@ export default function ProviderProductsPage() {
     if (variants.some(v => !v.name || !v.value || !Number.isFinite(v.priceDelta) || !Number.isInteger(v.stock) || v.stock < 0)) {
       setMessage("صيغة الخيارات غير صحيحة. استخدم: اسم الخيار|القيمة|SKU|فرق السعر|المخزون."); return;
     }
+    if (gallery.length + galleryFiles.length > 8 || galleryFiles.some(file => file.size > 5*1024*1024 || !["image/jpeg","image/png","image/webp"].includes(file.type))) { setMessage("يسمح بثماني صور كحد أقصى، بصيغ JPG أو PNG أو WebP وبحجم 5 ميجابايت للصورة."); return; }
     setBusy(true); setMessage("");
     try {
       let imageUrl: string | undefined;
@@ -101,9 +105,11 @@ export default function ProviderProductsPage() {
         imageUrl = await getDownloadURL(target);
         imageStoragePath = target.fullPath;
       }
+      const uploaded:Array<{url:string;storagePath:string}>=[];
+      for(const file of galleryFiles){if(!firebaseStorage)throw new Error("خدمة تخزين الملفات غير مهيأة.");const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"-");const target=ref(firebaseStorage,"provider-products/"+uid+"/gallery-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+safe);await uploadBytes(target,file,{contentType:file.type});uploaded.push({url:await getDownloadURL(target),storagePath:target.fullPath});}
       const payload = {
         title: title.trim(), description: description.trim(), sku: sku.trim(), category: category.trim(),
-        price: numericPrice, stock: numericStock, variants,
+        price: numericPrice, stock: numericStock, variants, images:[...gallery,...uploaded],
         ...(imageUrl ? { imageUrl, imageStoragePath } : {}),
         updatedAt: serverTimestamp(),
       };
@@ -150,7 +156,9 @@ export default function ProviderProductsPage() {
             <label className="provider-field"><span>التصنيف</span><input maxLength={100} value={category} onChange={e => setCategory(e.target.value)} placeholder="مثال: مستلزمات الضيافة" /></label>
             <label className="provider-field"><span>السعر (ر.س)</span><input required type="number" min="0.01" step="0.01" value={price} onChange={e => setPrice(e.target.value)} /></label>
             <label className="provider-field"><span>المخزون المتاح</span><input required type="number" min="0" step="1" value={stock} onChange={e => setStock(e.target.value)} /></label>
-            <label className="provider-field"><span>صورة المنتج (اختياري)</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setImage(e.target.files?.[0] || null)} /></label>
+            <label className="provider-field"><span>الصورة الرئيسية (اختياري)</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setImage(e.target.files?.[0] || null)} /></label>
+            <label className="provider-field"><span>معرض صور المنتج (حتى 8 صور)</span><input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={e => setGalleryFiles(Array.from(e.target.files||[]))}/></label>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap",gridColumn:"1 / -1"}}>{gallery.map((item,index)=><div key={item.storagePath||item.url} style={{width:100}}><img src={item.url} alt="صورة المنتج" style={{width:90,height:75,objectFit:"cover",borderRadius:8}}/><button type="button" onClick={()=>setGallery(old=>old.filter((_,i)=>i!==index))}>إزالة</button></div>)}</div>
             <label className="provider-field" style={{ gridColumn: "1 / -1" }}><span>الوصف والمواصفات</span><textarea rows={4} maxLength={4000} value={description} onChange={e => setDescription(e.target.value)} /></label>
             <label className="provider-field" style={{ gridColumn: "1 / -1" }}><span>الخيارات والمتغيرات (سطر لكل خيار)</span><textarea rows={3} value={variantsText} onChange={e => setVariantsText(e.target.value)} placeholder={"المقاس|كبير|SKU-L|10|4\nاللون|ذهبي|SKU-G|0|8"} /></label>
           </div>
