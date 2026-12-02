@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import Link from "next/link";
 import { collection, getDocs, query, where } from "firebase/firestore";
@@ -17,6 +17,17 @@ export function AvailabilityManager() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [repeatFrom, setRepeatFrom] = useState(date);
+  const [repeatTo, setRepeatTo] = useState(date);
+  const [weekdays, setWeekdays] = useState<number[]>([0,1,2,3,4,5,6]);
+  const [rangeBusy, setRangeBusy] = useState(false);
+  const [rangeMessage, setRangeMessage] = useState("");
+  const [year, month] = date.split("-").map(Number);
+  const calendarCells = useMemo(() => {
+    const offset = new Date(year, month - 1, 1).getDay();
+    const count = new Date(year, month, 0).getDate();
+    return [...Array(offset).fill(null), ...Array.from({ length: count }, (_, index) => index + 1)];
+  }, [year, month]);
 
   useEffect(() => {
     const auth = firebaseAuth;
@@ -54,6 +65,36 @@ export function AvailabilityManager() {
     return () => { active = false; };
   }, [providerId, date]);
 
+  async function applyRange() {
+    const user = firebaseAuth?.currentUser;
+    if (!user || !providerId) { setRangeMessage("يلزم تسجيل الدخول بحساب مقدم خدمة موثّق."); return; }
+    const start = new Date(repeatFrom + "T12:00:00");
+    const end = new Date(repeatTo + "T12:00:00");
+    const days = Math.floor((end.getTime() - start.getTime()) / 86400000) + 1;
+    if (!Number.isFinite(days) || days < 1 || days > 90 || !weekdays.length) { setRangeMessage("اختر نطاقاً صحيحاً لا يتجاوز 90 يوماً وحدد أيام الأسبوع."); return; }
+    setRangeBusy(true); setRangeMessage("");
+    try {
+      const token = await user.getIdToken();
+      const dates: string[] = [];
+      for (let i = 0; i < days; i++) {
+        const current = new Date(start); current.setDate(start.getDate() + i);
+        if (weekdays.includes(current.getDay())) dates.push(`${current.getFullYear()}-${String(current.getMonth()+1).padStart(2,"0")}-${String(current.getDate()).padStart(2,"0")}`);
+      }
+      if (!dates.length) throw new Error("لا توجد أيام مطابقة ضمن النطاق.");
+      const results = await Promise.all(dates.map(async targetDate => {
+        const response = await fetch("/api/provider/availability", {
+          method: "PUT", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+          body: JSON.stringify({ date: targetDate, isAvailable, timeSlots: slots, note }),
+        });
+        const result = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(result.error || "تعذر حفظ أحد الأيام.");
+        return targetDate;
+      }));
+      setRangeMessage(`تم تطبيق الجدول على ${results.length} يوماً. هذا تطبيق للتواريخ المحددة وليس قاعدة تكرار تلقائية للمستقبل.`);
+    } catch (error) { setRangeMessage(error instanceof Error ? error.message : "تعذر تطبيق الجدول."); }
+    finally { setRangeBusy(false); }
+  }
+
   async function save() {
     const user = firebaseAuth?.currentUser;
     if (!user || !providerId) { setMessage("يلزم تسجيل الدخول بحساب مقدم خدمة موثّق."); return; }
@@ -81,6 +122,15 @@ export function AvailabilityManager() {
         <p>حدد الأيام المتاحة والفترات الزمنية التي يمكن للعملاء إرسال طلبات الحجز خلالها.</p>
       </div>
       <section className="provider-panel" style={{ display: "grid", gap: 18 }}>
+        <div>
+          <h2>التقويم الشهري</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7,minmax(0,1fr))", gap: 6, textAlign: "center" }}>
+            {["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"].map(day => <strong key={day} style={{ fontSize: 12 }}>{day}</strong>)}
+            {calendarCells.map((day, index) => day === null
+              ? <span key={"empty-"+index} />
+              : <button key={day} type="button" aria-pressed={date === `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`} onClick={() => setDate(`${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`)} style={{ minHeight: 40, borderRadius: 9, border: date === `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}` ? "2px solid var(--primary, #0f766e)" : "1px solid var(--border, #ddd)", background: date === `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}` ? "var(--surface-muted, #eef6f5)" : "transparent" }}>{day}</button>)}
+          </div>
+        </div>
         <label>التاريخ<input type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
         <label className="provider-availability-toggle">
           <input className="provider-availability-checkbox" type="checkbox" checked={isAvailable} onChange={event => setIsAvailable(event.currentTarget.checked)} aria-label="اليوم متاح لاستقبال الحجوزات" />
@@ -98,6 +148,19 @@ export function AvailabilityManager() {
         <label>ملاحظة داخلية (اختيارية)<textarea maxLength={300} value={note} onChange={event => setNote(event.target.value)} placeholder="مثال: الحجوزات المسائية فقط..." /></label>
         <button type="button" className="button button-primary" disabled={busy || !providerId} onClick={() => void save()}>{busy ? "جارٍ الحفظ..." : "حفظ التوافر"}</button>
         {message && <p role="status">{message}</p>}
+        <div style={{ borderTop: "1px solid var(--border, #ddd)", paddingTop: 18, display: "grid", gap: 12 }}>
+          <h2>تطبيق جدول على نطاق من الأيام</h2>
+          <p>انسخ نفس ساعات التوافر إلى أيام الأسبوع المختارة خلال فترة لا تتجاوز 90 يوماً.</p>
+          <div className="provider-form-grid">
+            <label>من تاريخ<input type="date" value={repeatFrom} onChange={e => setRepeatFrom(e.target.value)} /></label>
+            <label>إلى تاريخ<input type="date" min={repeatFrom} value={repeatTo} onChange={e => setRepeatTo(e.target.value)} /></label>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+            {["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"].map((label,index) => <label key={label} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><input type="checkbox" checked={weekdays.includes(index)} onChange={e => setWeekdays(current => e.target.checked ? [...current,index] : current.filter(day => day !== index))} />{label}</label>)}
+          </div>
+          <button type="button" className="button button-outline" disabled={rangeBusy || !providerId} onClick={() => void applyRange()}>{rangeBusy ? "جارٍ تطبيق الجدول..." : "تطبيق الجدول على الأيام المحددة"}</button>
+          {rangeMessage && <p role="status">{rangeMessage}</p>}
+        </div>
       </section>
       <p style={{ marginTop: 16, color: "var(--muted, #667085)" }}>يتم التحقق من التوافر عند إنشاء الطلب على الخادم. لا يعني تحديد الفترة وجود حجز مؤكد أو عملية دفع.</p>
     </main>
