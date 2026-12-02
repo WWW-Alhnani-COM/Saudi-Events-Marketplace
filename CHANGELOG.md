@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Route customer service favorites and cart additions through an authenticated Firebase Admin API, validate active customer/service state, and merge duplicate cart entries by service and pricing option.
+- Preserve service IDs in discovery cards so favorite actions target the correct published Firestore service.
+- Center and standardize loading indicators across marketplace, service details, and customer discovery; simplify the service discovery heading and collapse secondary filters by default.
 - Load public provider profile, published services/products, and approved reviews through a sanitized Firebase Admin API instead of client-side Firestore reads, preventing public-profile permission failures without exposing private provider records.
 
 # Arabic service detail URL resolution
