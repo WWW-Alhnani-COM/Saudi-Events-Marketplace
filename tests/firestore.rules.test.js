@@ -91,6 +91,36 @@ test("provider cannot change administrator-controlled category assignments", asy
   }));
 });
 
+test("provider can update business details and publish only the sanitized public profile", async () => {
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  await assertSucceeds(updateDoc(doc(db, "providers/provider-1"), {
+    businessName: "Updated business",
+    displayName: "Provider contact",
+    phone: "+966500000001",
+    whatsapp: "+966500000001",
+    email: "private@example.test",
+    city: "Riyadh",
+    serviceAreas: ["Riyadh", "Jeddah"],
+    website: "https://example.test",
+    socialLinks: { instagram: "https://instagram.com/example" },
+    workingHours: "9 AM - 6 PM",
+    portfolio: [],
+    updatedAt: Date.now(),
+  }));
+  await assertSucceeds(setDoc(doc(db, "publicProviderProfiles/provider-1"), {
+    ownerUid: "provider-1", providerId: "provider-1", isPublic: true,
+    businessName: "Updated business", description: "", logoUrl: "",
+    city: "Riyadh", serviceAreas: ["Riyadh"], categories: [],
+    workingHours: "", website: "", socialLinks: {}, portfolio: [], updatedAt: Date.now(),
+  }));
+  await assertFails(setDoc(doc(db, "publicProviderProfiles/provider-1"), {
+    ownerUid: "provider-1", providerId: "provider-1", isPublic: true,
+    businessName: "Updated business", description: "", phone: "+966500000001",
+    logoUrl: "", city: "Riyadh", serviceAreas: [], categories: [],
+    workingHours: "", website: "", socialLinks: {}, portfolio: [], updatedAt: Date.now(),
+  }));
+});
+
 test("provider private profile is not readable by another customer", async () => {
   const db = testEnv.authenticatedContext("customer-1").firestore();
   await assertFails(getDoc(doc(db, "providers/provider-1")));
