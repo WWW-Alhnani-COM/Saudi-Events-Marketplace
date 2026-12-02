@@ -1,3 +1,25 @@
+## [0.24.23] - 2026-12-02
+
+### Fixed and Improved
+- Complete the provider dashboard snapshot with product counts, active published-product counts, and direct links to service, product, and business-profile management.
+- Validate provider business-profile phone numbers, email addresses, website URLs, and social links before saving; reset stale form data on account changes and redirect signed-out users to provider login.
+- Fix account-settings phone validation, allow active pending-provider accounts to update their own permitted settings, and avoid displaying stale account data while a new session loads.
+- Preserve a valid `providerPaused` boolean when editing legacy products, preserve each product's pause state, reject duplicate provider SKUs, cap variants at 50, and prevent variant prices from reaching zero or below.
+- Clear provider dashboard, service, and product state when the authenticated account changes; validate the provider role and active state before displaying the provider workspace.
+
+### Regression Coverage
+- Add Firestore rules tests for legacy product updates that initialize a missing pause flag.
+- Add Firestore rules tests confirming pending providers can update allowed personal settings without changing their account role.
+
+### Security and Boundaries
+- No Firestore or Storage security rules were changed.
+- No provider/customer records, roles, approvals, verification states, or existing IDs were migrated or rewritten.
+- Product/service publishing and approval remain administrator-controlled.
+- No production deployment, merge to `main`, or external integration was performed.
+
+### Validation
+- CI validation for this change set is pending.
+
 ## [0.24.22] - 2026-12-02
 
 ### Fixed
