@@ -3,6 +3,7 @@
 ### Fixed and Improved
 - Complete the provider dashboard snapshot with product counts, active published-product counts, and direct links to service, product, and business-profile management.
 - Validate provider business-profile phone numbers, email addresses, website URLs, and social links before saving; reset stale form data on account changes and redirect signed-out users to provider login.
+- Prevent business-profile edits from racing the initial Firestore snapshot: the editable form now appears only after the owner-scoped profile data has hydrated.
 - Fix account-settings phone validation, allow active pending-provider accounts to update their own permitted settings, and avoid displaying stale account data while a new session loads.
 - Preserve a valid `providerPaused` boolean when editing legacy products, preserve each product's pause state, reject duplicate provider SKUs, cap variants at 50, and prevent variant prices from reaching zero or below.
 - Clear provider dashboard, service, and product state when the authenticated account changes; validate the provider role and active state before displaying the provider workspace.
@@ -20,7 +21,8 @@
 - No production deployment, merge to `main`, or external integration was performed.
 
 ### Validation
-- CI validation for this change set is pending.
+- GitHub Actions run [#46805854472](https://github.com/WWW-Alhnani-COM/Saudi-Events-Marketplace/actions/runs/46805854472) passed for code commit `7c2d89591c79aed11b0f90220dea9c9bbc8c3e9a`.
+- Booking lifecycle tests passed; Firestore security rules tests passed (33 tests); ESLint completed with 0 errors and 9 warnings; production build passed; all 13 Playwright E2E tests passed, including the new provider workspace journey.
 
 ## [0.24.22] - 2026-12-02
 
