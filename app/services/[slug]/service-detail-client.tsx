@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../../lib/firebase/client";
 import type { MarketplaceService } from "../../lib/demo-services";
@@ -28,28 +29,31 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
   const [submitted, setSubmitted] = useState(false);
   const [cartMessage, setCartMessage] = useState("");
   const [favorite, setFavorite] = useState(false);
+  const [savingFavorite, setSavingFavorite] = useState(false);
   const [savingCart, setSavingCart] = useState(false);
   const [customizations, setCustomizations] = useState<Record<string,string>>({});
   const selectedPricing = service.pricing.find((item) => item.id === pricingId) ?? service.pricing[0];
   const total = useMemo(() => selectedPricing ? selectedPricing.price * quantity : 0, [selectedPricing, quantity]);
   useEffect(() => {
+    if (!firebaseAuth || !service.serviceId) return;
     let cancelled = false;
-    async function loadFavoriteState() {
-      const user = firebaseAuth?.currentUser;
-      if (!user || !service.serviceId) return;
+    const stop = onAuthStateChanged(firebaseAuth, async (user) => {
+      if (!user) {
+        setFavorite(false);
+        return;
+      }
       try {
         const token = await user.getIdToken();
-        const response = await fetch("/api/customer/saved-items?serviceId=" + encodeURIComponent(service.serviceId), {
+        const response = await fetch("/api/customer/saved-items?serviceId=" + encodeURIComponent(service.serviceId!), {
           headers: { Authorization: "Bearer " + token },
           cache: "no-store",
         });
         const result = await response.json() as { isFavorite?: boolean };
         if (response.ok && !cancelled) setFavorite(result.isFavorite === true);
       } catch { /* The action reports authentication or connectivity errors. */ }
-    }
-    void loadFavoriteState();
-    return () => { cancelled = true; };
-  }, [service.slug]);
+    });
+    return () => { cancelled = true; stop(); };
+  }, [service.serviceId]);
 
   async function addToCart() {
     setCartMessage("");
@@ -88,7 +92,9 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
   }
 
   async function toggleFavorite() {
+    if (savingFavorite) return;
     setCartMessage("");
+    setSavingFavorite(true);
     try {
       if (!service.isLive || !service.serviceId) throw new Error("يمكن حفظ الخدمات المنشورة فقط.");
       const user = firebaseAuth?.currentUser;
@@ -108,6 +114,8 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
       setCartMessage(result.message || (result.isFavorite ? "أضيفت الخدمة إلى المفضلة." : "أزيلت الخدمة من المفضلة."));
     } catch (error) {
       setCartMessage(error instanceof Error ? error.message : "تعذر تحديث المفضلة.");
+    } finally {
+      setSavingFavorite(false);
     }
   }
 
@@ -142,7 +150,7 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
               {!!service.media?.length && <div className="detail-service-gallery">{service.media.map((item,index)=>item.mediaType==="video"?<video key={item.url+index} src={item.url} controls preload="metadata"/>:<img key={item.url+index} src={item.url} alt={service.title+" - صورة "+(index+1)} loading="lazy"/>)}</div>}
               <div className="detail-title-row">
                 <div><span className="service-category static">{service.category}</span><h1>{service.title}</h1><p>{service.provider} <span>·</span> {service.city}</p></div>
-                <div className="detail-title-actions"><button type="button" className={"detail-favorite-button" + (favorite ? " selected" : "")} onClick={() => void toggleFavorite()} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}>♥</button><div className="detail-rating">★ {service.rating.toFixed(1)}<small>({service.reviews} تقييم)</small></div></div>
+                <div className="detail-title-actions"><button type="button" className={"detail-favorite-button" + (favorite ? " selected" : "")} onClick={() => void toggleFavorite()} disabled={!service.isLive || savingFavorite} aria-pressed={favorite} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}>♥</button><div className="detail-rating">★ {service.rating.toFixed(1)}<small>({service.reviews} تقييم)</small></div></div>
               </div>
               <section className="detail-content-block"><h2>عن الخدمة</h2><p>{service.description}</p></section>
               <section className="detail-content-block"><h2>ما الذي يميز الخدمة؟</h2><div className="tag-list">{service.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></section>
