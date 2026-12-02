@@ -6,8 +6,8 @@
 - Validate every pricing option before saving service changes.
 
 ### Validation
-- GitHub quality and phase-2 end-to-end checks will run on the provider development branch.
-- Render development deployment and service-edit behavior will be verified after the commit.
+- GitHub quality, Firestore security rules, booking lifecycle, production build, and phase-2 end-to-end checks passed for the release batch.
+- Render development deployment completed successfully; the Next.js server reported Ready.
 
 ## [0.24.12] - 2026-12-02
 
@@ -16,8 +16,8 @@
 - Validate time slots before saving a day or applying a date range, rejecting invalid intervals and overlapping slots.
 
 ### Validation
-- GitHub quality and phase-2 end-to-end checks will run on the provider development branch.
-- Render development deployment and runtime availability behavior will be verified after the commit.
+- GitHub quality, Firestore security rules, booking lifecycle, production build, and phase-2 end-to-end checks passed.
+- Render development deployment completed successfully; the Next.js server reported Ready.
 
 ## [0.24.11] - 2026-12-02
 
