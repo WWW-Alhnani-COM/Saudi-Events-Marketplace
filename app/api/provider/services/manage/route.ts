@@ -63,7 +63,7 @@ export async function POST(request: Request) {
         if (url.protocol !== "https:" || !["ik.imagekit.io", "firebasestorage.googleapis.com"].includes(url.hostname)) return false;
       } catch { return false; }
       const mediaType = item.mediaType === "video" ? "video" : "image";
-      return mediaType !== "video" || (Number.isFinite(Number(item.durationSeconds)) && Number(item.durationSeconds) > 0 && Number(item.durationSeconds) <= 30);
+      return mediaType !== "video" || item.durationSeconds == null || (Number.isFinite(Number(item.durationSeconds)) && Number(item.durationSeconds) > 0 && Number(item.durationSeconds) <= 30);
     });
     if (!title || title.length > 120 || pricing.length > 30 || media.length > 8 || !validMedia || areas.length > 50
       || (min !== null && (!Number.isInteger(min) || min < 0))
