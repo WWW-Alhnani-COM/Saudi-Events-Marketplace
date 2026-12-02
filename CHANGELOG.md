@@ -1,3 +1,58 @@
+## [0.24.23] - 2026-12-02
+
+### Fixed and Improved
+- Complete the provider dashboard snapshot with product counts, active published-product counts, and direct links to service, product, and business-profile management.
+- Validate provider business-profile phone numbers, email addresses, website URLs, and social links before saving; reset stale form data on account changes and redirect signed-out users to provider login.
+- Prevent business-profile edits from racing the initial Firestore snapshot: the editable form now appears only after the owner-scoped profile data has hydrated.
+- Fix account-settings phone validation, allow active pending-provider accounts to update their own permitted settings, and avoid displaying stale account data while a new session loads.
+- Preserve a valid `providerPaused` boolean when editing legacy products, preserve each product's pause state, reject duplicate provider SKUs, cap variants at 50, and prevent variant prices from reaching zero or below.
+- Clear provider dashboard, service, and product state when the authenticated account changes; validate the provider role and active state before displaying the provider workspace.
+
+### Regression Coverage
+- Add Firestore rules tests for legacy product updates that initialize a missing pause flag.
+- Add Firestore rules tests confirming pending providers can update allowed personal settings without changing their account role.
+- Add a Firebase Emulator-backed provider E2E flow covering dashboard metrics, business-profile updates, service editing, legacy-product editing, account phone validation, and mobile bottom navigation.
+- Extend isolated E2E seed data with an approved/verified provider, a managed service, and a legacy product without the pause field.
+
+### Security and Boundaries
+- No Firestore or Storage security rules were changed.
+- No provider/customer records, roles, approvals, verification states, or existing IDs were migrated or rewritten.
+- Product/service publishing and approval remain administrator-controlled.
+- No production deployment, merge to `main`, or external integration was performed.
+
+### Validation
+- GitHub Actions run [#46805854472](https://github.com/WWW-Alhnani-COM/Saudi-Events-Marketplace/actions/runs/46805854472) passed for code commit `7c2d89591c79aed11b0f90220dea9c9bbc8c3e9a`.
+- Booking lifecycle tests passed; Firestore security rules tests passed (33 tests); ESLint completed with 0 errors and 9 warnings; production build passed; all 13 Playwright E2E tests passed, including the new provider workspace journey.
+
+## [0.24.22] - 2026-12-02
+
+### Fixed
+- Initialize provider account-settings loading from Firebase client availability and keep authentication-driven state updates inside the auth-state subscription callback, removing the React set-state-in-effect lint error without changing access checks or account behavior.
+- Include the authenticated UID in the business-profile snapshot effect dependencies so the ownership check always uses the current signed-in account.
+- Remove the unused providerId state from service management; service ownership and verification checks remain unchanged.
+
+### Validation
+- Re-run the CI workflow for booking lifecycle tests, Firestore rules tests, E2E checks, ESLint, and the production build.
+- No Firestore/Storage rules, user records, provider records, roles, permissions, deployment targets, or production resources are changed.
+
+## [0.24.21] - 2026-12-02
+
+### Improved
+- Harden provider business-profile loading by preferring the active approved provider record, confirming document ownership before hydrating the editor, and validating website/social links.
+- Normalize service-area and business-category entries to avoid duplicate values while preserving the existing provider document and verification fields.
+- Add search and matching-result counts to provider service management across service names, descriptions, cities, and pricing labels.
+- Add product catalog search across title, SKU, category, and description, plus a low-stock indicator for published, active products.
+- Improve account-settings loading feedback and validate phone input before saving the existing owner-editable user fields.
+
+### Security and boundaries
+- Keep Firestore security rules and Storage permissions unchanged; provider ownership, verification, moderation, and administrator controls remain authoritative.
+- Preserve provider IDs, owner UIDs, approval/verification state, service/product publication state, existing records, and current account role.
+- Do not introduce payment, messaging, or other external integrations.
+
+### Validation
+- GitHub Actions and Render development deployment are pending for this change set.
+- No production deployment or merge to main was performed.
+
 ## [0.24.20] - 2026-12-02
 
 ### Fixed

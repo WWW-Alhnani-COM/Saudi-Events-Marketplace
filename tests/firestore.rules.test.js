@@ -549,6 +549,32 @@ test("provider product owner can update inventory and pause visibility but canno
   }));
 });
 
+test("provider can edit a legacy product by initializing its missing pause flag", async () => {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "providerProducts/legacy-product"), {
+      ownerUid: "provider-1", providerId: "provider-1", title: "Legacy product",
+      description: "", sku: "LEGACY-1", category: "decor", price: 25, stock: 4,
+      variants: [], status: "pending", active: false,
+      createdAt: Date.now(), updatedAt: Date.now(),
+    });
+  });
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  await assertSucceeds(updateDoc(doc(db, "providerProducts/legacy-product"), {
+    title: "Updated legacy product", providerPaused: false, updatedAt: Date.now(),
+  }));
+});
+
+test("pending provider can update personal account settings without changing their role", async () => {
+  const db = testEnv.authenticatedContext("provider-pending-1").firestore();
+  await assertSucceeds(updateDoc(doc(db, "users/provider-pending-1"), {
+    displayName: "Updated provider", phone: "+966500000003", city: "Riyadh",
+    notificationPreferences: { orders: false }, updatedAt: Date.now(),
+  }));
+  await assertFails(updateDoc(doc(db, "users/provider-pending-1"), {
+    role: "provider", updatedAt: Date.now(),
+  }));
+});
+
 test("public visitors can read only active published products not paused by their provider", async () => {
   await testEnv.withSecurityRulesDisabled(async context => {
     const db = context.firestore();

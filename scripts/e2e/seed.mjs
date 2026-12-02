@@ -43,6 +43,9 @@ for (const account of accounts) {
 
 await db.doc("providers/e2e-provider-record").set({
   ownerUid: "e2e-provider",
+  businessName: "نشاط مقدم الخدمة التجريبي",
+  displayName: "مقدم الخدمة التجريبي",
+  phone: "+966500000000",
   status: "approved",
   active: true,
   verificationStatus: "verified",
@@ -67,11 +70,38 @@ await db.doc("orders/e2e-order-ui-completed").set({ ...baseOrder, status: "compl
 await db.doc("services/e2e-service").set({
   ownerUid: "e2e-provider",
   providerId: "e2e-provider-record",
+  title: "خدمة اختبار مقدم الخدمة",
+  slug: "provider-e2e-service",
+  description: "وصف خدمة اختبار مقدم الخدمة",
+  city: "الرياض",
+  duration: "ساعة",
+  minimumQuantity: 1,
+  maximumQuantity: 100,
+  serviceAreas: ["الرياض"],
+  pricingOptions: [{ id: "basic", label: "أساسي", unit: "طلب", price: 100 }],
   status: "published",
   active: true,
+  createdAt: Timestamp.now(),
   ratingSum: 0,
   ratingCount: 0,
   rating: 0,
+}, { merge: true });
+
+await db.doc("providerProducts/e2e-legacy-product").set({
+  ownerUid: "e2e-provider",
+  providerId: "e2e-provider-record",
+  providerName: "نشاط مقدم الخدمة التجريبي",
+  title: "منتج قديم لا يحتوي حالة الإيقاف",
+  description: "سجل اختبار توافق المنتجات القديمة",
+  sku: "E2E-LEGACY-001",
+  category: "مستلزمات المناسبات",
+  price: 75,
+  stock: 6,
+  variants: [],
+  status: "pending",
+  active: false,
+  createdAt: Timestamp.now(),
+  updatedAt: Timestamp.now(),
 }, { merge: true });
 
 await db.doc("notifications/e2e-customer-notification").set({
