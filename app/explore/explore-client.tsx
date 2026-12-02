@@ -22,7 +22,6 @@ export function ExploreClient() {
   const [maxPrice, setMaxPrice] = useState("all");
   const [favorites, setFavorites] = useState<string[]>([]);
   const [customerUid, setCustomerUid] = useState("");
-  const [favoriteDocs, setFavoriteDocs] = useState<Record<string, string>>({});
   const [services, setServices] = useState<MarketplaceService[]>([]);
   const [providerProfiles, setProviderProfiles] = useState<PublicProviderProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,7 +57,6 @@ export function ExploreClient() {
       stopFavorites = () => {};
       if (!user) {
         setCustomerUid("");
-        setFavoriteDocs({});
         try {
           const saved = JSON.parse(localStorage.getItem("se-favorites") || "[]");
           setFavorites(Array.isArray(saved) ? saved.filter((item): item is string => typeof item === "string") : []);
@@ -76,16 +74,13 @@ export function ExploreClient() {
       );
       stopFavorites = onSnapshot(favoritesQuery, (snapshot) => {
         const nextFavorites: string[] = [];
-        const nextDocs: Record<string, string> = {};
         snapshot.docs.forEach((item) => {
           const slug = item.data().serviceSlug;
           if (typeof slug === "string" && slug) {
             nextFavorites.push(slug);
-            nextDocs[slug] = item.id;
           }
         });
         setFavorites(nextFavorites);
-        setFavoriteDocs(nextDocs);
       }, () => setLoadError("تعذر تحميل المفضلة من حسابك."));
     });
 
