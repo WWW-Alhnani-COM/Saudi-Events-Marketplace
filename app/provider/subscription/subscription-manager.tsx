@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useState,useSyncExternalStore} from "react";
 import Link from "next/link";
 import {onAuthStateChanged} from "firebase/auth";
 import {collection,onSnapshot,orderBy,query,where} from "firebase/firestore";
@@ -9,8 +9,7 @@ type Subscription={id:string;plan?:string;price?:number;durationMonths?:number;s
 const date=(v:Subscription["startAt"])=>v?.toDate?.().toLocaleDateString("ar-SA")||"—";
 const statuses:Record<string,string>={pending_payment:"بانتظار الدفع",active:"نشط",expired:"منتهي",cancelled:"ملغي",rejected:"مرفوض"};
 export default function ProviderSubscriptionManager(){
- const [uid,setUid]=useState("");const [items,setItems]=useState<Subscription[]>([]);const [message,setMessage]=useState("");const [statusFilter,setStatusFilter]=useState("all");const [now,setNow]=useState(0);
- useEffect(()=>{setNow(Date.now());},[]);
+ const [uid,setUid]=useState("");const [items,setItems]=useState<Subscription[]>([]);const [message,setMessage]=useState("");const [statusFilter,setStatusFilter]=useState("all");const now=useSyncExternalStore((notify)=>{const timer=window.setInterval(notify,60_000);return ()=>window.clearInterval(timer);},()=>Date.now(),()=>0);
  useEffect(()=>{if(!firebaseAuth)return;return onAuthStateChanged(firebaseAuth,user=>{if(!user){setUid("");return;}setUid(user.uid);});},[]);
  useEffect(()=>{if(!uid||!firestore)return;return onSnapshot(query(collection(firestore,"subscriptions"),where("ownerUid","==",uid),orderBy("createdAt","desc")),s=>setItems(s.docs.map(d=>({id:d.id,...d.data()} as Subscription))),()=>setMessage("تعذر تحميل سجل الاشتراكات. تحقق من صلاحيات القراءة والفهرس."));},[uid]);
  const active=items.find(x=>x.status==="active");
