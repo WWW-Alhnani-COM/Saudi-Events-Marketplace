@@ -1,3 +1,13 @@
+## [0.24.12] - 2026-12-02
+
+### Improved
+- Add previous/next month navigation to the provider availability calendar.
+- Validate time slots before saving a day or applying a date range, rejecting invalid intervals and overlapping slots.
+
+### Validation
+- GitHub quality and phase-2 end-to-end checks will run on the provider development branch.
+- Render development deployment and runtime availability behavior will be verified after the commit.
+
 ## [0.24.11] - 2026-12-02
 
 ### Fixed
