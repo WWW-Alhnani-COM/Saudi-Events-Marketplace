@@ -186,7 +186,11 @@ function CustomerDashboardContent() {
     async function loadDiscovery() {
       const [servicesResult, profilesResult] = await Promise.allSettled([
         getPublishedServices(),
-        firestore ? getDocs(query(collection(firestore, "publicProviderProfiles"), where("isPublic", "==", true))) : Promise.resolve(null),
+        fetch("/api/marketplace/providers", { cache: "no-store" }).then(async response => {
+          const payload = await response.json().catch(() => ({})) as { providers?: PublicProviderProfile[]; error?: string };
+          if (!response.ok) throw new Error(payload.error || "تعذر تحميل مقدمي الخدمات.");
+          return Array.isArray(payload.providers) ? payload.providers : [];
+        }),
       ]);
       if (!active) return;
       if (servicesResult.status === "fulfilled") {
@@ -213,11 +217,7 @@ function CustomerDashboardContent() {
         setServicesDiscoveryError(servicesResult.reason instanceof Error ? servicesResult.reason.message : "تعذر تحميل الخدمات المنشورة.");
       }
       if (profilesResult.status === "fulfilled") {
-        const snapshot = profilesResult.value;
-        const profiles = snapshot
-          ? snapshot.docs.map(item => ({ id: item.id, ...item.data() } as PublicProviderProfile))
-              .filter(item => item.isPublic === true && item.providerId && item.businessName)
-          : [];
+        const profiles = profilesResult.value.filter(item => item.isPublic === true && item.providerId && item.businessName);
         setProviderProfiles(profiles);
         setProvidersDiscoveryError("");
       } else {
