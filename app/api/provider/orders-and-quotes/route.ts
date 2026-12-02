@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminServices } from "../../../lib/firebase/admin-server";
 
 function serialize(value: unknown): unknown {
+  if (value instanceof Date) return value.toISOString();
   if (value && typeof value === "object" && "toDate" in value && typeof (value as { toDate?: unknown }).toDate === "function") {
     return (value as { toDate: () => Date }).toDate().toISOString();
   }
