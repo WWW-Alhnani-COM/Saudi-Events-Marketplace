@@ -1,2 +1,2 @@
-import ProviderProductsPage from "../provider-products";
+import ProviderProductsPage from "./provider-products";
 export default function ProviderProductsRoute() { return <ProviderProductsPage />; }
