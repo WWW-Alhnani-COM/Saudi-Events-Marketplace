@@ -1,3 +1,14 @@
+## [0.24.14] - 2026-12-02
+
+### Improved
+- Expand the provider CRM with customer-level order history, repeat-customer indicators, and status-based filtering.
+- Add direct phone and email actions using contact details already present in provider-readable orders.
+- Keep the customer directory scoped to the authenticated provider's own approved business and its readable order records.
+
+### Boundaries
+- No unrestricted customer directory access or new customer personal-data collection is introduced.
+- Customer history is derived from existing provider order records; no external CRM or messaging integration is enabled.
+
 ## [0.24.13] - 2026-12-02
 
 ### Improved
