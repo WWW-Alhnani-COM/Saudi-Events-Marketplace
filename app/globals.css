@@ -1951,3 +1951,23 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
  .provider-workspace-search,.provider-workspace-status-select{width:100%;min-width:0}
  .provider-request-actions{min-width:0}
 }
+
+.provider-quote-editor{display:grid;gap:16px;margin:18px 0;padding:clamp(16px,2.4vw,26px)}
+.provider-quote-editor h2,.provider-quote-form h3{margin:0;color:var(--color-primary,#173c30);font-size:1.08rem}
+.provider-quote-editor>div:first-child{align-items:center}
+.provider-quote-editor>div:first-child p{margin:6px 0 0;color:var(--color-muted,#748078);font-size:.82rem}
+.provider-quote-form{display:grid;gap:15px}
+.provider-quote-form .provider-pricing-row{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;padding:14px;border:1px solid var(--color-border,#e5e9e6);border-radius:12px;background:#fbfcfb}
+.provider-quote-form .provider-pricing-row>strong{align-self:center;color:var(--color-primary,#173c30);font-size:.9rem}
+.provider-quote-form .provider-form-grid{margin:0}
+.provider-quote-form .provider-field{min-width:0}
+.provider-quote-form .provider-field input,.provider-quote-form .provider-field textarea,
+.provider-quote-history select{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--color-border-strong,#d7dfd9);border-radius:10px;background:#fff;color:var(--color-text,#243b31);font:inherit;font-size:.82rem}
+.provider-quote-form .provider-field textarea{min-height:100px}
+.provider-quote-form button.button-primary{min-height:48px}
+.provider-quote-history{margin-top:18px}
+.provider-quote-history>article{display:grid;gap:7px;overflow-wrap:anywhere}
+.provider-quote-history>article>small{color:var(--color-muted,#748078);line-height:1.8}
+.provider-quote-history>article p{margin:0;color:var(--color-text,#243b31);font-size:.82rem;line-height:1.8}
+@media(max-width:760px){.provider-quote-form .provider-pricing-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.provider-quote-form .provider-pricing-row{grid-template-columns:minmax(0,1fr)}}
