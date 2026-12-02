@@ -22,6 +22,7 @@ const sections=[
  ["/provider/notifications","الإشعارات","bell"],
  ["/provider/complaints","الشكاوى والنزاعات","support"],
  ["/provider/support","الدعم","support"],
+ ["/provider/settings","إعدادات الحساب","profile"],
 ] as const;
 const primary=sections.filter(([href])=>["/provider/dashboard","/provider/requests","/provider/services","/provider/messages"].includes(href));
 function Icon({name}:{name:string}){
