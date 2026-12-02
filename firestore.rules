@@ -107,13 +107,18 @@ service cloud.firestore {
         || (signedIn()
           && resource.data.ownerUid == request.auth.uid
           && request.resource.data.ownerUid == resource.data.ownerUid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['documents', 'documentStatus', 'updatedAt', 'verificationStatus', 'logoUrl'])
-          && (!('logoUrl' in request.resource.data) || request.resource.data.logoUrl == '' || request.resource.data.logoUrl.matches('https://ik\\.imagekit\\.io/.*'))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['documents', 'documentStatus', 'updatedAt', 'verificationStatus'])
           && request.resource.data.documents is list
           && request.resource.data.documentStatus == 'uploaded'
           && (request.resource.data.verificationStatus == resource.data.verificationStatus
             || (!('verificationStatus' in resource.data) && request.resource.data.verificationStatus == 'pending')
-            || (resource.data.verificationStatus == 'rejected' && request.resource.data.verificationStatus == 'pending')));
+            || (resource.data.verificationStatus == 'rejected' && request.resource.data.verificationStatus == 'pending')))
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logoUrl'])
+          && request.resource.data.logoUrl is string
+          && request.resource.data.logoUrl.matches('https://ik\\.imagekit\\.io/.*'));
       allow delete: if isAdmin();
     }
 
