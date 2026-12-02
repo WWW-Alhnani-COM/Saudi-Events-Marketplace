@@ -2316,3 +2316,30 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
   background: var(--color-surface-muted);
   font-size: .78rem;
 }
+
+.provider-service-row-media {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+}
+.provider-service-row-media > img,
+.provider-service-row-media > video {
+  width: 58px;
+  height: 48px;
+  flex: 0 0 58px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--color-surface-muted);
+}
+.provider-service-row-media > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.provider-service-row-media small {
+  max-width: 320px;
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+}
