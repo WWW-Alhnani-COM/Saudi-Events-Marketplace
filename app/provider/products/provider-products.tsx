@@ -37,6 +37,7 @@ export default function ProviderProductsPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     const auth = firebaseAuth; const db = firestore;
@@ -64,7 +65,7 @@ export default function ProviderProductsPage() {
       () => setMessage("تعذر تحميل المنتجات. تحقق من صلاحيات قاعدة البيانات والفهارس."));
   }, [uid]);
 
-  const visibleItems = useMemo(() => items.filter(item => filter === "all" || (filter === "paused" ? item.providerPaused === true : item.status === filter)), [items, filter]);
+  const visibleItems = useMemo(() => items.filter(item => (filter === "all" || (filter === "paused" ? item.providerPaused === true : item.status === filter)) && (!search.trim() || [item.title, item.sku, item.category, item.description].join(" ").toLocaleLowerCase("ar").includes(search.trim().toLocaleLowerCase("ar")))), [items, filter, search]);
   function resetForm() {
     setEditing(""); setTitle(""); setDescription(""); setSku(""); setCategory(""); setPrice(""); setStock("0"); setVariantsText(""); setImage(null); setGallery([]); setGalleryFiles([]);
   }
@@ -171,10 +172,11 @@ export default function ProviderProductsPage() {
       </section>
       <section className="provider-panel">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <h2>منتجات النشاط ({items.length})</h2>
+          <div><h2>منتجات النشاط ({items.length})</h2><small>عرض {visibleItems.length} نتيجة مطابقة · مخزون منخفض: {items.filter(item => item.stock <= 5 && item.status === "published" && !item.providerPaused).length}</small></div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><input aria-label="البحث في المنتجات" placeholder="ابحث باسم المنتج أو SKU أو التصنيف" value={search} onChange={event => setSearch(event.target.value)} />
           <select aria-label="تصفية المنتجات" value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="all">جميع المنتجات</option><option value="pending">بانتظار المراجعة</option><option value="published">المنشورة</option><option value="rejected">المرفوضة</option><option value="paused">الموقوفة</option>
-          </select>
+          </select></div>
         </div>
         <div className="provider-table-wrap"><table className="provider-table"><thead><tr><th>المنتج</th><th>SKU</th><th>السعر</th><th>المخزون</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>
           {visibleItems.map(item => <tr key={item.id}><td><strong>{item.title}</strong><small>{item.category || "بدون تصنيف"}</small>{item.imageUrl && <a href={item.imageUrl} target="_blank" rel="noreferrer">عرض الصورة</a>}</td><td>{item.sku || "—"}</td><td>{money(item.price)}</td><td>{item.stock}</td><td>{item.providerPaused ? "موقوف من مقدم الخدمة" : statusLabel[item.status] || item.status}</td><td><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><button type="button" onClick={() => startEdit(item)} disabled={!verified}>تعديل</button><button type="button" onClick={() => void pause(item)} disabled={!verified || item.status !== "published"}>{item.providerPaused ? "إعادة التفعيل" : "إيقاف"}</button><button type="button" onClick={() => void remove(item)} disabled={!verified || !["pending", "draft", "rejected"].includes(item.status)}>حذف</button></div></td></tr>)}
