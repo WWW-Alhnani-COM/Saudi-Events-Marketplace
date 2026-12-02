@@ -6,7 +6,7 @@ import { AdminChrome } from "./admin-chrome";
 import { firebaseAuth, firestore } from "../lib/firebase/client";
 
 type Row = Record<string, unknown> & { id: string };
-type ProviderRow = { id: string; uid: string; name: string; owner: string; commercialRegisterNumber: string; documentUrl: string; hasDocuments: boolean; logoUrl: string; email: string; phone: string; city: string; categories: string[]; categoryAssignments: {categoryId:string;categoryName:string;subcategoryIds:string[]}[]; accountType: string; status: string; createdAt: string; serviceCount: number; source: string };
+type ProviderRow = { id: string; uid: string; name: string; owner: string; commercialRegisterNumber: string; documentUrl: string; hasDocuments: boolean; logoUrl: string; description: string; email: string; phone: string; city: string; categories: string[]; categoryAssignments: {categoryId:string;categoryName:string;subcategoryIds:string[]}[]; accountType: string; status: string; createdAt: string; serviceCount: number; source: string };
 type CustomerRow = { id: string; name: string; email: string; phone: string; city: string; createdAt: string; active: boolean };
 type LeadRow = { id: string; companyName: string; city: string; category: string; website: string; publicPhone: string; publicEmail: string; sourceUrl: string; sourceName: string; status: string; verificationStatus: string; createdAt: string };
 
@@ -82,7 +82,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
           return {
             id: item.id, uid,
             name: text(data.businessName, text(approved?.businessName, text(data.displayName, "نشاط دون اسم"))),
-            commercialRegisterNumber: text(data.commercialRegisterNumber, text(approved?.commercialRegisterNumber, "")), documentUrl: text(data.documentUrl, text(approved?.documentUrl, "")), hasDocuments: Boolean(data.documentUrl || data.documentStoragePath || (Array.isArray(data.documents) && data.documents.length) || approved?.documentUrl || approved?.documentStoragePath || (Array.isArray(approved?.documents) && approved.documents.length)), logoUrl: text(data.logoUrl, text(approved?.logoUrl, "")), owner: text(data.displayName), email: text(data.email), phone: text(data.phone),
+            commercialRegisterNumber: text(data.commercialRegisterNumber, text(approved?.commercialRegisterNumber, "")), documentUrl: text(data.documentUrl, text(approved?.documentUrl, "")), hasDocuments: Boolean(data.documentUrl || data.documentStoragePath || (Array.isArray(data.documents) && data.documents.length) || approved?.documentUrl || approved?.documentStoragePath || (Array.isArray(approved?.documents) && approved.documents.length)), logoUrl: text(data.logoUrl, text(approved?.logoUrl, "")), description: text(data.description, text(approved?.description, "")), owner: text(data.displayName), email: text(data.email), phone: text(data.phone),
             city: text(data.city), categories: Array.isArray(data.categories) ? data.categories.filter((x): x is string => typeof x === "string") : [], categoryAssignments: Array.isArray(data.categoryAssignments) ? data.categoryAssignments as ProviderRow["categoryAssignments"] : [],
             accountType: text(data.accountType) === "business" ? "شركة / مؤسسة" : "فرد مستقل",
             status: text(approved?.status, text(data.status, "pending")),
@@ -95,7 +95,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
           const data = item.data(); const uid = text(data.ownerUid, item.id);
           return {
             id: item.id, uid, name: text(data.businessName, text(data.displayName, "مقدم خدمة")),
-            commercialRegisterNumber: text(data.commercialRegisterNumber, ""), documentUrl: text(data.documentUrl, ""), hasDocuments: Boolean(data.documentUrl || data.documentStoragePath || (Array.isArray(data.documents) && data.documents.length)), logoUrl: text(data.logoUrl, ""), owner: text(data.displayName), email: text(data.email), phone: text(data.phone),
+            commercialRegisterNumber: text(data.commercialRegisterNumber, ""), documentUrl: text(data.documentUrl, ""), hasDocuments: Boolean(data.documentUrl || data.documentStoragePath || (Array.isArray(data.documents) && data.documents.length)), logoUrl: text(data.logoUrl, ""), description: text(data.description, ""), owner: text(data.displayName), email: text(data.email), phone: text(data.phone),
             city: text(data.city), categories: Array.isArray(data.categories) ? data.categories.filter((x): x is string => typeof x === "string") : [], categoryAssignments: Array.isArray(data.categoryAssignments) ? data.categoryAssignments as ProviderRow["categoryAssignments"] : [],
             accountType: text(data.accountType) === "business" ? "شركة / مؤسسة" : "فرد مستقل",
             status: text(data.status, "approved"), createdAt: dateLabel(data.createdAt),
