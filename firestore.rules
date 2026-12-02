@@ -135,7 +135,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'businessName', 'displayName', 'description', 'logoUrl',
             'phone', 'whatsapp', 'email', 'city', 'serviceAreas',
-            'categories', 'website', 'socialLinks', 'updatedAt'
+            'categories', 'website', 'socialLinks', 'workingHours', 'portfolio', 'updatedAt'
           ]));
     }
 
