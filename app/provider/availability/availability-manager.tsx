@@ -81,7 +81,7 @@ export function AvailabilityManager() {
         if (weekdays.includes(current.getDay())) dates.push(`${current.getFullYear()}-${String(current.getMonth()+1).padStart(2,"0")}-${String(current.getDate()).padStart(2,"0")}`);
       }
       if (!dates.length) throw new Error("لا توجد أيام مطابقة ضمن النطاق.");
-      const results = await Promise.all(dates.map(async targetDate => {
+      const results = await Promise.allSettled(dates.map(async targetDate => {
         const response = await fetch("/api/provider/availability", {
           method: "PUT", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
           body: JSON.stringify({ date: targetDate, isAvailable, timeSlots: slots, note }),
@@ -90,7 +90,9 @@ export function AvailabilityManager() {
         if (!response.ok) throw new Error(result.error || "تعذر حفظ أحد الأيام.");
         return targetDate;
       }));
-      setRangeMessage(`تم تطبيق الجدول على ${results.length} يوماً. هذا تطبيق للتواريخ المحددة وليس قاعدة تكرار تلقائية للمستقبل.`);
+      const succeeded = results.filter(result => result.status === "fulfilled").length;
+      const failed = results.length - succeeded;
+      setRangeMessage(failed ? `تم حفظ ${succeeded} من ${results.length} يوماً، وتعذر حفظ ${failed}. راجع التواريخ وأعد المحاولة للأيام غير المحفوظة.` : `تم تطبيق الجدول على ${succeeded} يوماً. هذا تطبيق للتواريخ المحددة وليس قاعدة تكرار تلقائية للمستقبل.`);
     } catch (error) { setRangeMessage(error instanceof Error ? error.message : "تعذر تطبيق الجدول."); }
     finally { setRangeBusy(false); }
   }
