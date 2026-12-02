@@ -1,13 +1,92 @@
 rules_version = '2';
+
 service firebase.storage {
- match /b/{bucket}/o {
-  function signedIn(){return request.auth!=null;}
-  function isAdmin(){return signedIn()&&firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['admin','admin_staff']&&firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.active==true;}
-  match /support-attachments/{uid}/{fileName}{allow write:if signedIn()&&request.auth.uid==uid&&request.resource.size<5*1024*1024&&request.resource.contentType.matches('image/.*');allow read:if(signedIn()&&request.auth.uid==uid)||isAdmin();}
-  match /provider-applications/{uid}/{fileName}{allow write:if signedIn()&&request.auth.uid==uid&&request.resource.size<=10*1024*1024&&(request.resource.contentType.matches('image/(jpeg|png|webp)')||request.resource.contentType=='application/pdf');allow read:if(signedIn()&&request.auth.uid==uid)||isAdmin();}
-  match /provider-products/{uid}/{fileName}{allow write:if signedIn()&&request.auth.uid==uid&&request.resource.size<=5*1024*1024&&request.resource.contentType.matches('image/(jpeg|png|webp)');allow read:if(signedIn()&&request.auth.uid==uid)||isAdmin();}
-  match /provider-portfolio/{uid}/{fileName}{allow write:if signedIn()&&request.auth.uid==uid&&request.resource.size<=50*1024*1024&&(request.resource.contentType.matches('image/(jpeg|png|webp)')||request.resource.contentType.matches('video/(mp4|webm)'));allow read:if true;}
-  match /provider-services/{uid}/{fileName}{allow write:if signedIn()&&request.auth.uid==uid&&request.resource.size<=5*1024*1024&&request.resource.contentType.matches('image/(jpeg|png|webp)');allow read:if(signedIn()&&request.auth.uid==uid)||isAdmin();}
-  match /conversation-attachments/{conversationId}/{uid}/{fileName}{allow write:if signedIn()&&request.auth.uid==uid&&firestore.get(/databases/(default)/documents/conversations/$(conversationId)).data.participantUids.hasAny([request.auth.uid])&&request.resource.size<=10*1024*1024&&(request.resource.contentType.matches('image/(jpeg|png|webp)')||request.resource.contentType=='application/pdf'||request.resource.contentType=='text/plain'||request.resource.contentType=='application/vnd.openxmlformats-officedocument.wordprocessingml.document');allow read:if signedIn()&&firestore.get(/databases/(default)/documents/conversations/$(conversationId)).data.participantUids.hasAny([request.auth.uid])||isAdmin();}
- }
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['admin', 'admin_staff']
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.active == true;
+    }
+
+    function isImage() {
+      return request.resource != null
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    function isVerificationFile() {
+      return request.resource != null
+        && (isImage() || request.resource.contentType == 'application/pdf');
+    }
+
+    function isPortfolioMedia() {
+      return request.resource != null
+        && (isImage() || request.resource.contentType.matches('video/(mp4|webm)'));
+    }
+
+    match /support-attachments/{uid}/{fileName} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isOwner(uid);
+    }
+
+    match /provider-applications/{uid}/{fileName} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.size <= 10 * 1024 * 1024
+        && isVerificationFile();
+      allow delete: if isOwner(uid);
+    }
+
+    match /provider-products/{uid}/{fileName} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.size <= 5 * 1024 * 1024
+        && isImage();
+      allow delete: if isOwner(uid);
+    }
+
+    match /provider-portfolio/{uid}/{fileName} {
+      // Portfolio media is intentionally public; uploads and deletion remain owner-only.
+      allow read: if true;
+      allow create, update: if isOwner(uid)
+        && request.resource.size <= 50 * 1024 * 1024
+        && isPortfolioMedia();
+      allow delete: if isOwner(uid);
+    }
+
+    match /provider-services/{uid}/{fileName} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.size <= 5 * 1024 * 1024
+        && isImage();
+      allow delete: if isOwner(uid);
+    }
+
+    match /conversation-attachments/{conversationId}/{uid}/{fileName} {
+      function isConversationParticipant() {
+        return signedIn()
+          && firestore.get(/databases/(default)/documents/conversations/$(conversationId)).data.participantUids.hasAny([request.auth.uid]);
+      }
+
+      allow read: if isConversationParticipant() || isAdmin();
+      allow create, update: if isConversationParticipant()
+        && request.resource != null
+        && request.resource.size <= 10 * 1024 * 1024
+        && (isImage()
+          || request.resource.contentType == 'application/pdf'
+          || request.resource.contentType == 'text/plain'
+          || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      allow delete: if isConversationParticipant();
+    }
+  }
 }
