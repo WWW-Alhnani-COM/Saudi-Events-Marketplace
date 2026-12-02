@@ -54,11 +54,22 @@ export async function POST(request: Request) {
     const media = Array.isArray(data.media) ? data.media : [];
     const min = data.minimumQuantity === null ? null : Number(data.minimumQuantity);
     const max = data.maximumQuantity === null ? null : Number(data.maximumQuantity);
-    if (!title || title.length > 120 || pricing.length > 30 || media.length > 8 || areas.length > 50
+    const validMedia = media.every((raw: unknown) => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+      const item = raw as Record<string, unknown>;
+      if (typeof item.url !== "string" || typeof item.storagePath !== "string") return false;
+      try {
+        const url = new URL(item.url);
+        if (url.protocol !== "https:" || !["ik.imagekit.io", "firebasestorage.googleapis.com"].includes(url.hostname)) return false;
+      } catch { return false; }
+      const mediaType = item.mediaType === "video" ? "video" : "image";
+      return mediaType !== "video" || (Number.isFinite(Number(item.durationSeconds)) && Number(item.durationSeconds) > 0 && Number(item.durationSeconds) <= 30);
+    });
+    if (!title || title.length > 120 || pricing.length > 30 || media.length > 8 || !validMedia || areas.length > 50
       || (min !== null && (!Number.isInteger(min) || min < 0))
       || (max !== null && (!Number.isInteger(max) || max < 0))
       || (min !== null && max !== null && max < min)) {
-      return NextResponse.json({ error: "تحقق من اسم الخدمة والكميات والأسعار والوسائط." }, { status: 400 });
+      return NextResponse.json({ error: "تحقق من اسم الخدمة والكميات والأسعار والوسائط. يجب أن تكون روابط الوسائط صالحة ومدد الفيديو لا تتجاوز 30 ثانية." }, { status: 400 });
     }
     if (pricing.some((item: Record<string, unknown>) => !String(item.label || "").trim()
       || !String(item.unit || "").trim() || !Number.isFinite(Number(item.price)) || Number(item.price) < 0)) {
