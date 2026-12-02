@@ -7,7 +7,7 @@ const {
   assertFails,
   assertSucceeds,
 } = require("@firebase/rules-unit-testing");
-const { doc, getDoc, setDoc, updateDoc } = require("firebase/firestore");
+const { doc, getDoc, setDoc, updateDoc, deleteDoc } = require("firebase/firestore");
 
 const PROJECT_ID = "demo-saudi-events";
 let testEnv;
@@ -508,4 +508,82 @@ test("financial records are private to their owners and server-write-only", asyn
   await assertFails(setDoc(doc(adminDb, "expenses/forged"), { title: "مصروف", amount: 10 }));
   await assertFails(setDoc(doc(adminDb, "financeAuditLogs/forged"), { action: "forged" }));
   await assertFails(setDoc(doc(adminDb, "platformSettings/forged"), { commissionRateBps: 500 }));
+});
+
+
+test("provider can create a pending product only for their own verified provider profile", async () => {
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  await assertSucceeds(setDoc(doc(db, "providerProducts/provider-product-1"), {
+    ownerUid: "provider-1", providerId: "provider-1", providerName: "Test provider",
+    title: "Gold tableware", description: "Product description", sku: "TABLE-GOLD-01",
+    category: "decor", price: 125, stock: 8, variants: [],
+    status: "pending", active: false, providerPaused: false,
+    createdAt: Date.now(), updatedAt: Date.now(),
+  }));
+  await assertFails(setDoc(doc(db, "providerProducts/forged-product"), {
+    ownerUid: "customer-1", providerId: "provider-1", providerName: "Forged",
+    title: "Forged product", description: "", sku: "", category: "", price: 10, stock: 1,
+    variants: [], status: "pending", active: false, providerPaused: false,
+    createdAt: Date.now(), updatedAt: Date.now(),
+  }));
+});
+
+test("provider product owner can update inventory and pause visibility but cannot publish it", async () => {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "providerProducts/product-owned"), {
+      ownerUid: "provider-1", providerId: "provider-1", title: "Product",
+      description: "", sku: "P-1", category: "decor", price: 20, stock: 3,
+      variants: [], status: "published", active: true, providerPaused: false,
+      createdAt: Date.now(), updatedAt: Date.now(),
+    });
+  });
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  await assertSucceeds(updateDoc(doc(db, "providerProducts/product-owned"), {
+    stock: 7, providerPaused: true, updatedAt: Date.now(),
+  }));
+  await assertFails(updateDoc(doc(db, "providerProducts/product-owned"), {
+    status: "pending", active: false, updatedAt: Date.now(),
+  }));
+  await assertFails(updateDoc(doc(db, "providerProducts/product-owned"), {
+    ownerUid: "customer-1", updatedAt: Date.now(),
+  }));
+});
+
+test("public visitors can read only active published products not paused by their provider", async () => {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, "providerProducts/product-public"), {
+      ownerUid: "provider-1", providerId: "provider-1", title: "Public product",
+      price: 50, stock: 2, status: "published", active: true, providerPaused: false,
+    });
+    await setDoc(doc(db, "providerProducts/product-paused"), {
+      ownerUid: "provider-1", providerId: "provider-1", title: "Paused product",
+      price: 50, stock: 2, status: "published", active: true, providerPaused: true,
+    });
+    await setDoc(doc(db, "providerProducts/product-pending"), {
+      ownerUid: "provider-1", providerId: "provider-1", title: "Pending product",
+      price: 50, stock: 2, status: "pending", active: false, providerPaused: false,
+    });
+  });
+  const db = testEnv.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(db, "providerProducts/product-public")));
+  await assertFails(getDoc(doc(db, "providerProducts/product-paused")));
+  await assertFails(getDoc(doc(db, "providerProducts/product-pending")));
+});
+
+test("provider can delete an unpublished product but cannot delete a published product", async () => {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, "providerProducts/product-draft"), {
+      ownerUid: "provider-1", providerId: "provider-1", title: "Draft",
+      status: "pending", active: false,
+    });
+    await setDoc(doc(db, "providerProducts/product-live"), {
+      ownerUid: "provider-1", providerId: "provider-1", title: "Live",
+      status: "published", active: true,
+    });
+  });
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  await assertSucceeds(deleteDoc(doc(db, "providerProducts/product-draft")));
+  await assertFails(deleteDoc(doc(db, "providerProducts/product-live")));
 });
