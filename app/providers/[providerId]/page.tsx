@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { collection, getDocs, query, where, doc, getDoc, orderBy } from "firebase/firestore";
-import { firestore } from "../../lib/firebase/client";
 
 type PortfolioItem = { title: string; imageUrl: string; mediaType?: "image" | "video"; durationSeconds?: number };
 type PublicProfile = {
