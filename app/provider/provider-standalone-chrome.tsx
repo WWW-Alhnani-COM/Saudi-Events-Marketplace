@@ -6,7 +6,8 @@ import Link from "next/link";
 const sections=[
  ["/provider/dashboard","الرئيسية","home"],
  ["/provider/profile","الملف والوثائق","profile"],
- ["/provider/services","الخدمات والمنتجات","services"],
+ ["/provider/services","إدارة الخدمات","services"],
+ ["/provider/products","إدارة المنتجات","products"],
  ["/provider/services/new","إضافة خدمة","new"],
  ["/provider/requests","الطلبات والعروض","orders"],
  ["/provider/availability","المواعيد والتوافر","calendar"],
@@ -32,6 +33,7 @@ function Icon({name}:{name:string}){
   support:<><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.5 1.5c-1.2 1.1-2 1.5-2 3M12 17h.01"/></>,
   new:<><path d="M12 5v14M5 12h14"/></>,
   subscription:<><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></>,
+  products:<><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 7.5 7.5 4 7.5-4M12 12v9"/></>,
  };
  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name]||shapes.more}</svg>;
 }
