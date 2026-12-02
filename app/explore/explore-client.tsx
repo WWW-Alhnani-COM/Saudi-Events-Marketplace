@@ -119,6 +119,7 @@ export function ExploreClient() {
             startingPrice: Number(first.price || 0), priceUnit: String(first.unit || "طلب"),
             description: String(row.description || ""), icon: "✦", accent: "sand",
             imageUrl: String(media.find(item => item.mediaType !== "video")?.url || row.imageUrl || ""),
+            videoUrl: String(media.find(item => item.mediaType === "video")?.url || ""),
             tags: Array.isArray(row.tags) ? row.tags.map(String) : [],
             pricing: pricing.map((item: {label?:string;unit?:string;price?:number}, index: number) => ({
               id: String(index), label: String(item.label || "سعر"), unit: String(item.unit || "طلب"),
@@ -312,8 +313,8 @@ export function ExploreClient() {
                         </div>
                         <div className="provider-discovery-tags">{Array.from(provider.categories).slice(0, 4).map((item) => <span key={item}>{item}</span>)}</div>
                         {!!provider.services.length && <div className="provider-discovery-media">{provider.services.slice(0, 3).map(service => {
-                          const imageUrl = (service as MarketplaceService & {imageUrl?:string}).imageUrl;
-                          return imageUrl ? <img key={service.slug} src={imageUrl} alt={service.title} loading="lazy"/> : null;
+                          const media = service as MarketplaceService & {imageUrl?:string;videoUrl?:string};
+                          return media.imageUrl ? <img key={service.slug} src={media.imageUrl} alt={service.title} loading="lazy"/> : media.videoUrl ? <video key={service.slug} src={media.videoUrl} controls preload="metadata"/> : null;
                         })}</div>}
                       </div>
                     </Link>
@@ -326,7 +327,9 @@ export function ExploreClient() {
                       <div className={`service-art service-art-${service.accent}`}>
                         {(service as MarketplaceService & {imageUrl?:string}).imageUrl
                           ? <img className="service-card-image" src={(service as MarketplaceService & {imageUrl?:string}).imageUrl} alt={service.title} loading="lazy"/>
-                          : <span className="service-art-icon" aria-hidden="true">{service.icon}</span>}
+                          : (service as MarketplaceService & {videoUrl?:string}).videoUrl
+                            ? <video className="service-card-image" src={(service as MarketplaceService & {videoUrl?:string}).videoUrl} controls preload="metadata"/>
+                            : <span className="service-art-icon" aria-hidden="true">{service.icon}</span>}
                         <span className="service-category">{service.category}</span>
                         <button type="button" className={favorites.includes(service.slug) ? "favorite-button selected" : "favorite-button"} onClick={() => toggleFavorite(service.slug)} aria-label={favorites.includes(service.slug) ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}>{favorites.includes(service.slug) ? "♥" : "♡"}</button>
                       </div>
