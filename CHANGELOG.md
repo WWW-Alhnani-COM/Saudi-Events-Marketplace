@@ -1,3 +1,8 @@
+## [0.24.18] - 2026-12-02
+
+### Fixed
+- Move current-time reads in provider quotation expiry and subscription reminders into component effects to keep render calculations pure and satisfy ESLint React purity rules.
+
 ## [0.24.17] - 2026-12-02
 
 ### Improved
