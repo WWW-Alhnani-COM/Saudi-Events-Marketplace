@@ -37,12 +37,13 @@ export default function ProviderProductsPage() {
   const [filter, setFilter] = useState("all");
 
   useEffect(() => {
-    if (!firebaseAuth || !firestore) return;
-    return onAuthStateChanged(firebaseAuth, async user => {
+    const auth = firebaseAuth; const db = firestore;
+    if (!auth || !db) return;
+    return onAuthStateChanged(auth, async user => {
       if (!user) { setUid(""); setProviderId(""); setMessage("سجّل الدخول بحساب مقدم الخدمة."); return; }
       setUid(user.uid);
       try {
-        const result = await getDocs(query(collection(firestore, "providers"), where("ownerUid", "==", user.uid)));
+        const result = await getDocs(query(collection(db, "providers"), where("ownerUid", "==", user.uid)));
         const match = result.docs.find(entry => entry.data().status === "approved" && entry.data().active === true);
         if (!match) { setProviderId(""); setVerified(false); setMessage("لا يوجد ملف مقدم خدمة معتمد مرتبط بهذا الحساب."); return; }
         const data = match.data();
