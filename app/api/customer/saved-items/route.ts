@@ -52,7 +52,7 @@ export async function GET(request: Request) {
     const { db, uid } = await getCustomer(request);
     const serviceId = safeText(new URL(request.url).searchParams.get("serviceId"), 180);
     if (!serviceId) return NextResponse.json({ error: "معرّف الخدمة مطلوب." }, { status: 400 });
-    await getPublishedService(db, serviceId);
+    const { service } = await getPublishedService(db, serviceId);
     const favorites = await db.collection("customerFavorites").where("ownerUid", "==", uid).get();
     const isFavorite = favorites.docs.some((item) => item.data().serviceId === serviceId || item.data().serviceSlug === service.slug);
     return NextResponse.json({ isFavorite }, { headers: { "Cache-Control": "no-store" } });
