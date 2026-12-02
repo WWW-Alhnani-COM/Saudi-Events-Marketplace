@@ -1,3 +1,10 @@
+## [0.24.19] - 2026-12-02
+
+### Improved
+- Add selectable all-time, 30-day, 90-day, and 12-month filters to provider analytics.
+- Add completion and cancellation/rejection rates plus average completed-order value for the selected period.
+- Keep financial analytics explicitly limited to amounts recorded on completed orders; they are not payout balances or confirmed collections.
+
 ## [0.24.18] - 2026-12-02
 
 ### Fixed
