@@ -1,3 +1,10 @@
+## [Unreleased] - 2026-12-02
+
+### Fixed
+- Create or update a sanitized public provider profile when an administrator verifies or rejects a provider, so verified providers no longer need to resave their business profile before appearing in customer discovery.
+- Load customer services and provider profiles independently and show distinct errors instead of hiding both lists when one request fails.
+- Load published services through a server-side Firestore query and exclude paused services, avoiding public client-query rule inference failures while retaining the existing public visibility restrictions.
+
 ## [0.24.25] - 2026-12-02
 
 ### Fixed
