@@ -174,6 +174,58 @@ service cloud.firestore {
           && resource.data.status != 'published');
     }
 
+
+    // Provider-owned products are managed separately from bookable services.
+    match /providerProducts/{productId} {
+      allow read: if (resource.data.status == 'published'
+          && resource.data.active == true
+          && (!('providerPaused' in resource.data) || resource.data.providerPaused != true))
+        || (signedIn() && resource.data.ownerUid == request.auth.uid)
+        || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && ownsProvider(request.resource.data.providerId)
+        && isProviderApproved(request.resource.data.providerId)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.active == false
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.stock is int
+        && request.resource.data.stock >= 0
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'providerId', 'providerName', 'title', 'description',
+          'sku', 'category', 'price', 'stock', 'variants', 'imageUrl',
+          'imageStoragePath', 'status', 'active', 'providerPaused',
+          'createdAt', 'updatedAt'
+        ]);
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && isProviderApproved(resource.data.providerId)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.providerId == resource.data.providerId
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.active == resource.data.active
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title', 'description', 'sku', 'category', 'price', 'stock',
+            'variants', 'imageUrl', 'imageStoragePath', 'providerPaused', 'updatedAt'
+          ])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.price is number
+          && request.resource.data.price > 0
+          && request.resource.data.stock is int
+          && request.resource.data.stock >= 0
+          && request.resource.data.providerPaused is bool);
+      allow delete: if isAdmin()
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && isProviderApproved(resource.data.providerId)
+          && resource.data.status != 'published');
+    }
+
     match /categories/{categoryId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
