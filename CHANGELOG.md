@@ -1,3 +1,19 @@
+## [0.24.5] - 2026-12-02
+
+### Added
+- Replace the basic provider services table with a dedicated service-management workspace, keeping it separate from the products workspace.
+- Add service editing for title, description, city, duration, quantity limits, service areas, and pricing options.
+- Add provider-controlled pause/reactivation for published services without allowing providers to change moderation status.
+- Add Firestore rules and tests ensuring only the owning verified provider can pause a published service while publication remains administrator-controlled.
+
+### Boundaries
+- Existing service creation flow remains at `/provider/services/new`.
+- Provider edits do not grant permission to publish or approve services.
+- Published services cannot be deleted directly by providers.
+
+### Validation
+- Development build and Firestore emulator tests are pending confirmation.
+
 ## [0.24.4] - 2026-12-02
 
 ### Added
