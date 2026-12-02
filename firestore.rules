@@ -112,7 +112,13 @@ service cloud.firestore {
           && request.resource.data.documentStatus == 'uploaded'
           && (request.resource.data.verificationStatus == resource.data.verificationStatus
             || (!('verificationStatus' in resource.data) && request.resource.data.verificationStatus == 'pending')
-            || (resource.data.verificationStatus == 'rejected' && request.resource.data.verificationStatus == 'pending')));
+            || (resource.data.verificationStatus == 'rejected' && request.resource.data.verificationStatus == 'pending')))
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logoUrl'])
+          && request.resource.data.logoUrl is string
+          && request.resource.data.logoUrl.matches('https://ik\\.imagekit\\.io/.*'));
       allow delete: if isAdmin();
     }
 
@@ -176,9 +182,10 @@ service cloud.firestore {
         && providerHasCategory(request.resource.data.providerId, request.resource.data.categoryId, request.resource.data.subcategoryId)
         && request.resource.data.status == 'pending'
         && request.resource.data.active == false
+        && (!('media' in request.resource.data) || (request.resource.data.media is list && request.resource.data.media.size() <= 8))
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'providerId', 'title', 'slug', 'categoryId', 'category',
-          'kind', 'city', 'description', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'providerName', 'duration', 'durationMinutes', 'minimumQuantity', 'maximumQuantity', 'options', 'status', 'active',
+          'kind', 'city', 'description', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'providerName', 'duration', 'durationMinutes', 'minimumQuantity', 'maximumQuantity', 'options', 'media', 'status', 'active',
           'createdAt', 'updatedAt'
         ]);
       allow update: if isAdmin()
@@ -224,7 +231,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'providerId', 'providerName', 'title', 'description',
           'sku', 'category', 'price', 'stock', 'variants', 'imageUrl',
-          'imageStoragePath', 'images', 'status', 'active', 'providerPaused',
+          'imageStoragePath', 'imageKitFileId', 'images', 'status', 'active', 'providerPaused',
           'createdAt', 'updatedAt'
         ]);
       allow update: if isAdmin()
@@ -237,7 +244,7 @@ service cloud.firestore {
           && request.resource.data.active == resource.data.active
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'title', 'description', 'sku', 'category', 'price', 'stock',
-            'variants', 'imageUrl', 'imageStoragePath', 'images', 'providerPaused', 'updatedAt'
+            'variants', 'imageUrl', 'imageStoragePath', 'imageKitFileId', 'images', 'providerPaused', 'updatedAt'
           ])
           && request.resource.data.title is string
           && request.resource.data.title.size() > 0
@@ -323,7 +330,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.serviceSlug is string
         && request.resource.data.serviceSlug.size() > 0
-        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceSlug', 'serviceId', 'serviceTitle', 'providerName', 'createdAt']);
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceSlug', 'serviceId', 'serviceTitle', 'providerName', 'serviceImageUrl', 'createdAt']);
       allow update: if false;
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
@@ -334,7 +341,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.serviceSlug is string
         && request.resource.data.serviceSlug.size() > 0
-        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceId', 'serviceSlug', 'serviceTitle', 'providerUid', 'providerName', 'city', 'pricingOptionId', 'pricingLabel', 'unit', 'unitPrice', 'quantity', 'estimatedTotal', 'eventDate', 'guestCount', 'customizationNotes', 'customizations', 'createdAt', 'updatedAt']);
+        && request.resource.data.keys().hasOnly(['ownerUid', 'serviceId', 'serviceSlug', 'serviceTitle', 'providerUid', 'providerName', 'city', 'pricingOptionId', 'pricingLabel', 'unit', 'unitPrice', 'quantity', 'estimatedTotal', 'eventDate', 'guestCount', 'customizationNotes', 'customizations', 'serviceImageUrl', 'createdAt', 'updatedAt']);
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid

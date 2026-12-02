@@ -1,3 +1,18 @@
+## [0.24.24] - 2026-12-02
+
+### Added and Improved
+- Publish provider directory cards from sanitized `publicProviderProfiles` records, including business logo, name, location, specialties, service count, service thumbnails, and direct links to public provider profiles.
+- Expand public provider profile pages with published service and product catalogs, ImageKit-backed portfolio images and videos, public social links, and approved customer reviews with calculated average ratings.
+- Display service imagery in customer discovery, customer dashboard, service details, saved favorites, cart, and provider service/product management views.
+- Route provider registration logos, provider service images/videos, product images, business logos, and portfolio media through the authenticated ImageKit upload service; preserve private verification and support attachments in private Firebase Storage.
+- Support selecting multiple main service categories during provider registration, requiring at least one subcategory for each selected category.
+- Extend service media validation, public catalog indexes, and Firestore rules for the new media and customer image metadata.
+
+### Security and Compatibility
+- Allow pending provider applications to obtain ImageKit upload signatures only when the authenticated UID owns the pending application record.
+- Keep public provider data sanitized and limit public reviews to approved records.
+- Preserve legacy Firebase Storage media URLs for existing service records while new provider image/video uploads use ImageKit.
+
 ## Provider portfolio and public profile
 
 - Added a sanitized public provider profile document and customer-facing provider profile route with public business details, published services, published products, and portfolio media.
