@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { collection, getDocs, query, where, doc, getDoc, orderBy } from "firebase/firestore";
-import { firestore } from "../../lib/firebase/client";
 
 type PortfolioItem = { title: string; imageUrl: string; mediaType?: "image" | "video"; durationSeconds?: number };
 type PublicProfile = {
@@ -20,7 +18,7 @@ type PublicItem = {
 };
 type PublicReview = {
   id: string; rating?: number; comment?: string; providerReply?: string;
-  createdAt?: { toDate?: () => Date };
+  createdAt?: string;
 };
 
 export default function PublicProviderProfilePage() {
@@ -36,28 +34,26 @@ export default function PublicProviderProfilePage() {
   useEffect(() => {
     let alive = true;
     async function load() {
-      if (!firestore || !providerId) {
+      if (!providerId) {
         setLoading(false);
         setError("تعذر تحديد ملف مقدم الخدمة.");
         return;
       }
       try {
-        const snap = await getDoc(doc(firestore, "publicProviderProfiles", providerId));
-        if (!snap.exists() || snap.data().isPublic !== true) {
-          if (alive) { setProfile(null); setLoading(false); }
-          return;
-        }
-        const data = { providerId: snap.id, ...snap.data() } as PublicProfile;
-        const [serviceSnap, productSnap, reviewSnap] = await Promise.all([
-          getDocs(query(collection(firestore, "services"), where("providerId", "==", providerId), where("status", "==", "published"), where("active", "==", true))),
-          getDocs(query(collection(firestore, "providerProducts"), where("providerId", "==", providerId), where("status", "==", "published"), where("active", "==", true))),
-          getDocs(query(collection(firestore, "reviews"), where("providerId", "==", providerId), where("status", "==", "approved"), orderBy("createdAt", "desc"))),
-        ]);
+        const response = await fetch("/api/marketplace/providers/" + encodeURIComponent(providerId), { cache: "no-store" });
+        const result = await response.json() as {
+          profile?: PublicProfile;
+          services?: PublicItem[];
+          products?: PublicItem[];
+          reviews?: PublicReview[];
+          error?: string;
+        };
+        if (!response.ok || !result.profile) throw new Error(result.error || "تعذر تحميل الملف التجاري.");
         if (!alive) return;
-        setProfile(data);
-        setServices(serviceSnap.docs.map(item => ({ id: item.id, ...item.data() } as PublicItem)).filter(item => item.title));
-        setProducts(productSnap.docs.map(item => ({ id: item.id, ...item.data() } as PublicItem)).filter(item => item.title));
-        setReviews(reviewSnap.docs.map(item => ({ id: item.id, ...item.data() } as PublicReview)));
+        setProfile(result.profile);
+        setServices(Array.isArray(result.services) ? result.services : []);
+        setProducts(Array.isArray(result.products) ? result.products : []);
+        setReviews(Array.isArray(result.reviews) ? result.reviews : []);
       } catch (cause) {
         if (alive) setError(cause instanceof Error ? cause.message : "تعذر تحميل الملف العام.");
       } finally {
@@ -128,7 +124,7 @@ export default function PublicProviderProfilePage() {
           <div className="public-provider-review-rating">{"★".repeat(Math.max(0, Math.min(5, Number(review.rating || 0))))}<span>{"☆".repeat(Math.max(0, 5 - Math.min(5, Number(review.rating || 0))))}</span></div>
           <p>{review.comment || "لم يضف العميل تعليقاً."}</p>
           {review.providerReply && <blockquote><strong>رد مقدم الخدمة</strong><p>{review.providerReply}</p></blockquote>}
-          <small>{review.createdAt?.toDate?.().toLocaleDateString("ar-SA") || ""}</small>
+          <small>{review.createdAt ? new Date(review.createdAt).toLocaleDateString("ar-SA") : ""}</small>
         </article>)}</div></> : <p>لا توجد تقييمات منشورة لهذا النشاط حتى الآن.</p>}
       </section>
       <footer className="public-provider-footer">تُعرض هنا المعلومات والتقييمات التي تم اعتمادها واختيار مقدم الخدمة نشرها فقط.</footer>

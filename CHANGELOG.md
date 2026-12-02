@@ -1,3 +1,8 @@
+# Changelog
+
+## Unreleased
+- Load public provider profile, published services/products, and approved reviews through a sanitized Firebase Admin API instead of client-side Firestore reads, preventing public-profile permission failures without exposing private provider records.
+
 # Arabic service detail URL resolution
 - Resolve published service detail pages by document ID, stored slug, normalized stored slug, or normalized Arabic service title.
 - Normalize Arabic hamza variants, diacritics, tatweel, and separators so older title-based links continue to work.
