@@ -511,6 +511,18 @@ test("financial records are private to their owners and server-write-only", asyn
 });
 
 
+test("provider can read their own application by UID even when a legacy document lacks ownerUid", async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "providerApplications/provider-legacy-1"), {
+      status: "pending", displayName: "Legacy provider",
+    });
+  });
+  const ownerDb = testEnv.authenticatedContext("provider-legacy-1").firestore();
+  const otherDb = testEnv.authenticatedContext("provider-1").firestore();
+  await assertSucceeds(getDoc(doc(ownerDb, "providerApplications/provider-legacy-1")));
+  await assertFails(getDoc(doc(otherDb, "providerApplications/provider-legacy-1")));
+});
+
 test("provider can create a pending product only for their own verified provider profile", async () => {
   const db = testEnv.authenticatedContext("provider-1").firestore();
   await assertSucceeds(setDoc(doc(db, "providerProducts/provider-product-1"), {
