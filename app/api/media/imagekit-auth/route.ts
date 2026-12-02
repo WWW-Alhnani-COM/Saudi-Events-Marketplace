@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getAdminServices } from "../../../../lib/firebase/admin-server";
+import { getAdminServices } from "../../../lib/firebase/admin-server";
 
 export const runtime = "nodejs";
 
