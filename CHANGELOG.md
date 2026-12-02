@@ -1,3 +1,18 @@
+## [0.24.2] - 2026-12-02
+
+### Added
+- Add an editable business profile workspace for business contact details, service areas, website, social links, categories, description, and logo.
+- Add a provider analytics page with order trends, status distribution, event-type breakdown, and summary indicators derived from provider-owned order records.
+- Expose business profile and analytics sections in provider navigation.
+
+### Security and boundaries
+- Business profile edits use the existing provider ownership rules and do not alter verification, approval, or account status.
+- Analytics use only orders readable by the authenticated provider. Financial totals are explicitly labeled as order-record totals, not settled balances.
+- No external integrations or payment processing are enabled.
+
+### Validation
+- Render development build and emulator rule tests are pending confirmation.
+
 ## [0.24.1] - 2026-12-02
 
 ### Added
