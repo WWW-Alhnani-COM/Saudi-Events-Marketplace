@@ -1458,3 +1458,10 @@
 ### Notes
 - هذه واجهة تأسيسية للنموذج الأولي وليست نسخة إنتاجية.
 - لم يتم ربط قاعدة بيانات أو خدمات دفع أو مصادقة أو رسائل أو حجوزات فعلية.
+
+
+## 2026-12-02 — ImageKit provider media uploads
+- Added authenticated, short-lived ImageKit upload signatures generated server-side; the private key is never exposed to the browser.
+- Moved provider business-logo and portfolio image/video uploads from Firebase Storage to ImageKit.
+- Preserved provider ownership checks and the existing portfolio limit of eight items and 30-second video duration validation.
+- Added Render environment-variable declarations and local environment examples; secrets must be entered in Render Dashboard and must not be committed.
