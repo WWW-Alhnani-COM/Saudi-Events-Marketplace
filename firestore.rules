@@ -264,6 +264,7 @@ service cloud.firestore {
       allow create, update, delete: if false;
       allow read: if (signedIn()
           && (resource.data.customerUid == request.auth.uid
+            || resource.data.providerUid == request.auth.uid
             || ownsProvider(resource.data.providerId)))
         || isAdmin();
     }
