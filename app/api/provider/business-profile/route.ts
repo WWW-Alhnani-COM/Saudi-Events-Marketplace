@@ -16,6 +16,27 @@ const validUrl = (value: string) => {
   catch { return false; }
 };
 
+export async function GET(request: Request) {
+  try {
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "").trim();
+    if (!token) return NextResponse.json({ error: "يلزم تسجيل الدخول." }, { status: 401 });
+    const { auth, db } = getAdminServices();
+    const caller = await auth.verifyIdToken(token);
+    const account = await db.doc("users/" + caller.uid).get();
+    if (!account.exists || !["provider", "provider_pending"].includes(String(account.data()?.role)) || account.data()?.active !== true) {
+      return NextResponse.json({ error: "الحساب غير نشط أو ليس حساب مقدم خدمة." }, { status: 403 });
+    }
+    const snapshot = await db.collection("providers").where("ownerUid", "==", caller.uid).get();
+    const selected = snapshot.docs.find(item => item.data().status === "approved" && item.data().active === true) || snapshot.docs[0];
+    if (!selected) return NextResponse.json({ error: "لم يتم العثور على ملف مقدم الخدمة." }, { status: 404 });
+    return NextResponse.json({ provider: { id: selected.id, ...selected.data() } }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    const status = code.toLowerCase().includes("token") ? 401 : 500;
+    return NextResponse.json({ error: status === 401 ? "انتهت جلسة الدخول. سجّل الدخول مجدداً." : "تعذر تحميل الملف التجاري حالياً." }, { status });
+  }
+}
+
 export async function PATCH(request: Request) {
   try {
     const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "").trim();

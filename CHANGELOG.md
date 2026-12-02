@@ -1,3 +1,8 @@
+# Provider business profile permission fix
+- Added an authenticated server-side GET endpoint for the provider's own business profile.
+- Removed direct client Firestore reads/listeners for private provider documents from the business profile page.
+- Kept ownership checks and existing PATCH validation for profile updates.
+
 ## [Unreleased] - 2026-12-02
 
 ### Fixed
