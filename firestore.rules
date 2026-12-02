@@ -79,7 +79,7 @@ service cloud.firestore {
         && request.resource.data.role == resource.data.role
         && request.resource.data.active == resource.data.active
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'displayName', 'phone', 'city', 'updatedAt'
+          'displayName', 'phone', 'city', 'notificationPreferences', 'updatedAt'
         ]))
         || (isAdmin()
           && resource.data.role == 'provider_pending'
@@ -102,7 +102,7 @@ service cloud.firestore {
           'email', 'phone', 'city', 'categories', 'categoryAssignments', 'categoryKeys', 'categoryIds', 'documentStatus', 'documentUrl', 'documentStoragePath', 'logoUrl',
           'businessType', 'description', 'status', 'documents', 'verificationStatus', 'createdAt', 'updatedAt'
         ]);
-      allow read: if (signedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow read: if (signedIn() && (applicationId == request.auth.uid || resource.data.ownerUid == request.auth.uid)) || isAdmin();
       allow update: if isAdmin()
         || (signedIn()
           && resource.data.ownerUid == request.auth.uid
@@ -135,12 +135,38 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'businessName', 'displayName', 'description', 'logoUrl',
             'phone', 'whatsapp', 'email', 'city', 'serviceAreas',
-            'categories', 'website', 'socialLinks', 'updatedAt'
+            'categories', 'website', 'socialLinks', 'workingHours', 'portfolio', 'updatedAt'
           ]));
     }
 
+    // Public provider cards use a sanitized document; private provider records remain owner/admin-only.
+    match /publicProviderProfiles/{providerId} {
+      allow read: if resource.data.isPublic == true;
+      allow create, update: if signedIn()
+        && ownsProvider(providerId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.providerId == providerId
+        && request.resource.data.isPublic is bool
+        && (!request.resource.data.isPublic || isProviderApproved(providerId))
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'providerId', 'isPublic', 'businessName', 'description',
+          'logoUrl', 'city', 'serviceAreas', 'categories', 'workingHours',
+          'website', 'socialLinks', 'portfolio', 'updatedAt'
+        ])
+        && request.resource.data.businessName is string
+        && request.resource.data.businessName.size() > 0
+        && request.resource.data.businessName.size() <= 120
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 3000
+        && request.resource.data.portfolio is list
+        && request.resource.data.portfolio.size() <= 8;
+      allow delete: if signedIn() && ownsProvider(providerId)
+        && resource.data.ownerUid == request.auth.uid;
+    }
+
     match /services/{serviceId} {
-      allow read: if (resource.data.status == 'published' && resource.data.active == true)
+      allow read: if (resource.data.status == 'published' && resource.data.active == true
+          && (!('providerPaused' in resource.data) || resource.data.providerPaused != true))
         || (signedIn() && resource.data.ownerUid == request.auth.uid)
         || isAdmin();
       allow create: if signedIn()
@@ -166,10 +192,63 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'title', 'slug', 'description', 'categoryId', 'city',
             'serviceAreas', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'minimumQuantity',
-            'maximumQuantity', 'media', 'duration', 'options', 'updatedAt'
-          ]));
+            'maximumQuantity', 'media', 'duration', 'options', 'providerPaused', 'updatedAt'
+          ])
+          && (!('providerPaused' in request.resource.data) || request.resource.data.providerPaused is bool));
       allow delete: if isAdmin()
         || (signedIn() && resource.data.ownerUid == request.auth.uid
+          && isProviderApproved(resource.data.providerId)
+          && resource.data.status != 'published');
+    }
+
+
+    // Provider-owned products are managed separately from bookable services.
+    match /providerProducts/{productId} {
+      allow read: if (resource.data.status == 'published'
+          && resource.data.active == true
+          && (!('providerPaused' in resource.data) || resource.data.providerPaused != true))
+        || (signedIn() && resource.data.ownerUid == request.auth.uid)
+        || isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && ownsProvider(request.resource.data.providerId)
+        && isProviderApproved(request.resource.data.providerId)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.active == false
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.stock is int
+        && request.resource.data.stock >= 0
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'providerId', 'providerName', 'title', 'description',
+          'sku', 'category', 'price', 'stock', 'variants', 'imageUrl',
+          'imageStoragePath', 'images', 'status', 'active', 'providerPaused',
+          'createdAt', 'updatedAt'
+        ]);
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && isProviderApproved(resource.data.providerId)
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.providerId == resource.data.providerId
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.active == resource.data.active
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title', 'description', 'sku', 'category', 'price', 'stock',
+            'variants', 'imageUrl', 'imageStoragePath', 'images', 'providerPaused', 'updatedAt'
+          ])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.price is number
+          && request.resource.data.price > 0
+          && request.resource.data.stock is int
+          && request.resource.data.stock >= 0
+          && request.resource.data.providerPaused is bool);
+      allow delete: if isAdmin()
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
           && isProviderApproved(resource.data.providerId)
           && resource.data.status != 'published');
     }
@@ -223,9 +302,18 @@ service cloud.firestore {
     match /reviews/{reviewId} {
       allow read: if resource.data.status == 'approved'
         || (signedIn() && resource.data.customerUid == request.auth.uid)
+        || (signedIn() && ownsProvider(resource.data.providerId))
         || isAdmin();
       allow create: if false;
-      allow update, delete: if false;
+      allow update: if signedIn()
+        && ownsProvider(resource.data.providerId)
+        && resource.data.status == 'approved'
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['providerReply', 'providerReplyAt'])
+        && request.resource.data.providerReply is string
+        && request.resource.data.providerReply.size() > 0
+        && request.resource.data.providerReply.size() <= 1000;
+      allow delete: if false;
     }
 
     // Customer-owned saved services and cart entries. Clients cannot write for another UID.

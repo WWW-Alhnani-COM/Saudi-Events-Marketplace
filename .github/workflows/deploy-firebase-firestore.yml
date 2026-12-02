@@ -1,4 +1,4 @@
-name: Deploy Firebase Firestore
+name: Deploy Firebase Security Rules
 
 on:
   workflow_dispatch:
@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'firestore.rules'
+      - 'storage.rules'
       - 'firestore.indexes.json'
       - 'firebase.json'
       - '.github/workflows/deploy-firebase-firestore.yml'
@@ -14,12 +15,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: firebase-firestore-production
+  group: firebase-security-rules-production
   cancel-in-progress: false
 
 jobs:
-  deploy-firestore:
-    name: Deploy Firestore rules and indexes
+  deploy-firebase-security-rules:
+    name: Deploy Firestore and Storage rules
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -44,12 +45,9 @@ jobs:
         run: |
           test -s firebase.json
           test -s firestore.rules
+          test -s storage.rules
           test -s firestore.indexes.json
-          node -e "const c=require('./firebase.json'); if(c.firestore?.rules!=='firestore.rules'||c.firestore?.indexes!=='firestore.indexes.json') process.exit(1)"
+          node -e "const c=require('./firebase.json'); if(c.firestore?.rules!=='firestore.rules'||c.firestore?.indexes!=='firestore.indexes.json'||c.storage?.rules!=='storage.rules') process.exit(1)"
 
-      - name: Deploy Firestore rules and indexes to production
-        run: firebase deploy --only firestore:rules,firestore:indexes --project saudi-events-marketplace --non-interactive
-
-      - name: Report deferred Firebase Storage deployment
-        run: |
-          echo "::notice title=Firebase Storage deferred::Storage rules were not deployed because Firebase Storage is intentionally not initialized during the experimental release."
+      - name: Deploy Firestore and Storage rules plus indexes to production
+        run: firebase deploy --only firestore:rules,firestore:indexes,storage --project saudi-events-marketplace --non-interactive
