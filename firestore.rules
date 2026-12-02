@@ -139,6 +139,31 @@ service cloud.firestore {
           ]));
     }
 
+    // Public provider cards use a sanitized document; private provider records remain owner/admin-only.
+    match /publicProviderProfiles/{providerId} {
+      allow read: if resource.data.isPublic == true;
+      allow create, update: if signedIn()
+        && ownsProvider(providerId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.providerId == providerId
+        && request.resource.data.isPublic is bool
+        && (!request.resource.data.isPublic || isProviderApproved(providerId))
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'providerId', 'isPublic', 'businessName', 'description',
+          'logoUrl', 'city', 'serviceAreas', 'categories', 'workingHours',
+          'website', 'socialLinks', 'portfolio', 'updatedAt'
+        ])
+        && request.resource.data.businessName is string
+        && request.resource.data.businessName.size() > 0
+        && request.resource.data.businessName.size() <= 120
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 3000
+        && request.resource.data.portfolio is list
+        && request.resource.data.portfolio.size() <= 8;
+      allow delete: if signedIn() && ownsProvider(providerId)
+        && resource.data.ownerUid == request.auth.uid;
+    }
+
     match /services/{serviceId} {
       allow read: if (resource.data.status == 'published' && resource.data.active == true
           && (!('providerPaused' in resource.data) || resource.data.providerPaused != true))
