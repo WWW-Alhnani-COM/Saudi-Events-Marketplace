@@ -121,12 +121,18 @@ export async function GET(
       workingHours: text(profile.workingHours),
       website: /^https?:\/\//i.test(text(profile.website)) ? text(profile.website) : "",
       socialLinks,
-      portfolio: publicMedia(profile.portfolio).map((media, index) => ({
-        title: text((profile.portfolio as DocumentData[])[index]?.title),
-        imageUrl: media.url,
-        mediaType: media.mediaType,
-        durationSeconds: media.durationSeconds,
-      })),
+      portfolio: (Array.isArray(profile.portfolio) ? profile.portfolio : []).slice(0, 8).flatMap((entry) => {
+        if (!entry || typeof entry !== "object") return [];
+        const item = entry as DocumentData;
+        const imageUrl = text(item.imageUrl);
+        if (!/^https?:\\/\\//i.test(imageUrl)) return [];
+        return [{
+          title: text(item.title),
+          imageUrl,
+          mediaType: item.mediaType === "video" ? "video" : "image",
+          ...(typeof item.durationSeconds === "number" ? { durationSeconds: item.durationSeconds } : {}),
+        }];
+      }),
     };
 
     return NextResponse.json(
