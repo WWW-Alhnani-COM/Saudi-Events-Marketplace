@@ -27,6 +27,7 @@ This review covers four provider-facing areas: dashboard, business profile, serv
 8. Added product and published-product metrics and direct management links to the provider dashboard.
 9. Hardened business-profile phone, email, website, and social-link validation; reset editable fields when the account changes and redirect signed-out users to provider login.
 10. Added regression tests for legacy product updates and pending-provider account-settings permissions.
+11. Added an emulator-backed Playwright journey for provider dashboard metrics, business-profile updates, service editing, legacy-product editing, account phone validation, and mobile bottom navigation.
 
 ## Security and data preservation
 
@@ -49,5 +50,5 @@ These are not silently represented as completed features:
 ## Validation record
 
 - Previous baseline CI run `46801845711` passed for commit `8b1b96b400caa1837b875346048eab29f8557487`, including booking tests, Firestore rules tests, ESLint, production build, and Phase 2 E2E.
-- The fixes documented above are newer than that baseline. Their CI run must be checked against the final branch HEAD before declaring this review validated.
+- The fixes documented above, including the new provider Playwright journey, are newer than that baseline. Their CI run must be checked against the final branch HEAD before declaring this review validated.
 - No pull request, merge to `main`, or production deployment is part of this review.
