@@ -1,2 +1,2 @@
-import { ProviderWorkspace } from "../provider-workspace";
-export default function ProviderServicesPage() { return <ProviderWorkspace page="services" />; }
+import ProviderServiceManagementPage from "./service-management";
+export default function ProviderServicesPage(){return <ProviderServiceManagementPage/>;}
