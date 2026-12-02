@@ -1,3 +1,12 @@
+## [0.24.20] - 2026-12-02
+
+### Fixed
+- Replace effect-driven clock state updates in provider analytics, quotations, and subscriptions with a shared external-clock subscription pattern.
+- Keep time-dependent filtering and expiry reminders current without triggering React set-state-in-effect lint violations.
+
+### Validation
+- Automated validation is pending for this change set.
+
 ## [0.24.19] - 2026-12-02
 
 ### Improved
