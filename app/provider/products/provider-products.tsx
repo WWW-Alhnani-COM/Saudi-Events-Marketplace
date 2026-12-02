@@ -24,6 +24,7 @@ export default function ProviderProductsPage() {
   const [verified, setVerified] = useState(false);
   const [items, setItems] = useState<Product[]>([]);
   const [editing, setEditing] = useState("");
+  const [editingProviderPaused, setEditingProviderPaused] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [sku, setSku] = useState("");
@@ -67,10 +68,10 @@ export default function ProviderProductsPage() {
 
   const visibleItems = useMemo(() => items.filter(item => (filter === "all" || (filter === "paused" ? item.providerPaused === true : item.status === filter)) && (!search.trim() || [item.title, item.sku, item.category, item.description].join(" ").toLocaleLowerCase("ar").includes(search.trim().toLocaleLowerCase("ar")))), [items, filter, search]);
   function resetForm() {
-    setEditing(""); setTitle(""); setDescription(""); setSku(""); setCategory(""); setPrice(""); setStock("0"); setVariantsText(""); setImage(null); setGallery([]); setGalleryFiles([]);
+    setEditing(""); setEditingProviderPaused(false); setTitle(""); setDescription(""); setSku(""); setCategory(""); setPrice(""); setStock("0"); setVariantsText(""); setImage(null); setGallery([]); setGalleryFiles([]);
   }
   function startEdit(item: Product) {
-    setEditing(item.id); setTitle(item.title); setDescription(item.description); setSku(item.sku);
+    setEditing(item.id); setEditingProviderPaused(item.providerPaused === true); setTitle(item.title); setDescription(item.description); setSku(item.sku);
     setCategory(item.category); setPrice(String(item.price)); setStock(String(item.stock));
     setVariantsText((item.variants || []).map(v => [v.name, v.value, v.sku || "", v.priceDelta ?? 0, v.stock ?? 0].join("|")).join("\n"));
     setGallery(item.images || (item.imageUrl ? [{url:item.imageUrl,storagePath:item.imageStoragePath||""}] : [])); setGalleryFiles([]);
@@ -111,6 +112,8 @@ export default function ProviderProductsPage() {
       const payload = {
         title: title.trim(), description: description.trim(), sku: sku.trim(), category: category.trim(),
         price: numericPrice, stock: numericStock, variants, images:[...gallery,...uploaded],
+        // Older product records may not contain this field; always send a valid boolean for Firestore rules.
+        providerPaused: editing ? editingProviderPaused : false,
         ...(imageUrl ? { imageUrl, imageStoragePath } : {}),
         updatedAt: serverTimestamp(),
       };
