@@ -125,7 +125,7 @@ export async function GET(
         if (!entry || typeof entry !== "object") return [];
         const item = entry as DocumentData;
         const imageUrl = text(item.imageUrl);
-        if (!/^https?:\\/\\//i.test(imageUrl)) return [];
+        if (!/^https?:\/\//i.test(imageUrl)) return [];
         return [{
           title: text(item.title),
           imageUrl,
