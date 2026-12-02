@@ -6,7 +6,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { firebaseAuth, firebaseStorage, firestore } from "../../lib/firebase/client";
-import { ProviderStandaloneChrome } from "./provider-standalone-chrome";
+import { ProviderStandaloneChrome } from "../provider-standalone-chrome";
 
 type Product = {
   id: string; ownerUid: string; providerId: string; title: string; description: string;
@@ -54,8 +54,9 @@ export default function ProviderProductsPage() {
   }, []);
 
   useEffect(() => {
-    if (!uid || !firestore) return;
-    return onSnapshot(query(collection(firestore, "providerProducts"), where("ownerUid", "==", uid), orderBy("createdAt", "desc")),
+    const db = firestore;
+    if (!uid || !db) return;
+    return onSnapshot(query(collection(db, "providerProducts"), where("ownerUid", "==", uid), orderBy("createdAt", "desc")),
       snapshot => setItems(snapshot.docs.map(entry => ({ id: entry.id, ...entry.data() } as Product))),
       () => setMessage("تعذر تحميل المنتجات. تحقق من صلاحيات قاعدة البيانات والفهارس."));
   }, [uid]);
