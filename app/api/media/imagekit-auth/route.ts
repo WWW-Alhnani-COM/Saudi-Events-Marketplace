@@ -23,9 +23,19 @@ export async function POST(request: Request) {
     const { auth, db } = getAdminServices();
     const caller = await auth.verifyIdToken(token);
     const profile = await db.doc("users/" + caller.uid).get();
+    const role = String(profile.data()?.role || "");
     if (!profile.exists || profile.data()?.active !== true
-      || !["provider", "provider_pending", "customer", "admin"].includes(String(profile.data()?.role))) {
-      return NextResponse.json({ error: "الحساب غير مصرح له برفع الملفات." }, { status: 403 });
+      || !["provider", "provider_pending"].includes(role)) {
+      return NextResponse.json({ error: "رفع الوسائط متاح لمقدمي الخدمات المصرّح لهم فقط." }, { status: 403 });
+    }
+
+    // A role flag alone is not sufficient: confirm that this UID owns a provider record.
+    const providerSnapshot = await db.collection("providers")
+      .where("ownerUid", "==", caller.uid)
+      .limit(1)
+      .get();
+    if (providerSnapshot.empty) {
+      return NextResponse.json({ error: "لم يتم العثور على ملف مقدم خدمة مرتبط بهذا الحساب." }, { status: 403 });
     }
 
     const body = await request.json() as { mimeType?: string; fileSize?: number };
