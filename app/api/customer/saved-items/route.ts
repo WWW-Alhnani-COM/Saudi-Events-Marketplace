@@ -33,7 +33,7 @@ function safeText(value: unknown, max = 300) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
-async function getPublishedService(db: FirebaseFirestore.Firestore, serviceId: string) {
+async function getPublishedService(db: ReturnType<typeof getAdminServices>["db"], serviceId: string) {
   if (!serviceId || serviceId.length > 180 || serviceId.includes("/")) {
     throw Object.assign(new Error("معرّف الخدمة غير صالح."), { status: 400 });
   }
@@ -54,7 +54,7 @@ export async function GET(request: Request) {
     if (!serviceId) return NextResponse.json({ error: "معرّف الخدمة مطلوب." }, { status: 400 });
     await getPublishedService(db, serviceId);
     const favorites = await db.collection("customerFavorites").where("ownerUid", "==", uid).get();
-    const isFavorite = favorites.docs.some((item) => item.data().serviceId === serviceId);
+    const isFavorite = favorites.docs.some((item) => item.data().serviceId === serviceId || item.data().serviceSlug === service.slug);
     return NextResponse.json({ isFavorite }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const status = Number((error as { status?: number })?.status) || 500;
