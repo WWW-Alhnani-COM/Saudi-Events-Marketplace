@@ -1,3 +1,10 @@
+## Provider portfolio recovery and responsive workspace polish
+
+- Restored a dedicated provider portfolio navigation entry and route, linking directly to the portfolio editor in the business profile.
+- Added clear portfolio guidance for providers, retaining the eight-item limit and 30-second maximum video duration.
+- Applied consistent centered headings, descriptions, action controls, field sizing, responsive form grids, and horizontally scrollable data tables across provider standalone pages.
+- Updated the production Firebase deployment workflow to validate and deploy both Firestore and Storage rules, plus Firestore indexes; live deployment still requires the workflow to run against the approved production branch.
+
 ## Provider portfolio and public profile
 
 - Added a sanitized public provider profile document and customer-facing provider profile route with public business details, published services, published products, and portfolio media.
