@@ -1,3 +1,13 @@
+## [0.24.9] - 2026-12-02
+
+### Added
+- Add a provider support-request history showing request category, status, creation time, and replies from the administration team.
+- Keep provider support requests separate from formal complaints and preserve the existing participant-scoped support-ticket reply access.
+
+### Validation
+- Isolated Render deployment triggered for the provider support history update.
+- Confirm Firestore support-ticket queries and reply visibility in the development environment after deployment.
+
 ## [0.24.8] - 2026-12-02
 
 ### Added
