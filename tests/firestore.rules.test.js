@@ -587,3 +587,31 @@ test("provider can delete an unpublished product but cannot delete a published p
   await assertSucceeds(deleteDoc(doc(db, "providerProducts/product-draft")));
   await assertFails(deleteDoc(doc(db, "providerProducts/product-live")));
 });
+
+
+test("provider can read their own reviews and reply only to approved reviews", async () => {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, "reviews/review-approved"), {
+      providerId: "provider-1", providerUid: "provider-1", customerUid: "customer-1",
+      orderId: "order-1", rating: 5, comment: "ممتاز", status: "approved",
+    });
+    await setDoc(doc(db, "reviews/review-pending"), {
+      providerId: "provider-1", providerUid: "provider-1", customerUid: "customer-1",
+      orderId: "order-2", rating: 4, comment: "جيد", status: "pending",
+    });
+  });
+  const providerDb = testEnv.authenticatedContext("provider-1").firestore();
+  const otherProviderDb = testEnv.authenticatedContext("provider-pending-1").firestore();
+  await assertSucceeds(getDoc(doc(providerDb, "reviews/review-approved")));
+  await assertSucceeds(updateDoc(doc(providerDb, "reviews/review-approved"), {
+    providerReply: "شكراً لثقتك بنا.", providerReplyAt: Date.now(),
+  }));
+  await assertFails(updateDoc(doc(providerDb, "reviews/review-pending"), {
+    providerReply: "رد قبل الاعتماد", providerReplyAt: Date.now(),
+  }));
+  await assertFails(updateDoc(doc(providerDb, "reviews/review-approved"), {
+    rating: 1, providerReply: "تعديل غير مسموح", providerReplyAt: Date.now(),
+  }));
+  await assertFails(getDoc(doc(otherProviderDb, "reviews/review-pending")));
+});
