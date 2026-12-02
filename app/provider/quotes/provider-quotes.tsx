@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { collection, getDocs, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { firebaseAuth, firestore } from "../../lib/firebase/client";
@@ -11,8 +11,7 @@ const money=(v:number)=>Number(v||0).toLocaleString("ar-SA",{maximumFractionDigi
 const quoteDate=(value:Quote["validUntil"])=>value instanceof Date?value:value?.toDate?.()||null;
 export default function ProviderQuotesPage(){
  const [uid,setUid]=useState("");const [providerId,setProviderId]=useState("");const [verified,setVerified]=useState(false);const [orders,setOrders]=useState<Order[]>([]);const [quotes,setQuotes]=useState<Quote[]>([]);
- const [quoteFilter,setQuoteFilter]=useState("all");const [now,setNow]=useState(0);const [selected,setSelected]=useState<Order|null>(null);const [lines,setLines]=useState<Line[]>([{id:"line-1",label:"",description:"",quantity:"1",unitPrice:""}]);const [discount,setDiscount]=useState("0");const [notes,setNotes]=useState("");const [validUntil,setValidUntil]=useState("");const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
- useEffect(()=>{setNow(Date.now());},[]);
+ const [quoteFilter,setQuoteFilter]=useState("all");const now=useSyncExternalStore((notify)=>{const timer=window.setInterval(notify,60_000);return ()=>window.clearInterval(timer);},()=>Date.now(),()=>0);const [selected,setSelected]=useState<Order|null>(null);const [lines,setLines]=useState<Line[]>([{id:"line-1",label:"",description:"",quantity:"1",unitPrice:""}]);const [discount,setDiscount]=useState("0");const [notes,setNotes]=useState("");const [validUntil,setValidUntil]=useState("");const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
  useEffect(()=>{const auth=firebaseAuth;const db=firestore;if(!auth||!db)return;return onAuthStateChanged(auth,async user=>{if(!user){setUid("");setProviderId("");return;}setUid(user.uid);try{const found=await getDocs(query(collection(db,"providers"),where("ownerUid","==",user.uid)));const p=found.docs.find(d=>d.data().status==="approved"&&d.data().active===true);if(!p){setMessage("لا يوجد ملف مقدم خدمة معتمد.");return;}const data=p.data();setProviderId(p.id);setVerified(data.verificationStatus==="verified"&&data.isVerified===true);}catch{setMessage("تعذر تحميل ملف مقدم الخدمة.");}});},[]);
  useEffect(()=>{const db=firestore;if(!db||!providerId)return;return onSnapshot(query(collection(db,"orders"),where("providerId","==",providerId)),s=>setOrders(s.docs.map(d=>({id:d.id,...d.data()} as Order))),()=>setMessage("تعذر تحميل الطلبات."));},[providerId]);
  useEffect(()=>{const db=firestore;if(!db||!uid)return;return onSnapshot(query(collection(db,"quotations"),where("providerUid","==",uid),orderBy("createdAt","desc")),s=>setQuotes(s.docs.map(d=>({id:d.id,...d.data()} as Quote))),()=>setMessage("تعذر تحميل سجل عروض الأسعار."));},[uid]);
