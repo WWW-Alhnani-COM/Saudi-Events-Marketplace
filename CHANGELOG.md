@@ -1,3 +1,14 @@
+## [0.24.22] - 2026-12-02
+
+### Fixed
+- Initialize provider account-settings loading from Firebase client availability and keep authentication-driven state updates inside the auth-state subscription callback, removing the React set-state-in-effect lint error without changing access checks or account behavior.
+- Include the authenticated UID in the business-profile snapshot effect dependencies so the ownership check always uses the current signed-in account.
+- Remove the unused providerId state from service management; service ownership and verification checks remain unchanged.
+
+### Validation
+- Re-run the CI workflow for booking lifecycle tests, Firestore rules tests, E2E checks, ESLint, and the production build.
+- No Firestore/Storage rules, user records, provider records, roles, permissions, deployment targets, or production resources are changed.
+
 ## [0.24.21] - 2026-12-02
 
 ### Improved
