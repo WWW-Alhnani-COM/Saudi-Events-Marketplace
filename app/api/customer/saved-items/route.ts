@@ -102,7 +102,7 @@ export async function POST(request: Request) {
 
     const quantity = Number(body.quantity);
     const pricingOptionId = safeText(body.pricingOptionId, 30);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000 || !/^\\d+$/.test(pricingOptionId)) {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000 || !/^\d+$/.test(pricingOptionId)) {
       return NextResponse.json({ error: "تحقق من خيار التسعير والكمية." }, { status: 400 });
     }
     const pricingOptions = Array.isArray(service.pricingOptions) ? service.pricingOptions as Array<{label?:unknown;unit?:unknown;price?:unknown}> : [];
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
     const customizations = body.customizations && typeof body.customizations === "object" && !Array.isArray(body.customizations)
       ? Object.fromEntries(Object.entries(body.customizations).slice(0, 30).map(([key, value]) => [safeText(key, 80), safeText(value, 300)]))
       : {};
-    if (!city || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000 || (eventDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(eventDate))) {
+    if (!city || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 100000 || (eventDate && !/^\d{4}-\d{2}-\d{2}$/.test(eventDate))) {
       return NextResponse.json({ error: "تحقق من المدينة وتاريخ المناسبة وعدد الضيوف." }, { status: 400 });
     }
 
