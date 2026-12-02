@@ -61,7 +61,7 @@ export function ProviderStandaloneChrome({page,children}:{page:string;children:R
    <div className="provider-standalone-content">{children}</div>
   </section>
   <nav className="provider-bottom-nav" aria-label="تنقل مقدم الخدمة">
-   {primary.map(([href,label,icon])=><Link key={href} href={href} className={href==="/provider/"+page||page==="new"&&href==="/provider/services"?"active":""}><Icon name={icon}/><small>{label==="الرئيسية"?"الرئيسية":label==="الطلبات والعروض"?"الطلبات":label.includes("الخدمات")?"الخدمات":"المحادثات"}</small></Link>)}
+   {primary.map(([href,label,icon])=><Link key={href} href={href} className={href==="/provider/"+page||page==="new"&&href==="/provider/services"?"active":""}><Icon name={icon}/><small>{label==="الرئيسية"?"الرئيسية":label==="الطلبات والحجوزات"?"الطلبات":label.includes("الخدمات")?"الخدمات":"المحادثات"}</small></Link>)}
    <Link href="/provider/more" className={page==="more"||!primary.some(([href])=>href==="/provider/"+page)?"active":""}><Icon name="more"/><small>المزيد</small></Link>
   </nav>
  </div>;
