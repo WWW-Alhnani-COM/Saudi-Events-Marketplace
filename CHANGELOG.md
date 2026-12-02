@@ -1,3 +1,14 @@
+## [0.24.10] - 2026-12-02
+
+### Added
+- Add a separate product image gallery with up to eight JPG, PNG, or WebP images, including per-image removal while editing.
+- Preserve compatibility with products that only have the legacy primary image fields.
+- Extend provider-owned product Firestore field allowlists to accept gallery metadata without changing server-controlled publication state.
+
+### Validation
+- Changes committed to the isolated provider-workspace development branch.
+- Render auto-deploy triggered; verify build and Firebase Storage/Firestore behavior before treating the gallery as production-ready.
+
 ## [0.24.9] - 2026-12-02
 
 ### Added
