@@ -1,3 +1,8 @@
+## [0.24.25] - 2026-12-02
+
+### Fixed
+- Align the provider service editor's media state type with the service media model so image/video metadata such as `mediaType`, `fileId`, and duration can be rendered and retained without TypeScript errors.
+
 ## [0.24.24] - 2026-12-02
 
 ### Added and Improved
