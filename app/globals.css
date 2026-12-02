@@ -2272,3 +2272,47 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
   .detail-service-gallery img,
   .detail-service-gallery video { height: 105px; }
 }
+
+.provider-category-groups {
+  display: grid;
+  gap: 12px;
+  margin-block: 14px;
+}
+.provider-category-group {
+  padding: 13px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.provider-category-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+.provider-category-main input { width: 18px; height: 18px; accent-color: var(--color-primary); }
+.provider-category-main strong { color: var(--color-primary); }
+.provider-category-main small {
+  margin-inline-start: auto;
+  color: var(--color-muted);
+  font-size: .78rem;
+}
+.provider-category-group .provider-category-grid {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.provider-selected-media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.provider-selected-media span {
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-muted);
+  background: var(--color-surface-muted);
+  font-size: .78rem;
+}
