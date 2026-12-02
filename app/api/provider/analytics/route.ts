@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAdminServices } from "../../../lib/firebase/admin-server";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   try {
     const token = (request.headers.get("authorization") || "").replace(/^Bearer /, "").trim();
