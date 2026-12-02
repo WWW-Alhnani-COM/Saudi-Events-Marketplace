@@ -1,6 +1,21 @@
 ## [0.24.5] - 2026-12-02
 
 ### Added
+- Complete business portfolio image uploads with per-file type and size validation and an eight-image limit.
+- Add independent service gallery image management, retaining separate service and product workspaces.
+- Add provider-controlled in-app notification preferences for orders, messages, quotations, reviews, and platform notices.
+
+### Security
+- Restrict provider portfolio and service gallery uploads to the authenticated owner, supported image formats, and a 5 MB per-file limit.
+- Permit account owners to update only their notification preference field in addition to the existing profile fields.
+
+### Validation
+- Render production build on the isolated development service is pending after the latest changes.
+- Firestore and Storage rules require deployment to the Firebase project before these new upload and preference permissions become active.
+
+## [0.24.5] - 2026-12-02
+
+### Added
 - Replace the basic provider services table with a dedicated service-management workspace, keeping it separate from the products workspace.
 - Add service editing for title, description, city, duration, quantity limits, service areas, and pricing options.
 - Add provider-controlled pause/reactivation for published services without allowing providers to change moderation status.
