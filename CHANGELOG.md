@@ -1,3 +1,23 @@
+## [0.24.0] - 2026-12-02
+
+### Added
+- Add a dedicated provider products workspace at `/provider/products`, separate from bookable service management.
+- Add product creation and editing with SKU, category, price, inventory quantity, variant options, and optional product image uploads.
+- Add provider-side product status filtering, pausing/reactivation for published products, and deletion of unpublished products.
+- Add owner-scoped Firestore rules for provider products; public reads are limited to active published products not paused by the provider.
+- Add a composite Firestore index for provider product listings and Storage upload restrictions for product images.
+- Add rule tests for product ownership, inventory updates, provider pausing, public visibility, and deletion boundaries.
+
+### Security and boundaries
+- Providers cannot self-publish products or alter moderation status; product publication remains administrator-controlled.
+- Published products cannot be deleted directly by providers; they can be paused pending administrator action.
+- Product creation and image upload require an approved and verified provider account.
+- No payment, checkout, external inventory, or third-party integration is activated.
+
+### Validation
+- Firebase configuration deploy status is tracked separately from the branch changes.
+- Product rules tests and application build are pending execution in the development environment.
+
 ## [0.23.8] - 2026-12-02
 
 ### Fixed
