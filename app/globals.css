@@ -1929,3 +1929,25 @@ html,body,button,input,select,textarea{font-family:"IBM Plex Sans Arabic","Noto 
  .provider-analytics-toolbar .provider-field{min-width:0}
  .provider-action-button{padding:7px 9px;font-size:.7rem}
 }
+
+.provider-route-error{min-height:62vh;display:grid;place-items:center;padding:clamp(18px,4vw,42px)}
+.provider-route-error-card{width:min(100%,620px);margin:0;text-align:center;padding:clamp(22px,4vw,38px);border:1px solid var(--color-border,#e5e9e6);box-shadow:0 14px 40px rgba(23,54,43,.07)}
+.provider-route-error-card h1{margin:0 0 10px;color:var(--color-primary,#173c30);font-size:1.35rem}
+.provider-route-error-card p{margin:0 auto 18px;max-width:480px;color:var(--color-muted,#748078);line-height:1.9}
+.provider-route-error-card .provider-form-actions{justify-content:center}
+.provider-workspace-search{flex:1 1 260px;min-width:0;min-height:46px;padding:10px 14px;border:1px solid var(--color-border-strong,#d7dfd9);border-radius:11px;background:#fff;color:var(--color-text,#243b31);font:inherit;font-size:.84rem}
+.provider-workspace-status-select{min-width:145px;min-height:42px;padding:8px 11px;border:1px solid var(--color-border-strong,#d7dfd9);border-radius:10px;background:#fff;color:var(--color-text,#243b31);font:inherit;font-size:.8rem}
+.provider-workspace-search:focus,.provider-workspace-status-select:focus{outline:none;border-color:var(--color-primary,#176b50);box-shadow:0 0 0 3px rgba(23,107,80,.11)}
+.provider-request-actions{display:flex;gap:7px;flex-wrap:wrap;min-width:150px}
+.provider-quotation-revisions{margin-top:24px;padding-top:18px;border-top:1px solid var(--color-border,#e5e9e6)}
+.provider-quotation-revisions h2{margin:0 0 12px;color:var(--color-primary,#173c30);font-size:1rem}
+.provider-verification-profile .provider-document-list{display:grid;gap:10px}
+.provider-verification-profile .provider-document-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid var(--color-border,#e5e9e6);border-radius:11px;background:#fff}
+.provider-verification-profile .provider-document-list>div>div{display:grid;gap:4px;min-width:0}
+.provider-verification-profile .provider-document-list small{overflow-wrap:anywhere;color:var(--color-muted,#748078)}
+@media(max-width:600px){
+ .provider-route-error{min-height:55vh;padding:14px}
+ .provider-route-error-card .provider-form-actions{display:grid;grid-template-columns:1fr;width:100%}
+ .provider-workspace-search,.provider-workspace-status-select{width:100%;min-width:0}
+ .provider-request-actions{min-width:0}
+}
