@@ -1,3 +1,20 @@
+## [0.24.1] - 2026-12-02
+
+### Added
+- Add a provider customer workspace that derives a searchable customer directory from the provider's own order records.
+- Add a provider reviews workspace with review statistics, moderation status visibility, and replies to approved reviews.
+- Extend provider navigation with dedicated Customers and Reviews sections.
+- Permit a provider to read reviews belonging to their own provider profile and reply only to approved reviews, without changing ratings or moderation status.
+- Add a composite Firestore index for provider review history and security-rule tests for review ownership and reply restrictions.
+
+### Boundaries
+- Customer contact details are shown only when already present in orders readable by that provider; no unrestricted user directory access is added.
+- Providers cannot create, approve, reject, or edit customer ratings.
+- Replies are internal platform data; no external messaging integration is enabled.
+
+### Validation
+- Firestore emulator tests and the Render development build are pending confirmation.
+
 ## [0.24.0] - 2026-12-02
 
 ### Added
