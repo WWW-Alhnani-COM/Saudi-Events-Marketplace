@@ -1,3 +1,14 @@
+## [0.24.8] - 2026-12-02
+
+### Added
+- Add review status filters for provider review management.
+- Allow providers to edit an existing reply to an approved review while preserving the existing Firestore owner and field-level restrictions.
+- Keep review replies limited to the existing 1,000-character validation and approved reviews only.
+
+### Validation
+- Development deployment triggered for the review management update.
+- Runtime review-reply behavior and role-based access remain to be verified against the development Firebase project.
+
 ## [0.24.7] - 2026-12-02
 
 ### Fixed
