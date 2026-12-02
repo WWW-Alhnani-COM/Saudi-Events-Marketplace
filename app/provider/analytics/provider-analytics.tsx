@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { collection, getDocs, onSnapshot, query, where } from "firebase/firestore";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -8,8 +8,7 @@ import { ProviderStandaloneChrome } from "../provider-standalone-chrome";
 type Order={id:string;status?:string;eventType?:string;createdAt?:{toDate?:()=>Date};total?:number;estimatedTotal?:number};
 const statusNames:Record<string,string>={new:"جديد",pending:"قيد المراجعة",accepted:"مقبول",confirmed:"مؤكد",in_progress:"قيد التنفيذ",completed:"مكتمل",cancelled:"ملغي",rejected:"مرفوض"};
 export default function ProviderAnalyticsPage(){
- const [providerId,setProviderId]=useState("");const [orders,setOrders]=useState<Order[]>([]);const [message,setMessage]=useState("");const [period,setPeriod]=useState("all");const [now,setNow]=useState(0);
- useEffect(()=>{setNow(Date.now());},[]);
+ const [providerId,setProviderId]=useState("");const [orders,setOrders]=useState<Order[]>([]);const [message,setMessage]=useState("");const [period,setPeriod]=useState("all");const now=useSyncExternalStore((notify)=>{const timer=window.setInterval(notify,60_000);return ()=>window.clearInterval(timer);},()=>Date.now(),()=>0);
  useEffect(()=>{const auth=firebaseAuth;const db=firestore;if(!auth||!db)return;return onAuthStateChanged(auth,async user=>{if(!user){setProviderId("");return;}try{const providers=await getDocs(query(collection(db,"providers"),where("ownerUid","==",user.uid)));const p=providers.docs.find(d=>d.data().status==="approved"&&d.data().active===true);if(p)setProviderId(p.id);else setMessage("لا يوجد ملف مقدم خدمة معتمد.");}catch{setMessage("تعذر تحميل بيانات مقدم الخدمة.");}});},[]);
  useEffect(()=>{const db=firestore;if(!db||!providerId)return;return onSnapshot(query(collection(db,"orders"),where("providerId","==",providerId)),s=>setOrders(s.docs.map(d=>({id:d.id,...d.data()} as Order))),()=>setMessage("تعذر تحميل بيانات التحليلات."));},[providerId]);
  const filteredOrders=useMemo(()=>{if(period==="all"||!now)return orders;const days=Number(period);const cutoff=now-days*86400000;return orders.filter(o=>{const created=o.createdAt?.toDate?.().getTime();return created!==undefined&&created>=cutoff&&created<=now;});},[orders,period,now]);
