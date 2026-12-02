@@ -615,3 +615,22 @@ test("provider can read their own reviews and reply only to approved reviews", a
   }));
   await assertFails(getDoc(doc(otherProviderDb, "reviews/review-pending")));
 });
+
+
+test("provider can pause a published service without changing its moderation state", async () => {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "services/provider-published-service"), {
+      ownerUid: "provider-1", providerId: "provider-1", title: "Published service",
+      slug: "published-service", status: "published", active: true,
+      categoryId: "hospitality", city: "Riyadh", description: "Service",
+      pricingOptions: [], createdAt: Date.now(), updatedAt: Date.now(),
+    });
+  });
+  const db = testEnv.authenticatedContext("provider-1").firestore();
+  await assertSucceeds(updateDoc(doc(db, "services/provider-published-service"), {
+    providerPaused: true, updatedAt: Date.now(),
+  }));
+  await assertFails(updateDoc(doc(db, "services/provider-published-service"), {
+    status: "pending", active: false, providerPaused: false, updatedAt: Date.now(),
+  }));
+});
