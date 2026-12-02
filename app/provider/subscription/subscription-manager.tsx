@@ -11,7 +11,7 @@ const statuses:Record<string,string>={pending_payment:"بانتظار الدفع
 export default function ProviderSubscriptionManager(){
  const [uid,setUid]=useState("");const [items,setItems]=useState<Subscription[]>([]);const [message,setMessage]=useState("");
  useEffect(()=>{if(!firebaseAuth)return;return onAuthStateChanged(firebaseAuth,user=>{if(!user){setUid("");return;}setUid(user.uid);});},[]);
- useEffect(()=>{if(!uid||!firestore)return;return onSnapshot(query(collection(firestore,"subscriptions"),where("ownerUid","==",uid),orderBy("createdAt","desc")),s=>setItems(s.docs.map(d=>({id:d.id,...d.data()} as Subscription))),()=>setMessage("تعذر تحميل سجل الاشتراكات. تحقق من صلاحيات القراءة والفهرس.");},[uid]);
+ useEffect(()=>{if(!uid||!firestore)return;return onSnapshot(query(collection(firestore,"subscriptions"),where("ownerUid","==",uid),orderBy("createdAt","desc")),s=>setItems(s.docs.map(d=>({id:d.id,...d.data()} as Subscription))),()=>setMessage("تعذر تحميل سجل الاشتراكات. تحقق من صلاحيات القراءة والفهرس."));},[uid]);
  const active=items.find(x=>x.status==="active");
  return <ProviderStandaloneChrome page="subscription"><main className="provider-standalone-page" dir="rtl" style={{maxWidth:1050,margin:"0 auto",padding:"24px 20px 48px"}}><header><small>الخطة والخدمات المتاحة</small><h1>الاشتراكات</h1><p>راجع حالة اشتراك نشاطك وسجل الاشتراكات السابقة.</p></header>
  <aside role="note" style={{padding:16,border:"1px solid #d9a441",borderRadius:12,margin:"16px 0"}}><strong>تنبيه بخصوص الدفع</strong><p>لا توجد بوابة دفع إلكتروني مرتبطة حالياً. أي حالة دفع أو تفعيل تظهر هنا تُدار يدوياً من الإدارة، ولا يتم تحصيل الأموال عبر هذه الصفحة.</p></aside>
