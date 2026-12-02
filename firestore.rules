@@ -140,7 +140,8 @@ service cloud.firestore {
     }
 
     match /services/{serviceId} {
-      allow read: if (resource.data.status == 'published' && resource.data.active == true)
+      allow read: if (resource.data.status == 'published' && resource.data.active == true
+          && (!('providerPaused' in resource.data) || resource.data.providerPaused != true))
         || (signedIn() && resource.data.ownerUid == request.auth.uid)
         || isAdmin();
       allow create: if signedIn()
@@ -166,8 +167,9 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'title', 'slug', 'description', 'categoryId', 'city',
             'serviceAreas', 'pricingOptions', 'subcategoryId', 'subcategory', 'eventTypes', 'minimumQuantity',
-            'maximumQuantity', 'media', 'duration', 'options', 'updatedAt'
-          ]));
+            'maximumQuantity', 'media', 'duration', 'options', 'providerPaused', 'updatedAt'
+          ])
+          && (!('providerPaused' in request.resource.data) || request.resource.data.providerPaused is bool));
       allow delete: if isAdmin()
         || (signedIn() && resource.data.ownerUid == request.auth.uid
           && isProviderApproved(resource.data.providerId)
