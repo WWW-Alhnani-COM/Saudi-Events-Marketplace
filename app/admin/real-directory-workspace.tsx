@@ -150,6 +150,7 @@ export function RealDirectoryWorkspace({ page }: { page: "providers" | "customer
           commercialRegisterNumber: provider.commercialRegisterNumber,
           email: provider.email, phone: provider.phone, city: provider.city,
           categories: provider.categories, categoryAssignments: provider.categoryAssignments, categoryKeys: provider.categoryAssignments.flatMap(item => item.subcategoryIds.map(id => item.categoryId + ":" + id)), categoryIds: provider.categoryAssignments.flatMap(item => [item.categoryId, ...item.subcategoryIds]), accountType: provider.accountType === "شركة / مؤسسة" ? "business" : "individual",
+          description: String(provider.description || ""), logoUrl: String(provider.logoUrl || ""),
           status: "approved", active: true, verificationStatus: "pending_manual_review",
           createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
         }, { merge: true });
