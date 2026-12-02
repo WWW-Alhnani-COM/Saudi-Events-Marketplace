@@ -1,3 +1,18 @@
+## [0.24.6] - 2026-12-02
+
+### Added
+- Add a dedicated provider subscription history page showing recorded plans, periods, amounts, and statuses.
+- Add a clear support path for subscription and renewal requests; plan pricing and activation remain controlled by administrators.
+- Apply saved in-app notification display preferences to the provider inbox without claiming to suppress server-side notification creation.
+
+### Updated
+- Add independent service gallery uploads and removal from the visible gallery, with an eight-image limit.
+- Keep subscription, finance, and payment states explicitly manual/demo until an approved payment integration is connected.
+
+### Validation
+- Latest Render development deployment and Firebase Rules emulator validation are pending.
+- Firebase Firestore and Storage rules must be deployed separately before the newly added client-side permissions are effective.
+
 ## [0.24.5] - 2026-12-02
 
 ### Added
