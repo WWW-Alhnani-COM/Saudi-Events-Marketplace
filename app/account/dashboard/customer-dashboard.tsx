@@ -100,6 +100,8 @@ function CustomerDashboardContent() {
   const [publishedOffers, setPublishedOffers] = useState<Row[]>([]);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [discoveryLoading, setDiscoveryLoading] = useState(true);
+  const [servicesDiscoveryError, setServicesDiscoveryError] = useState("");
+  const [providersDiscoveryError, setProvidersDiscoveryError] = useState("");
   const requestedSection = searchParams.get("section") || "";
   const active = pathname.endsWith("/services") ? "services"
     : pathname.endsWith("/providers") ? "providers"
@@ -182,13 +184,13 @@ function CustomerDashboardContent() {
   useEffect(() => {
     let active = true;
     async function loadDiscovery() {
-      try {
-        const [rows, profileSnapshot] = await Promise.all([
-          getPublishedServices(),
-          firestore ? getDocs(query(collection(firestore, "publicProviderProfiles"), where("isPublic", "==", true))) : Promise.resolve(null),
-        ]);
-        if (!active) return;
-        const mapped = rows.map((row) => {
+      const [servicesResult, profilesResult] = await Promise.allSettled([
+        getPublishedServices(),
+        firestore ? getDocs(query(collection(firestore, "publicProviderProfiles"), where("isPublic", "==", true))) : Promise.resolve(null),
+      ]);
+      if (!active) return;
+      if (servicesResult.status === "fulfilled") {
+        const mapped = servicesResult.value.map((row) => {
           const pricing = Array.isArray(row.pricingOptions) ? row.pricingOptions : [];
           const first = pricing[0] || {};
           const media = Array.isArray(row.media) ? row.media as Array<{url?:string;mediaType?:string}> : [];
@@ -204,16 +206,25 @@ function CustomerDashboardContent() {
             videoUrl: String(media.find(item => item.mediaType === "video")?.url || ""),
           };
         }).filter(item => item.title && item.slug);
-        const profiles = profileSnapshot
-          ? profileSnapshot.docs.map(item => ({ id: item.id, ...item.data() } as PublicProviderProfile))
+        setDiscoveryServices(mapped);
+        setServicesDiscoveryError("");
+      } else {
+        setDiscoveryServices([]);
+        setServicesDiscoveryError(servicesResult.reason instanceof Error ? servicesResult.reason.message : "تعذر تحميل الخدمات المنشورة.");
+      }
+      if (profilesResult.status === "fulfilled") {
+        const snapshot = profilesResult.value;
+        const profiles = snapshot
+          ? snapshot.docs.map(item => ({ id: item.id, ...item.data() } as PublicProviderProfile))
               .filter(item => item.isPublic === true && item.providerId && item.businessName)
           : [];
-        setDiscoveryServices(mapped);
         setProviderProfiles(profiles);
-        setDiscoveryLoading(false);
-      } catch {
-        if (active) setDiscoveryLoading(false);
+        setProvidersDiscoveryError("");
+      } else {
+        setProviderProfiles([]);
+        setProvidersDiscoveryError(profilesResult.reason instanceof Error ? profilesResult.reason.message : "تعذر تحميل مقدمي الخدمات.");
       }
+      setDiscoveryLoading(false);
     }
     void loadDiscovery();
     return () => { active = false; };
@@ -466,7 +477,7 @@ function CustomerDashboardContent() {
             </section>
             <section className="customer-panel customer-discovery-panel">
               <div className="customer-panel-head"><div><span className="customer-kicker">اكتشف خيارات تناسب مناسبتك</span><h2>خدمات مميزة</h2></div><Link href="/account/dashboard/services">عرض جميع الخدمات ←</Link></div>
-              {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل الخدمات المنشورة...</p> : discoveryServices.length ? <div className="customer-discovery-grid">
+              {servicesDiscoveryError ? <p className="customer-discovery-empty" role="alert">تعذر تحميل الخدمات: {servicesDiscoveryError}</p> : discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل الخدمات المنشورة...</p> : discoveryServices.length ? <div className="customer-discovery-grid">
                 {discoveryServices.slice(0, 4).map((service) => <article className="customer-discovery-card customer-discovery-card-media" key={service.id}>
                   {service.imageUrl ? <img src={service.imageUrl} alt={service.title} loading="lazy"/> : service.videoUrl ? <video src={service.videoUrl} controls preload="metadata"/> : <div className="customer-discovery-image-placeholder">✦</div>}
                   <span className="customer-discovery-tag">{service.category || "خدمات المناسبات"}{service.subcategory ? " · "+service.subcategory : ""}</span><h3>{service.title}</h3>
@@ -478,7 +489,7 @@ function CustomerDashboardContent() {
             <section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">اختيارات الإدارة</span><h2>مقدمو الخدمات المميزون</h2></div><Link href="/account/dashboard/services">استكشف الخدمات ←</Link></div>{discoveryProviders.some(x=>x.featured)?<div className="customer-provider-grid">{discoveryProviders.filter(x=>x.featured).slice(0,4).map(provider=><article className="customer-provider-card customer-provider-card-rich" key={provider.id}>{provider.logoUrl?<img className="customer-provider-avatar-image" src={provider.logoUrl} alt={provider.name} loading="lazy"/>:<span className="customer-provider-avatar">{provider.name.slice(0,1)||"م"}</span>}<div><h3>{provider.name}</h3><p>{provider.city||"المملكة العربية السعودية"} · {provider.count} خدمات</p></div><Link href={"/providers/"+encodeURIComponent(provider.id)}>الملف الشخصي</Link></article>)}</div>:<p className="customer-discovery-empty">ستظهر هنا حسابات مقدمي الخدمات التي تميزها الإدارة.</p>}</section><section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">الأكثر طلباً</span><h2>الخدمات الأكثر طلباً</h2></div></div>{discoveryServices.some(x=>x.popularityCount>0)?<div className="customer-discovery-grid">{[...discoveryServices].filter(x=>x.popularityCount>0).sort((a,b)=>b.popularityCount-a.popularityCount).slice(0,4).map(service=><article className="customer-discovery-card customer-discovery-card-media" key={service.id}>{service.imageUrl?<img src={service.imageUrl} alt={service.title} loading="lazy"/>:service.videoUrl?<video src={service.videoUrl} controls preload="metadata"/>:<div className="customer-discovery-image-placeholder">✦</div>}<span className="customer-discovery-tag">{service.category}</span><h3>{service.title}</h3><p>{service.popularityCount.toLocaleString("ar-SA")} طلبات</p><Link href={"/services/"+encodeURIComponent(service.slug)}>تفاصيل الخدمة</Link></article>)}</div>:<p className="customer-discovery-empty">ستظهر الخدمات الأكثر طلباً عند توفر إحصاءات الطلبات المنشورة للخدمات.</p>}</section>{publishedOffers.length>0&&<section className="customer-panel customer-discovery-panel"><div className="customer-panel-head"><div><span className="customer-kicker">عروض المنصة</span><h2>العروض والباقات</h2></div></div><div className="customer-event-shortcuts">{publishedOffers.slice(0,6).map(offer=><article key={offer.id}><strong>{String(offer.title||"عرض خاص")}</strong><p>{String(offer.description||"")}</p></article>)}</div></section>}
             <section className="customer-panel customer-discovery-panel">
               <div className="customer-panel-head"><div><span className="customer-kicker">تعرّف على شركاء مناسبتك</span><h2>مقدمو الخدمات</h2></div><Link href="/account/dashboard/providers">عرض جميع مقدمي الخدمات ←</Link></div>
-              {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل مقدمي الخدمات...</p> : discoveryProviders.length ? <div className="customer-provider-grid">
+              {providersDiscoveryError ? <p className="customer-discovery-empty" role="alert">تعذر تحميل مقدمي الخدمات: {providersDiscoveryError}</p> : discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل مقدمي الخدمات...</p> : discoveryProviders.length ? <div className="customer-provider-grid">
                 {discoveryProviders.slice(0, 4).map((provider) => <article className="customer-provider-card customer-provider-card-rich" key={provider.id}>
                   {provider.logoUrl ? <img className="customer-provider-avatar-image" src={provider.logoUrl} alt={provider.name} loading="lazy"/> : <span className="customer-provider-avatar">{provider.name.slice(0, 1) || "م"}</span>}
                   <div><h3>{provider.name}</h3><p>{provider.city || "المملكة العربية السعودية"} · {provider.count} خدمات منشورة</p>{provider.categories.slice(0,3).map(category=><small key={category}>{category}</small>)}</div>
@@ -500,7 +511,7 @@ function CustomerDashboardContent() {
           </section>}
           {active === "providers" && <section className="customer-panel customer-full-discovery">
             <div className="customer-panel-head"><div><span className="customer-kicker">تعرّف على شركاء مناسبتك</span><h2>مقدمو الخدمات</h2></div><span className="customer-count">{discoveryProviders.length} مقدم خدمة</span></div>
-            {discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل مقدمي الخدمات...</p> : discoveryProviders.length ? <div className="customer-provider-grid customer-provider-grid-full">
+            {providersDiscoveryError ? <p className="customer-discovery-empty" role="alert">تعذر تحميل مقدمي الخدمات: {providersDiscoveryError}</p> : discoveryLoading ? <p className="customer-discovery-empty">جارٍ تحميل مقدمي الخدمات...</p> : discoveryProviders.length ? <div className="customer-provider-grid customer-provider-grid-full">
               {discoveryProviders.map(provider => <article className="customer-provider-card customer-provider-card-rich" key={provider.id}>
                 {provider.logoUrl ? <img className="customer-provider-avatar-image" src={provider.logoUrl} alt={provider.name} loading="lazy"/> : <span className="customer-provider-avatar">{provider.name.slice(0, 1) || "م"}</span>}
                 <div><h3>{provider.name}</h3><p>{provider.city || "المملكة العربية السعودية"} · {provider.count} خدمات منشورة</p>{provider.categories.slice(0,4).map(category=><small key={category}>{category}</small>)}</div>
