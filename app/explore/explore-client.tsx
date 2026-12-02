@@ -161,13 +161,13 @@ export function ExploreClient() {
   }, [query, category, city, sort, maxPrice, services]);
 
   const providerCards = useMemo(() => {
-    type ProviderCard = { id: string; name: string; city: string; logoUrl: string; description: string; services: MarketplaceService[]; categories: Set<string> };
+    type ProviderCard = { id: string; name: string; city: string; logoUrl: string; description: string; serviceAreas: string[]; services: MarketplaceService[]; categories: Set<string> };
     const grouped = new Map<string, ProviderCard>();
     providerProfiles.forEach(profile => {
       const id = profile.providerId || profile.id;
       grouped.set(id, {
         id, name: profile.businessName, city: profile.city || "",
-        logoUrl: profile.logoUrl || "", description: profile.description || "",
+        logoUrl: profile.logoUrl || "", description: profile.description || "", serviceAreas: profile.serviceAreas || [],
         services: [], categories: new Set((profile.categories || []).filter(Boolean)),
       });
     });
@@ -198,8 +198,14 @@ export function ExploreClient() {
         if (isSaved && favoriteDocs[slug]) {
           await deleteDoc(doc(firestore, "customerFavorites", favoriteDocs[slug]));
         } else if (!isSaved) {
+          const selected = services.find(item => item.slug === slug);
           await addDoc(collection(firestore, "customerFavorites"), {
-            ownerUid: customerUid, serviceSlug: slug, createdAt: serverTimestamp(),
+            ownerUid: customerUid, serviceSlug: slug,
+            serviceId: selected ? (selected as MarketplaceService & {id?:string}).id || "" : "",
+            serviceTitle: selected?.title || "",
+            providerName: selected?.provider || "",
+            serviceImageUrl: selected ? (selected as MarketplaceService & {imageUrl?:string}).imageUrl || "" : "",
+            createdAt: serverTimestamp(),
           });
         }
       } catch {
