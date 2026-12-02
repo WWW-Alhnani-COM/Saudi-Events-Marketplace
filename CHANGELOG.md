@@ -10,6 +10,8 @@
 ### Regression Coverage
 - Add Firestore rules tests for legacy product updates that initialize a missing pause flag.
 - Add Firestore rules tests confirming pending providers can update allowed personal settings without changing their account role.
+- Add a Firebase Emulator-backed provider E2E flow covering dashboard metrics, business-profile updates, service editing, legacy-product editing, account phone validation, and mobile bottom navigation.
+- Extend isolated E2E seed data with an approved/verified provider, a managed service, and a legacy product without the pause field.
 
 ### Security and Boundaries
 - No Firestore or Storage security rules were changed.
