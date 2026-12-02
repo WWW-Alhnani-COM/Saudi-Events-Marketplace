@@ -4,14 +4,14 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { onAuthStateChanged } from "firebase/auth";
 import { addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { firebaseAuth, firebaseStorage, firestore } from "../../lib/firebase/client";
+import { firebaseAuth, firestore } from "../../lib/firebase/client";
+import { uploadProviderMedia } from "../../lib/media/imagekit-upload";
 import { ProviderStandaloneChrome } from "../provider-standalone-chrome";
 
 type Product = {
   id: string; ownerUid: string; providerId: string; title: string; description: string;
   sku: string; category: string; price: number; stock: number; status: string;
-  active: boolean; providerPaused?: boolean; imageUrl?: string; imageStoragePath?: string; images?: Array<{url:string;storagePath:string}>;
+  active: boolean; providerPaused?: boolean; imageUrl?: string; imageStoragePath?: string; imageKitFileId?: string; images?: Array<{url:string;storagePath:string;fileId?:string;mediaType?:"image"|"video"}>;
   variants?: Array<{ name: string; value: string; sku?: string; priceDelta?: number; stock?: number }>;
 };
 const money = (value: number) => Number(value || 0).toLocaleString("ar-SA", { maximumFractionDigits: 2 }) + " ر.س";
@@ -101,26 +101,32 @@ export default function ProviderProductsPage() {
     if (gallery.length + galleryFiles.length > 8 || galleryFiles.some(file => file.size > 5*1024*1024 || !["image/jpeg","image/png","image/webp"].includes(file.type))) { setMessage("يسمح بثماني صور كحد أقصى، بصيغ JPG أو PNG أو WebP وبحجم 5 ميجابايت للصورة."); return; }
     setBusy(true); setMessage("");
     try {
+      const user = firebaseAuth?.currentUser;
+      if ((image || galleryFiles.length) && !user) throw new Error("سجّل الدخول مجدداً قبل رفع الصور.");
       let imageUrl: string | undefined;
       let imageStoragePath: string | undefined;
+      let imageKitFileId: string | undefined;
       if (image) {
-        if (!firebaseStorage || image.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(image.type)) {
+        if (image.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(image.type)) {
           throw new Error("صورة المنتج يجب أن تكون JPG أو PNG أو WebP وبحجم لا يتجاوز 5 ميجابايت.");
         }
-        const safeName = image.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-        const target = ref(firebaseStorage, "provider-products/" + uid + "/" + Date.now() + "-" + safeName);
-        await uploadBytes(target, image, { contentType: image.type });
-        imageUrl = await getDownloadURL(target);
-        imageStoragePath = target.fullPath;
+        const uploadedImage = await uploadProviderMedia(image, user!);
+        imageUrl = uploadedImage.url;
+        imageStoragePath = uploadedImage.filePath;
+        imageKitFileId = uploadedImage.fileId;
       }
-      const uploaded:Array<{url:string;storagePath:string}>=[];
-      for(const file of galleryFiles){if(!firebaseStorage)throw new Error("خدمة تخزين الملفات غير مهيأة.");const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"-");const target=ref(firebaseStorage,"provider-products/"+uid+"/gallery-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+safe);await uploadBytes(target,file,{contentType:file.type});uploaded.push({url:await getDownloadURL(target),storagePath:target.fullPath});}
+      const uploaded:Array<{url:string;storagePath:string;fileId:string;mediaType:"image"}>=[];
+      for(const file of galleryFiles){
+        if(file.size>5*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("صور المنتج يجب أن تكون JPG أو PNG أو WebP وبحجم لا يتجاوز 5 ميجابايت.");
+        const result=await uploadProviderMedia(file,user!);
+        uploaded.push({url:result.url,storagePath:result.filePath,fileId:result.fileId,mediaType:"image"});
+      }
       const payload = {
         title: title.trim(), description: description.trim(), sku: sku.trim(), category: category.trim(),
         price: numericPrice, stock: numericStock, variants, images:[...gallery,...uploaded],
         // Older product records may not contain this field; always send a valid boolean for Firestore rules.
         providerPaused: editing ? editingProviderPaused : false,
-        ...(imageUrl ? { imageUrl, imageStoragePath } : {}),
+        ...(imageUrl ? { imageUrl, imageStoragePath, imageKitFileId } : {}),
         updatedAt: serverTimestamp(),
       };
       if (editing) await updateDoc(doc(firestore, "providerProducts", editing), payload);
