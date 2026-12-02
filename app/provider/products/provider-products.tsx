@@ -44,8 +44,8 @@ export default function ProviderProductsPage() {
     const auth = firebaseAuth; const db = firestore;
     if (!auth || !db) return;
     return onAuthStateChanged(auth, async user => {
-      if (!user) { setUid(""); setProviderId(""); setMessage("سجّل الدخول بحساب مقدم الخدمة."); return; }
-      setUid(user.uid);
+      if (!user) { setUid(""); setProviderId(""); setProviderName(""); setVerified(false); setItems([]); setMessage("سجّل الدخول بحساب مقدم الخدمة."); return; }
+      setUid(user.uid); setProviderId(""); setProviderName(""); setVerified(false); setItems([]); setEditing("");
       try {
         const result = await getDocs(query(collection(db, "providers"), where("ownerUid", "==", user.uid)));
         const match = result.docs.find(entry => entry.data().status === "approved" && entry.data().active === true);
@@ -71,7 +71,7 @@ export default function ProviderProductsPage() {
     setEditing(""); setEditingProviderPaused(false); setTitle(""); setDescription(""); setSku(""); setCategory(""); setPrice(""); setStock("0"); setVariantsText(""); setImage(null); setGallery([]); setGalleryFiles([]);
   }
   function startEdit(item: Product) {
-    setEditing(item.id); setEditingProviderPaused(item.providerPaused === true); setTitle(item.title); setDescription(item.description); setSku(item.sku);
+    setEditing(item.id); setEditingProviderPaused(item.providerPaused === true); setImage(null); setTitle(item.title); setDescription(item.description); setSku(item.sku);
     setCategory(item.category); setPrice(String(item.price)); setStock(String(item.stock));
     setVariantsText((item.variants || []).map(v => [v.name, v.value, v.sku || "", v.priceDelta ?? 0, v.stock ?? 0].join("|")).join("\n"));
     setGallery(item.images || (item.imageUrl ? [{url:item.imageUrl,storagePath:item.imageStoragePath||""}] : [])); setGalleryFiles([]);
