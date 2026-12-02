@@ -8,6 +8,8 @@ const sections=[
  ["/provider/profile","الملف والوثائق","profile"],
  ["/provider/services","إدارة الخدمات","services"],
  ["/provider/products","إدارة المنتجات","products"],
+ ["/provider/customers","العملاء","customers"],
+ ["/provider/reviews","التقييمات والمراجعات","reviews"],
  ["/provider/services/new","إضافة خدمة","new"],
  ["/provider/requests","الطلبات والعروض","orders"],
  ["/provider/availability","المواعيد والتوافر","calendar"],
@@ -34,6 +36,8 @@ function Icon({name}:{name:string}){
   new:<><path d="M12 5v14M5 12h14"/></>,
   subscription:<><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></>,
   products:<><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 7.5 7.5 4 7.5-4M12 12v9"/></>,
+  customers:<><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5"/></>,
+  reviews:<><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></>,
  };
  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name]||shapes.more}</svg>;
 }
