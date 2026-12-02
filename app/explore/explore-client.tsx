@@ -294,7 +294,7 @@ export function ExploreClient() {
                 <div><h2>{view === "services" ? "الخدمات المتاحة" : "مقدمو الخدمات"}</h2><p>{loading ? "جارٍ تحميل البيانات المنشورة..." : view === "services" ? `تم العثور على ${filtered.length} خدمة منشورة` : `تم العثور على ${providerCards.length} ملف مقدم خدمة منشور`}</p></div>
                 <span className="results-badge">{favorites.length} مفضلة</span>
               </div>
-              {loading ? <div className="empty-results"><h3>جارٍ تحميل البيانات...</h3></div> : loadError ? <div className="empty-results"><h3>تعذر تحميل البيانات</h3><p>{loadError}</p></div> : view === "providers" ? (
+              {loading ? <div className="empty-results page-loading-state" role="status"><span className="loading-spinner" aria-hidden="true"/><span>جارٍ تحميل الخدمات ومقدمي الخدمات...</span></div> : loadError ? <div className="empty-results"><h3>تعذر تحميل البيانات</h3><p>{loadError}</p></div> : view === "providers" ? (
                 providerCards.length ? <div className="provider-discovery-grid">
                   {providerCards.map((provider) => (
                     <Link className="provider-discovery-card provider-discovery-card-rich" key={provider.id} href={`/providers/${encodeURIComponent(provider.id)}`}>
