@@ -65,6 +65,20 @@ export function AvailabilityManager() {
     return () => { active = false; };
   }, [providerId, date]);
 
+  function validateSchedule(): string | null {
+    if (!isAvailable) return null;
+    if (!slots.length) return "أضف فترة زمنية واحدة على الأقل أو اجعل اليوم غير متاح.";
+    const normalized = slots.map(slot => ({ start: slot.start, end: slot.end }));
+    if (normalized.some(slot => !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.end) || slot.start >= slot.end)) {
+      return "تحقق من أوقات البداية والنهاية لكل فترة؛ يجب أن تكون النهاية بعد البداية.";
+    }
+    normalized.sort((a, b) => a.start.localeCompare(b.start));
+    for (let index = 1; index < normalized.length; index++) {
+      if (normalized[index].start < normalized[index - 1].end) return "الفترات الزمنية متداخلة. عدّلها بحيث لا تتداخل.";
+    }
+    return null;
+  }
+
   async function applyRange() {
     const user = firebaseAuth?.currentUser;
     if (!user || !providerId) { setRangeMessage("يلزم تسجيل الدخول بحساب مقدم خدمة موثّق."); return; }
@@ -72,6 +86,8 @@ export function AvailabilityManager() {
     const end = new Date(repeatTo + "T12:00:00");
     const days = Math.floor((end.getTime() - start.getTime()) / 86400000) + 1;
     if (!Number.isFinite(days) || days < 1 || days > 90 || !weekdays.length) { setRangeMessage("اختر نطاقاً صحيحاً لا يتجاوز 90 يوماً وحدد أيام الأسبوع."); return; }
+    const scheduleError = validateSchedule();
+    if (scheduleError) { setRangeMessage(scheduleError); return; }
     setRangeBusy(true); setRangeMessage("");
     try {
       const token = await user.getIdToken();
@@ -100,6 +116,8 @@ export function AvailabilityManager() {
   async function save() {
     const user = firebaseAuth?.currentUser;
     if (!user || !providerId) { setMessage("يلزم تسجيل الدخول بحساب مقدم خدمة موثّق."); return; }
+    const scheduleError = validateSchedule();
+    if (scheduleError) { setMessage(scheduleError); return; }
     setBusy(true); setMessage("");
     try {
       const token = await user.getIdToken();
@@ -125,7 +143,7 @@ export function AvailabilityManager() {
       </div>
       <section className="provider-panel" style={{ display: "grid", gap: 18 }}>
         <div>
-          <h2>التقويم الشهري</h2>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}><h2>التقويم الشهري</h2><div style={{display:"flex",alignItems:"center",gap:8}}><button type="button" className="button button-outline" aria-label="الشهر السابق" onClick={() => { const previous = new Date(year, month - 2, 1); setDate(`${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, "0")}-01`); }}>السابق</button><strong>{new Date(year, month - 1, 1).toLocaleDateString("ar-SA", { month: "long", year: "numeric" })}</strong><button type="button" className="button button-outline" aria-label="الشهر التالي" onClick={() => { const next = new Date(year, month, 1); setDate(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-01`); }}>التالي</button></div></div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7,minmax(0,1fr))", gap: 6, textAlign: "center" }}>
             {["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"].map(day => <strong key={day} style={{ fontSize: 12 }}>{day}</strong>)}
             {calendarCells.map((day, index) => day === null
