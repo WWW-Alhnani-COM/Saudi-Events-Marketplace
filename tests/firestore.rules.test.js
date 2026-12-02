@@ -679,7 +679,7 @@ test("public provider profile exposes only the sanitized public document", async
   await assertFails(getDoc(doc(customerDb, "providers/provider-1")));
 });
 
-test("provider owner can save a non-public profile draft but cannot self-publish", async () => {
+test("verified provider owner can save and publish their sanitized public profile", async () => {
   const ownerDb = testEnv.authenticatedContext("provider-1").firestore();
   const profile = {
     ownerUid: "provider-1", providerId: "provider-1", isPublic: false,
@@ -688,7 +688,7 @@ test("provider owner can save a non-public profile draft but cannot self-publish
     socialLinks: {}, portfolio: [], updatedAt: Date.now(),
   };
   await assertSucceeds(setDoc(doc(ownerDb, "publicProviderProfiles/provider-1"), profile));
-  await assertFails(setDoc(doc(ownerDb, "publicProviderProfiles/provider-1"), {
+  await assertSucceeds(setDoc(doc(ownerDb, "publicProviderProfiles/provider-1"), {
     ...profile, isPublic: true,
   }));
 });
