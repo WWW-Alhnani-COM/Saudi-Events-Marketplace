@@ -79,7 +79,7 @@ service cloud.firestore {
         && request.resource.data.role == resource.data.role
         && request.resource.data.active == resource.data.active
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'displayName', 'phone', 'city', 'updatedAt'
+          'displayName', 'phone', 'city', 'notificationPreferences', 'updatedAt'
         ]))
         || (isAdmin()
           && resource.data.role == 'provider_pending'
