@@ -11,7 +11,7 @@ import { Container } from "../../components/ui/container";
 import { SiteHeader } from "../../components/site-header";
 import { SiteFooter } from "../../components/site-footer";
 
-type LiveService = MarketplaceService & { serviceId?: string; providerId?: string; providerUid?: string; isLive?: boolean; options?: {id:string;label:string;type:"text"|"number"|"select"|"boolean";required?:boolean;choices?:string[];min?:number;max?:number}[] };
+type LiveService = MarketplaceService & { serviceId?: string; providerId?: string; providerUid?: string; isLive?: boolean; imageUrl?: string; media?: {url:string;mediaType?:"image"|"video";durationSeconds?:number}[]; options?: {id:string;label:string;type:"text"|"number"|"select"|"boolean";required?:boolean;choices?:string[];min?:number;max?:number}[] };
 export function ServiceDetailClient({ service }: { service: LiveService }) {
   const router=useRouter();
   const [pricingId, setPricingId] = useState(service.pricing[0]?.id ?? "");
@@ -63,7 +63,7 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
       const found = await getDocs(query(collection(db, "customerCart"), where("ownerUid", "==", user.uid), where("serviceId", "==", service.serviceId), where("pricingOptionId", "==", String(pricingId))));
       const payload = {
         ownerUid: user.uid, serviceId: service.serviceId, serviceSlug: service.slug, serviceTitle: service.title,
-        providerUid: service.providerUid || "", providerName: service.provider, city: eventCity || service.city,
+        providerUid: service.providerUid || "", providerName: service.provider, city: eventCity || service.city, serviceImageUrl: service.imageUrl || "",
         pricingOptionId: String(pricingId), pricingLabel: selectedPricing?.label || "الخيار الأساسي",
         unit: selectedPricing?.unit || "خدمة", unitPrice: Number(selectedPricing?.price || 0),
         quantity, estimatedTotal: total, eventDate, guestCount: Math.max(1, Number(guestCount) || 1),
@@ -93,7 +93,7 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
       const { user, db } = await requireCustomer();
       const saved = await getDocs(query(collection(db, "customerFavorites"), where("ownerUid", "==", user.uid), where("serviceSlug", "==", service.slug)));
       if (saved.empty) {
-        await addDoc(collection(db, "customerFavorites"), { ownerUid: user.uid, serviceSlug: service.slug, serviceId: service.serviceId, serviceTitle: service.title, providerName: service.provider, createdAt: serverTimestamp() });
+        await addDoc(collection(db, "customerFavorites"), { ownerUid: user.uid, serviceSlug: service.slug, serviceId: service.serviceId, serviceTitle: service.title, providerName: service.provider, serviceImageUrl: service.imageUrl || "", createdAt: serverTimestamp() });
         setFavorite(true); setCartMessage("أضيفت الخدمة إلى المفضلة.");
       } else {
         await Promise.all(saved.docs.map(item => deleteDoc(doc(db, "customerFavorites", item.id))));
@@ -128,9 +128,9 @@ export function ServiceDetailClient({ service }: { service: LiveService }) {
           <div className="detail-layout">
             <section className="detail-main">
               <div className={`detail-art service-art-${service.accent}`}>
-                <span aria-hidden="true">{service.icon}</span>
-                <small>صورة توضيحية تجريبية</small>
+                {service.imageUrl ? <img className="detail-service-image" src={service.imageUrl} alt={service.title} /> : <><span aria-hidden="true">{service.icon}</span><small>لا توجد صورة رئيسية للخدمة</small></>}
               </div>
+              {!!service.media?.length && <div className="detail-service-gallery">{service.media.map((item,index)=>item.mediaType==="video"?<video key={item.url+index} src={item.url} controls preload="metadata"/>:<img key={item.url+index} src={item.url} alt={service.title+" - صورة "+(index+1)} loading="lazy"/>)}</div>}
               <div className="detail-title-row">
                 <div><span className="service-category static">{service.category}</span><h1>{service.title}</h1><p>{service.provider} <span>·</span> {service.city}</p></div>
                 <div className="detail-title-actions"><button type="button" className={"detail-favorite-button" + (favorite ? " selected" : "")} onClick={() => void toggleFavorite()} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}>♥</button><div className="detail-rating">★ {service.rating.toFixed(1)}<small>({service.reviews} تقييم)</small></div></div>
