@@ -1,3 +1,15 @@
+## [0.24.7] - 2026-12-02
+
+### Fixed
+- Correct the provider subscription history Firestore listener syntax identified by the isolated Render build.
+- Persist the selected support-request category instead of silently submitting every request under the same category.
+- Retain the existing complaint submission API validation and server-side ownership checks.
+
+### Validation
+- The first build exposed a syntax error in the subscription history component; a correction was committed.
+- A new isolated development build is running for the correction, followed by the queued support-category fix.
+- No production deployment or merge to main was performed.
+
 ## [0.24.6] - 2026-12-02
 
 ### Added
