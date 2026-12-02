@@ -199,7 +199,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'ownerUid', 'providerId', 'providerName', 'title', 'description',
           'sku', 'category', 'price', 'stock', 'variants', 'imageUrl',
-          'imageStoragePath', 'status', 'active', 'providerPaused',
+          'imageStoragePath', 'images', 'status', 'active', 'providerPaused',
           'createdAt', 'updatedAt'
         ]);
       allow update: if isAdmin()
@@ -212,7 +212,7 @@ service cloud.firestore {
           && request.resource.data.active == resource.data.active
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'title', 'description', 'sku', 'category', 'price', 'stock',
-            'variants', 'imageUrl', 'imageStoragePath', 'providerPaused', 'updatedAt'
+            'variants', 'imageUrl', 'imageStoragePath', 'images', 'providerPaused', 'updatedAt'
           ])
           && request.resource.data.title is string
           && request.resource.data.title.size() > 0
