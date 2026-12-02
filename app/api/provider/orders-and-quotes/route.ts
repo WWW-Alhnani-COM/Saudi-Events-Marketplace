@@ -31,8 +31,14 @@ export async function GET(request: Request) {
       db.collection("orders").where("providerId", "==", provider.id).get(),
       db.collection("quotations").where("providerUid", "==", caller.uid).get(),
     ]);
-    const orderRows = orders.docs.map(item => ({ id: item.id, ...serialize(item.data()) as Record<string, unknown> }));
-    const quoteRows = quotations.docs.map(item => ({ id: item.id, ...serialize(item.data()) as Record<string, unknown> }));
+    const orderRows = orders.docs.map(item => {
+      const data = serialize(item.data()) as Record<string, unknown>;
+      return { id: item.id, ...data };
+    });
+    const quoteRows = quotations.docs.map(item => {
+      const data = serialize(item.data()) as Record<string, unknown>;
+      return { id: item.id, ...data };
+    });
     return NextResponse.json({
       providerId: provider.id,
       verified: provider.data().verificationStatus === "verified" && provider.data().isVerified === true,
