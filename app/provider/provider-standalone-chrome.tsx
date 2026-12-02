@@ -13,7 +13,8 @@ const sections=[
  ["/provider/customers","العملاء","customers"],
  ["/provider/reviews","التقييمات والمراجعات","reviews"],
  ["/provider/services/new","إضافة خدمة","new"],
- ["/provider/requests","الطلبات والعروض","orders"],
+ ["/provider/requests","الطلبات والحجوزات","orders"],
+ ["/provider/quotes","عروض الأسعار","quotes"],
  ["/provider/availability","المواعيد والتوافر","calendar"],
  ["/provider/subscription","الاشتراك","subscription"],
  ["/provider/finance","المستحقات والسجل المالي","wallet"],
@@ -41,6 +42,7 @@ function Icon({name}:{name:string}){
   customers:<><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5"/></>,
   reviews:<><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></>,
   analytics:<><path d="M4 19V5M4 19h17"/><path d="m7 15 3-4 3 2 5-7"/></>,
+  quotes:<><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h4"/></>,
  };
  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name]||shapes.more}</svg>;
 }
