@@ -1,3 +1,11 @@
+## Provider portfolio and public profile
+
+- Added a sanitized public provider profile document and customer-facing provider profile route with public business details, published services, published products, and portfolio media.
+- Extended provider portfolio uploads to support JPG, PNG, WebP images and MP4/WebM videos up to 50 MB, with browser-side validation limiting video duration to 30 seconds.
+- Kept phone numbers, email addresses, commercial-registration data, and private provider documents out of public profile data.
+- Updated Firebase Firestore and Storage rules narrowly for sanitized public profiles and public portfolio media; provider uploads remain owner-only.
+- Added a provider route error boundary with retry and dashboard recovery actions, plus responsive workspace typography and spacing improvements.
+
 ## [0.24.23] - 2026-12-02
 
 ### Fixed and Improved
