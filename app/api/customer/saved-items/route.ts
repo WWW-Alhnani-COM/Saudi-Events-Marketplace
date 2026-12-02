@@ -57,8 +57,9 @@ export async function GET(request: Request) {
     const isFavorite = favorites.docs.some((item) => item.data().serviceId === serviceId || item.data().serviceSlug === service.slug);
     return NextResponse.json({ isFavorite }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    const status = Number((error as { status?: number })?.status) || 500;
+    const rawStatus = Number((error as { status?: number })?.status) || 500;
     const message = error instanceof Error ? error.message : "تعذر تحميل حالة المفضلة.";
+    const status = rawStatus === 500 && /token|auth/i.test(message) ? 401 : rawStatus;
     return NextResponse.json({ error: status === 500 ? "تعذر تنفيذ العملية حالياً." : message }, { status });
   }
 }
@@ -167,8 +168,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, message: "تمت إضافة الخدمة إلى سلة التسوق بحسابك." }, { status: 201 });
   } catch (error) {
-    const status = Number((error as { status?: number })?.status) || 500;
+    const rawStatus = Number((error as { status?: number })?.status) || 500;
     const message = error instanceof Error ? error.message : "تعذرت إضافة الخدمة.";
+    const status = rawStatus === 500 && /token|auth/i.test(message) ? 401 : rawStatus;
     return NextResponse.json({ error: status === 500 ? "تعذر تنفيذ العملية حالياً. حاول مرة أخرى." : message }, { status });
   }
 }
