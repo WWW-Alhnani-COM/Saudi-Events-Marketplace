@@ -25,7 +25,6 @@
   gap: 18px;
   transform-style: preserve-3d;
   direction: ltr;
-  pointer-events: none;
 }
 .slide {
   flex: 0 0 auto;
