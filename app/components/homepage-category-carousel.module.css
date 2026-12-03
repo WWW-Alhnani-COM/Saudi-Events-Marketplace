@@ -11,6 +11,13 @@
   display: flex;
   align-items: center;
   padding: 12px 0 22px;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.viewport:active {
+  cursor: grabbing;
 }
 .track {
   display: flex;
