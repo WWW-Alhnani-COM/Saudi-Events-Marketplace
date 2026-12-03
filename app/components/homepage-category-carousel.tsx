@@ -77,7 +77,7 @@ export function HomepageCategoryCarousel({ categories }: HomepageCategoryCarouse
       suppressClickRef.current = true;
       window.setTimeout(() => {
         suppressClickRef.current = false;
-      }, 0);
+      }, 350);
     }
     pointerStartRef.current = null;
     draggedRef.current = false;
