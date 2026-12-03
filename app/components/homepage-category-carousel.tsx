@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
+import styles from "./homepage-category-carousel.module.css";
 
 export type HomepageCategorySlide = {
   title: string;
@@ -45,10 +46,10 @@ export function HomepageCategoryCarousel({ categories }: HomepageCategoryCarouse
   };
 
   return (
-    <div className="se-tilted-carousel" dir="rtl">
-      <div className="se-tilted-viewport" ref={viewportRef}>
+    <div className={styles.carousel} dir="rtl">
+      <div className={styles.viewport} ref={viewportRef}>
         <motion.div
-          className="se-tilted-track"
+          className={styles.track}
           animate={{ x: offset }}
           transition={transition}
           style={{ width: categories.length * step - cardGap }}
@@ -58,7 +59,7 @@ export function HomepageCategoryCarousel({ categories }: HomepageCategoryCarouse
             const isActive = index === activeIndex;
             return (
               <motion.div
-                className="se-tilted-slide"
+                className={styles.slide}
                 key={category.title}
                 animate={{
                   rotateY: reduceMotion ? 0 : distance * -19,
@@ -71,17 +72,17 @@ export function HomepageCategoryCarousel({ categories }: HomepageCategoryCarouse
               >
                 <Link
                   href={category.href}
-                  className="se-tilted-category-card"
+                  className={styles.card}
                   onFocus={() => moveTo(index)}
                   onMouseEnter={() => moveTo(index)}
                   onClick={() => moveTo(index)}
                   aria-current={isActive ? "true" : undefined}
                 >
-                  <div className="se-tilted-category-image" style={{ backgroundImage: `url("${category.photo}")` }}>
-                    <span className="se-tilted-category-number">{String(index + 1).padStart(2, "0")}</span>
-                    <span className="se-tilted-category-open" aria-hidden="true">↗</span>
+                  <div className={styles.image} style={{ backgroundImage: `url("${category.photo}")` }}>
+                    <span className={styles.number}>{String(index + 1).padStart(2, "0")}</span>
+                    <span className={styles.open} aria-hidden="true">↗</span>
                   </div>
-                  <div className="se-tilted-category-copy">
+                  <div className={styles.copy}>
                     <h3>{category.title}</h3>
                     <p>{category.description}</p>
                   </div>
@@ -92,16 +93,16 @@ export function HomepageCategoryCarousel({ categories }: HomepageCategoryCarouse
         </motion.div>
       </div>
 
-      <div className="se-tilted-controls" aria-label="التنقل بين تصنيفات الخدمات">
+      <div className={styles.controls} aria-label="التنقل بين تصنيفات الخدمات">
         <button type="button" onClick={() => moveTo(activeIndex - 1)} disabled={activeIndex === 0} aria-label="التصنيف السابق">
           <span aria-hidden="true">→</span>
         </button>
-        <div className="se-tilted-dots" role="group" aria-label="اختر تصنيفاً">
+        <div className={styles.dots} role="group" aria-label="اختر تصنيفاً">
           {categories.map((category, index) => (
             <button
               key={category.title}
               type="button"
-              className={index === activeIndex ? "is-active" : ""}
+              className={index === activeIndex ? styles.active : ""}
               onClick={() => moveTo(index)}
               aria-label={`عرض تصنيف ${category.title}`}
               aria-pressed={index === activeIndex}
