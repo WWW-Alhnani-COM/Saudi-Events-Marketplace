@@ -74,7 +74,6 @@ export function HomepageCategoryCarousel({ categories }: HomepageCategoryCarouse
                   href={category.href}
                   className={styles.card}
                   onFocus={() => moveTo(index)}
-                  onMouseEnter={() => moveTo(index)}
                   onClick={() => moveTo(index)}
                   aria-current={isActive ? "true" : undefined}
                 >
