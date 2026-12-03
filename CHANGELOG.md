@@ -1,3 +1,15 @@
+## [0.23.9] - 2026-12-03
+
+### Improved
+- Redesign the provider dashboard with responsive live-stat cards, a Recharts order-status chart, quick-action shortcuts, a latest-orders table, and a notification preview.
+- Read provider notifications from the existing Firestore `notifications` collection using the authenticated recipient UID; keep the full notification workflow on its existing route.
+- Keep the pilot scoped to the provider dashboard and preserve the existing hero/banner slider and its configuration.
+
+### Validation and boundaries
+- Reuse the already-installed Recharts dependency; no package changes, sample records, Firestore writes, security-rule changes, or payment changes.
+- Changes are isolated to the provider dashboard workspace and its styles. Production deployment and visual verification remain pending.
+
+
 # Changelog
 
 ## Unreleased
