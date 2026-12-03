@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteFooter } from "./components/site-footer";
 import { SiteHeader } from "./components/site-header";
+import { HomepageCategoryCarousel } from "./components/homepage-category-carousel";
 
 const image = {
   hero: "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1800&q=85",
@@ -56,12 +57,7 @@ export default function HomePage() {
             <div><span className="se-overline">اكتشف ما تحتاجه</span><h2>تصفح الخدمات حسب التصنيف</h2><p>كل ما تحتاجه لمناسبتك، من التفاصيل الصغيرة إلى التجهيزات الكاملة.</p></div>
             <Link href="/account/dashboard/services" className="se-text-link">جميع التصنيفات <span>←</span></Link>
           </div>
-          <div className="se-category-grid">
-            {categories.map((category, index) => <Link className="se-category-card" href={category.href} key={category.title}>
-              <div className="se-category-image" style={{ backgroundImage: `url(${category.photo})` }}><span className="se-category-number">0{index + 1}</span></div>
-              <div className="se-category-info"><div><h3>{category.title}</h3><p>{category.description}</p></div><span className="se-arrow">↗</span></div>
-            </Link>)}
-          </div>
+          <HomepageCategoryCarousel categories={categories} />
         </section>
 
         <section className="se-section se-providers" id="providers">
