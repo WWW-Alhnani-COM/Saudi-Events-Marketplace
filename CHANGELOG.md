@@ -13,6 +13,11 @@
 # Changelog
 
 ## Unreleased
+- Replace the homepage service-category grid with an RTL-aware tilted carousel using the existing six marketplace categories and their current service-discovery links.
+- Add responsive category-card styling, keyboard-focusable navigation controls, active-slide indicators, and reduced-motion support.
+- Add Motion as the only new runtime dependency; omit `clsx` and `tailwind-merge` because this implementation does not use them.
+
+## Unreleased
 - Route customer service favorites and cart additions through an authenticated Firebase Admin API, validate active customer/service state, and merge duplicate cart entries by service and pricing option.
 - Preserve service IDs in discovery cards so favorite actions target the correct published Firestore service.
 - Center and standardize loading indicators across marketplace, service details, and customer discovery; simplify the service discovery heading and collapse secondary filters by default.
